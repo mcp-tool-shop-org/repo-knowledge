@@ -97,7 +97,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "root",
-      "qualifyingSourceCommits": 4,
+      "qualifyingSourceCommits": 2,
       "rebaseline": null
     },
     {
@@ -113,7 +113,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "scripts",
-      "qualifyingSourceCommits": 3,
+      "qualifyingSourceCommits": 0,
       "rebaseline": null
     },
     {
@@ -129,7 +129,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "site",
-      "qualifyingSourceCommits": 1,
+      "qualifyingSourceCommits": 0,
       "rebaseline": null
     },
     {
@@ -137,17 +137,17 @@
         "coChangesOnly": [],
         "collapsed": false,
         "confidence": "low",
-        "importsAndCoChanges": [
+        "importsAndCoChanges": [],
+        "importsOnly": [
           "test"
-        ],
-        "importsOnly": []
+        ]
       },
-      "cohesion": 0.301295,
+      "cohesion": null,
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 20,
+      "qualifyingSourceCommits": 1,
       "rebaseline": null
     },
     {
@@ -168,20 +168,18 @@
     },
     {
       "breakage": {
-        "coChangesOnly": [
-          "src"
-        ],
+        "coChangesOnly": [],
         "collapsed": false,
         "confidence": "low",
         "importsAndCoChanges": [],
         "importsOnly": []
       },
-      "cohesion": 0.224752,
+      "cohesion": null,
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
       "name": "test",
-      "qualifyingSourceCommits": 25,
+      "qualifyingSourceCommits": 7,
       "rebaseline": null
     }
   ],
@@ -189,113 +187,188 @@
     "definition": "commits is how many commits in the window touch the file, including merges and commits dropped from coupling. lines is added plus deleted in those commits.",
     "files": [
       {
-        "commits": 14,
-        "lines": 320,
+        "commits": 1,
+        "lines": 30,
+        "path": ".claude/context/brand-rules.md"
+      },
+      {
+        "commits": 1,
+        "lines": 31,
+        "path": ".claude/context/current-priorities.md"
+      },
+      {
+        "commits": 1,
+        "lines": 33,
+        "path": ".claude/context/product-brief.md"
+      },
+      {
+        "commits": 1,
+        "lines": 49,
+        "path": ".claude/context/repo-map.md"
+      },
+      {
+        "commits": 1,
+        "lines": 46,
+        "path": ".claude/workflows/protect-catalog-truth.md"
+      },
+      {
+        "commits": 1,
+        "lines": 11,
+        "path": ".github/dependabot.yml"
+      },
+      {
+        "commits": 11,
+        "lines": 347,
         "path": ".github/workflows/ci.yml"
       },
       {
         "commits": 2,
-        "lines": 48,
+        "lines": 90,
         "path": ".github/workflows/pages.yml"
       },
       {
-        "commits": 5,
-        "lines": 193,
+        "commits": 1,
+        "lines": 128,
         "path": ".github/workflows/release.yml"
       },
       {
-        "commits": 2,
-        "lines": 4,
+        "commits": 1,
+        "lines": 13,
         "path": ".gitignore"
       },
       {
-        "commits": 3,
-        "lines": 13,
+        "commits": 1,
+        "lines": 12,
+        "path": ".npmignore"
+      },
+      {
+        "commits": 1,
+        "lines": 265,
         "path": "AUDIT-CONTRACT.md"
       },
       {
-        "commits": 17,
-        "lines": 231,
+        "commits": 1,
+        "lines": 195,
+        "path": "AUDIT-WORKLIST.md"
+      },
+      {
+        "commits": 5,
+        "lines": 200,
         "path": "CHANGELOG.md"
       },
       {
         "commits": 1,
-        "lines": 24,
+        "lines": 29,
+        "path": "ENRICHMENT-WORKLIST.md"
+      },
+      {
+        "commits": 2,
+        "lines": 147,
         "path": "HANDBOOK.md"
       },
       {
-        "commits": 1,
-        "lines": 8,
+        "commits": 2,
+        "lines": 125,
         "path": "KNOWLEDGE-CONTRACT.md"
       },
       {
-        "commits": 7,
-        "lines": 715,
+        "commits": 1,
+        "lines": 240,
+        "path": "KNOWLEDGE-WORKLIST.md"
+      },
+      {
+        "commits": 1,
+        "lines": 21,
+        "path": "LICENSE"
+      },
+      {
+        "commits": 2,
+        "lines": 433,
         "path": "README.es.md"
       },
       {
-        "commits": 8,
-        "lines": 851,
+        "commits": 2,
+        "lines": 439,
         "path": "README.fr.md"
       },
       {
-        "commits": 7,
-        "lines": 758,
+        "commits": 2,
+        "lines": 445,
         "path": "README.hi.md"
       },
       {
-        "commits": 7,
-        "lines": 699,
+        "commits": 2,
+        "lines": 423,
         "path": "README.it.md"
       },
       {
-        "commits": 7,
-        "lines": 741,
+        "commits": 2,
+        "lines": 469,
         "path": "README.ja.md"
       },
       {
-        "commits": 8,
-        "lines": 136,
+        "commits": 2,
+        "lines": 293,
         "path": "README.md"
       },
       {
-        "commits": 7,
-        "lines": 737,
+        "commits": 2,
+        "lines": 439,
         "path": "README.pt-BR.md"
       },
       {
-        "commits": 7,
-        "lines": 673,
+        "commits": 2,
+        "lines": 413,
         "path": "README.zh.md"
       },
       {
         "commits": 1,
-        "lines": 14,
+        "lines": 3384,
+        "path": "REMEDIATION-CHECKLIST.md"
+      },
+      {
+        "commits": 2,
+        "lines": 144,
         "path": "REMEDIATION-INSTRUCTIONS.md"
       },
       {
         "commits": 1,
-        "lines": 16,
+        "lines": 88,
+        "path": "REMEDIATION-WORKLIST.md"
+      },
+      {
+        "commits": 2,
+        "lines": 182,
         "path": "ROADMAP.md"
       },
       {
-        "commits": 2,
-        "lines": 98,
+        "commits": 1,
+        "lines": 46,
         "path": "SCORECARD.md"
       },
       {
-        "commits": 2,
-        "lines": 146,
-        "path": "SHIP_GATE.md"
+        "commits": 1,
+        "lines": 30,
+        "path": "SECURITY.md"
       },
       {
         "commits": 1,
-        "lines": 64,
+        "lines": 83,
+        "path": "SHIP_GATE.md"
+      },
+      {
+        "commits": 2,
+        "lines": 319,
         "path": "THE-CLAUDE-GAMES.md"
       },
       {
-        "commits": 6,
-        "lines": 299,
+        "commits": 1,
+        "lines": 0,
+        "path": "assets/logo.png"
+      },
+      {
+        "commits": 7,
+        "lines": 308,
         "path": "atlas/README.md"
       },
       {
@@ -304,19 +377,24 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 6,
-        "lines": 1338,
+        "commits": 7,
+        "lines": 1366,
         "path": "atlas/page.json"
       },
       {
-        "commits": 6,
-        "lines": 4288,
+        "commits": 7,
+        "lines": 4513,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 6,
-        "lines": 15103,
+        "commits": 7,
+        "lines": 15141,
         "path": "atlas/structure.json"
+      },
+      {
+        "commits": 1,
+        "lines": 579,
+        "path": "audit_report.md"
       },
       {
         "commits": 2,
@@ -324,13 +402,23 @@
         "path": "codecov.yml"
       },
       {
-        "commits": 8,
-        "lines": 1857,
+        "commits": 1,
+        "lines": 82,
+        "path": "data/control-registry.json"
+      },
+      {
+        "commits": 1,
+        "lines": 16,
+        "path": "eslint.config.js"
+      },
+      {
+        "commits": 6,
+        "lines": 7238,
         "path": "package-lock.json"
       },
       {
-        "commits": 11,
-        "lines": 41,
+        "commits": 3,
+        "lines": 102,
         "path": "package.json"
       },
       {
@@ -339,8 +427,8 @@
         "path": "research/STUDY-RK-001/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-001/handoff.md"
       },
       {
@@ -364,8 +452,8 @@
         "path": "research/STUDY-RK-002/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-002/handoff.md"
       },
       {
@@ -389,8 +477,8 @@
         "path": "research/STUDY-RK-003/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-003/handoff.md"
       },
       {
@@ -414,8 +502,8 @@
         "path": "research/STUDY-RK-004/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-004/handoff.md"
       },
       {
@@ -439,8 +527,8 @@
         "path": "research/STUDY-RK-005/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-005/handoff.md"
       },
       {
@@ -464,8 +552,8 @@
         "path": "research/STUDY-RK-006/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-006/handoff.md"
       },
       {
@@ -489,8 +577,8 @@
         "path": "research/STUDY-RK-007/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-007/handoff.md"
       },
       {
@@ -514,8 +602,8 @@
         "path": "research/STUDY-RK-008/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-008/handoff.md"
       },
       {
@@ -524,8 +612,8 @@
         "path": "research/STUDY-RK-008/pack-analogist.md"
       },
       {
-        "commits": 2,
-        "lines": 88,
+        "commits": 1,
+        "lines": 30,
         "path": "research/STUDY-RK-008/pack-practitioner.md"
       },
       {
@@ -539,8 +627,8 @@
         "path": "research/STUDY-RK-009/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-009/handoff.md"
       },
       {
@@ -564,8 +652,8 @@
         "path": "research/STUDY-RK-010/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-010/handoff.md"
       },
       {
@@ -589,8 +677,8 @@
         "path": "research/STUDY-RK-011/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-011/handoff.md"
       },
       {
@@ -614,8 +702,8 @@
         "path": "research/STUDY-RK-012/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-012/handoff.md"
       },
       {
@@ -639,8 +727,8 @@
         "path": "research/STUDY-RK-013/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-013/handoff.md"
       },
       {
@@ -664,8 +752,8 @@
         "path": "research/STUDY-RK-014/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-014/handoff.md"
       },
       {
@@ -689,8 +777,8 @@
         "path": "research/STUDY-RK-015/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-015/handoff.md"
       },
       {
@@ -714,8 +802,8 @@
         "path": "research/STUDY-RK-016/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-016/handoff.md"
       },
       {
@@ -739,8 +827,8 @@
         "path": "research/STUDY-RK-017/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-017/handoff.md"
       },
       {
@@ -764,8 +852,8 @@
         "path": "research/STUDY-RK-018/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-018/handoff.md"
       },
       {
@@ -789,8 +877,8 @@
         "path": "research/STUDY-RK-019/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-019/handoff.md"
       },
       {
@@ -819,8 +907,8 @@
         "path": "research/STUDY-RK-020/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 17,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-020/handoff.md"
       },
       {
@@ -829,8 +917,8 @@
         "path": "research/STUDY-RK-021/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 22,
+        "commits": 1,
+        "lines": 16,
         "path": "research/STUDY-RK-021/handoff.md"
       },
       {
@@ -854,8 +942,8 @@
         "path": "research/STUDY-RK-022/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 26,
+        "commits": 1,
+        "lines": 20,
         "path": "research/STUDY-RK-022/handoff.md"
       },
       {
@@ -879,8 +967,8 @@
         "path": "research/STUDY-RK-023/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 26,
+        "commits": 1,
+        "lines": 20,
         "path": "research/STUDY-RK-023/handoff.md"
       },
       {
@@ -904,8 +992,8 @@
         "path": "research/STUDY-RK-024/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 26,
+        "commits": 1,
+        "lines": 20,
         "path": "research/STUDY-RK-024/handoff.md"
       },
       {
@@ -929,8 +1017,8 @@
         "path": "research/STUDY-RK-025/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 26,
+        "commits": 1,
+        "lines": 20,
         "path": "research/STUDY-RK-025/handoff.md"
       },
       {
@@ -954,8 +1042,8 @@
         "path": "research/STUDY-RK-026/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-026/handoff.md"
       },
       {
@@ -979,8 +1067,8 @@
         "path": "research/STUDY-RK-027/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 25,
+        "commits": 1,
+        "lines": 21,
         "path": "research/STUDY-RK-027/handoff.md"
       },
       {
@@ -1004,8 +1092,8 @@
         "path": "research/STUDY-RK-028/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 25,
+        "commits": 1,
+        "lines": 21,
         "path": "research/STUDY-RK-028/handoff.md"
       },
       {
@@ -1029,8 +1117,8 @@
         "path": "research/STUDY-RK-029/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 25,
+        "commits": 1,
+        "lines": 21,
         "path": "research/STUDY-RK-029/handoff.md"
       },
       {
@@ -1054,8 +1142,8 @@
         "path": "research/STUDY-RK-030/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 25,
+        "commits": 1,
+        "lines": 21,
         "path": "research/STUDY-RK-030/handoff.md"
       },
       {
@@ -1079,8 +1167,8 @@
         "path": "research/STUDY-RK-031/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-031/handoff.md"
       },
       {
@@ -1104,8 +1192,8 @@
         "path": "research/STUDY-RK-032/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-032/handoff.md"
       },
       {
@@ -1129,8 +1217,8 @@
         "path": "research/STUDY-RK-033/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-033/handoff.md"
       },
       {
@@ -1154,8 +1242,8 @@
         "path": "research/STUDY-RK-034/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-034/handoff.md"
       },
       {
@@ -1179,8 +1267,8 @@
         "path": "research/STUDY-RK-035/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 25,
+        "commits": 1,
+        "lines": 21,
         "path": "research/STUDY-RK-035/handoff.md"
       },
       {
@@ -1204,8 +1292,8 @@
         "path": "research/STUDY-RK-036/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-036/handoff.md"
       },
       {
@@ -1229,8 +1317,8 @@
         "path": "research/STUDY-RK-037/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 25,
+        "commits": 1,
+        "lines": 21,
         "path": "research/STUDY-RK-037/handoff.md"
       },
       {
@@ -1254,8 +1342,8 @@
         "path": "research/STUDY-RK-038/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-038/handoff.md"
       },
       {
@@ -1279,8 +1367,8 @@
         "path": "research/STUDY-RK-039/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-039/handoff.md"
       },
       {
@@ -1304,8 +1392,8 @@
         "path": "research/STUDY-RK-040/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-040/handoff.md"
       },
       {
@@ -1329,8 +1417,8 @@
         "path": "research/STUDY-RK-041/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-041/handoff.md"
       },
       {
@@ -1354,8 +1442,8 @@
         "path": "research/STUDY-RK-051/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-051/handoff.md"
       },
       {
@@ -1379,8 +1467,8 @@
         "path": "research/STUDY-RK-052/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 25,
+        "commits": 1,
+        "lines": 23,
         "path": "research/STUDY-RK-052/handoff.md"
       },
       {
@@ -1404,8 +1492,8 @@
         "path": "research/STUDY-RK-053/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 23,
+        "commits": 1,
+        "lines": 21,
         "path": "research/STUDY-RK-053/handoff.md"
       },
       {
@@ -1429,8 +1517,8 @@
         "path": "research/STUDY-RK-054/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-054/handoff.md"
       },
       {
@@ -1454,8 +1542,8 @@
         "path": "research/STUDY-RK-055/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-055/handoff.md"
       },
       {
@@ -1479,8 +1567,8 @@
         "path": "research/STUDY-RK-056/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-056/handoff.md"
       },
       {
@@ -1504,8 +1592,8 @@
         "path": "research/STUDY-RK-057/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-057/handoff.md"
       },
       {
@@ -1529,8 +1617,8 @@
         "path": "research/STUDY-RK-058/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-058/handoff.md"
       },
       {
@@ -1554,8 +1642,8 @@
         "path": "research/STUDY-RK-059/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-059/handoff.md"
       },
       {
@@ -1579,8 +1667,8 @@
         "path": "research/STUDY-RK-060/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-060/handoff.md"
       },
       {
@@ -1604,8 +1692,8 @@
         "path": "research/STUDY-RK-061/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-061/handoff.md"
       },
       {
@@ -1629,8 +1717,8 @@
         "path": "research/STUDY-RK-062/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-062/handoff.md"
       },
       {
@@ -1654,8 +1742,8 @@
         "path": "research/STUDY-RK-063/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-063/handoff.md"
       },
       {
@@ -1679,8 +1767,8 @@
         "path": "research/STUDY-RK-064/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-064/handoff.md"
       },
       {
@@ -1704,8 +1792,8 @@
         "path": "research/STUDY-RK-065/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-065/handoff.md"
       },
       {
@@ -1729,8 +1817,8 @@
         "path": "research/STUDY-RK-066/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 26,
+        "commits": 1,
+        "lines": 24,
         "path": "research/STUDY-RK-066/handoff.md"
       },
       {
@@ -1754,8 +1842,8 @@
         "path": "research/STUDY-RK-067/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 1,
+        "lines": 19,
         "path": "research/STUDY-RK-067/handoff.md"
       },
       {
@@ -1779,8 +1867,8 @@
         "path": "research/STUDY-RK-068/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-068/handoff.md"
       },
       {
@@ -1804,8 +1892,8 @@
         "path": "research/STUDY-RK-069/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-069/handoff.md"
       },
       {
@@ -1829,8 +1917,8 @@
         "path": "research/STUDY-RK-070/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 26,
+        "commits": 1,
+        "lines": 24,
         "path": "research/STUDY-RK-070/handoff.md"
       },
       {
@@ -1854,8 +1942,8 @@
         "path": "research/STUDY-RK-071/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-071/handoff.md"
       },
       {
@@ -1879,8 +1967,8 @@
         "path": "research/STUDY-RK-072/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 24,
+        "commits": 1,
+        "lines": 22,
         "path": "research/STUDY-RK-072/handoff.md"
       },
       {
@@ -1904,7 +1992,7 @@
         "path": "research/STUDY-RK-073/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 14,
         "path": "research/STUDY-RK-073/handoff.md"
       },
@@ -1929,7 +2017,7 @@
         "path": "research/STUDY-RK-074/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 14,
         "path": "research/STUDY-RK-074/handoff.md"
       },
@@ -1954,7 +2042,7 @@
         "path": "research/STUDY-RK-075/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 14,
         "path": "research/STUDY-RK-075/handoff.md"
       },
@@ -1979,7 +2067,7 @@
         "path": "research/STUDY-RK-076/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 14,
         "path": "research/STUDY-RK-076/handoff.md"
       },
@@ -2004,7 +2092,7 @@
         "path": "research/STUDY-RK-077/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 14,
         "path": "research/STUDY-RK-077/handoff.md"
       },
@@ -2029,8 +2117,8 @@
         "path": "research/STUDY-RK-078/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 27,
+        "commits": 1,
+        "lines": 23,
         "path": "research/STUDY-RK-078/handoff.md"
       },
       {
@@ -2054,8 +2142,8 @@
         "path": "research/STUDY-RK-079/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 15,
+        "commits": 1,
+        "lines": 13,
         "path": "research/STUDY-RK-079/handoff.md"
       },
       {
@@ -2079,8 +2167,8 @@
         "path": "research/STUDY-RK-080/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 15,
+        "commits": 1,
+        "lines": 13,
         "path": "research/STUDY-RK-080/handoff.md"
       },
       {
@@ -2104,8 +2192,8 @@
         "path": "research/STUDY-RK-081/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 14,
+        "commits": 1,
+        "lines": 12,
         "path": "research/STUDY-RK-081/handoff.md"
       },
       {
@@ -2129,8 +2217,8 @@
         "path": "research/STUDY-RK-082/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 15,
+        "commits": 1,
+        "lines": 13,
         "path": "research/STUDY-RK-082/handoff.md"
       },
       {
@@ -2154,7 +2242,7 @@
         "path": "research/STUDY-RK-083/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 12,
         "path": "research/STUDY-RK-083/handoff.md"
       },
@@ -2179,7 +2267,7 @@
         "path": "research/STUDY-RK-084/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 12,
         "path": "research/STUDY-RK-084/handoff.md"
       },
@@ -2204,7 +2292,7 @@
         "path": "research/STUDY-RK-085/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 12,
         "path": "research/STUDY-RK-085/handoff.md"
       },
@@ -2229,7 +2317,7 @@
         "path": "research/STUDY-RK-086/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 12,
         "path": "research/STUDY-RK-086/handoff.md"
       },
@@ -2254,8 +2342,8 @@
         "path": "research/STUDY-RK-087/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 18,
+        "commits": 1,
+        "lines": 16,
         "path": "research/STUDY-RK-087/handoff.md"
       },
       {
@@ -2279,8 +2367,8 @@
         "path": "research/STUDY-RK-088/grounding.md"
       },
       {
-        "commits": 2,
-        "lines": 18,
+        "commits": 1,
+        "lines": 16,
         "path": "research/STUDY-RK-088/handoff.md"
       },
       {
@@ -2304,8 +2392,8 @@
         "path": "research/STUDY-RK-089/grounding.md"
       },
       {
-        "commits": 3,
-        "lines": 21,
+        "commits": 1,
+        "lines": 15,
         "path": "research/STUDY-RK-089/handoff.md"
       },
       {
@@ -2329,8 +2417,8 @@
         "path": "research/STUDY-RK-090/grounding.md"
       },
       {
-        "commits": 4,
-        "lines": 31,
+        "commits": 1,
+        "lines": 25,
         "path": "research/STUDY-RK-090/handoff.md"
       },
       {
@@ -2354,7 +2442,7 @@
         "path": "research/STUDY-RK-091/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 25,
         "path": "research/STUDY-RK-091/handoff.md"
       },
@@ -2379,7 +2467,7 @@
         "path": "research/STUDY-RK-092/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 25,
         "path": "research/STUDY-RK-092/handoff.md"
       },
@@ -2404,7 +2492,7 @@
         "path": "research/STUDY-RK-093/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 25,
         "path": "research/STUDY-RK-093/handoff.md"
       },
@@ -2429,7 +2517,7 @@
         "path": "research/STUDY-RK-094/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 26,
         "path": "research/STUDY-RK-094/handoff.md"
       },
@@ -2454,7 +2542,7 @@
         "path": "research/STUDY-RK-095/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 25,
         "path": "research/STUDY-RK-095/handoff.md"
       },
@@ -2479,7 +2567,7 @@
         "path": "research/STUDY-RK-096/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 25,
         "path": "research/STUDY-RK-096/handoff.md"
       },
@@ -2499,13 +2587,13 @@
         "path": "research/STUDY-RK-096/pack-scholar.md"
       },
       {
-        "commits": 2,
-        "lines": 45,
+        "commits": 1,
+        "lines": 33,
         "path": "research/STUDY-RK-097/grounding.md"
       },
       {
-        "commits": 4,
-        "lines": 51,
+        "commits": 1,
+        "lines": 27,
         "path": "research/STUDY-RK-097/handoff.md"
       },
       {
@@ -2524,13 +2612,13 @@
         "path": "research/STUDY-RK-097/pack-scholar.md"
       },
       {
-        "commits": 2,
-        "lines": 9,
+        "commits": 1,
+        "lines": 5,
         "path": "research/STUDY-RK-098/grounding.md"
       },
       {
-        "commits": 4,
-        "lines": 47,
+        "commits": 1,
+        "lines": 27,
         "path": "research/STUDY-RK-098/handoff.md"
       },
       {
@@ -2554,7 +2642,7 @@
         "path": "research/STUDY-RK-099/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 26,
         "path": "research/STUDY-RK-099/handoff.md"
       },
@@ -2574,13 +2662,13 @@
         "path": "research/STUDY-RK-099/pack-scholar.md"
       },
       {
-        "commits": 2,
-        "lines": 9,
+        "commits": 1,
+        "lines": 5,
         "path": "research/STUDY-RK-100/grounding.md"
       },
       {
-        "commits": 4,
-        "lines": 37,
+        "commits": 1,
+        "lines": 25,
         "path": "research/STUDY-RK-100/handoff.md"
       },
       {
@@ -2599,13 +2687,13 @@
         "path": "research/STUDY-RK-100/pack-scholar.md"
       },
       {
-        "commits": 2,
-        "lines": 9,
+        "commits": 1,
+        "lines": 5,
         "path": "research/STUDY-RK-101/grounding.md"
       },
       {
-        "commits": 4,
-        "lines": 43,
+        "commits": 1,
+        "lines": 31,
         "path": "research/STUDY-RK-101/handoff.md"
       },
       {
@@ -2629,7 +2717,7 @@
         "path": "research/STUDY-RK-102/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 29,
         "path": "research/STUDY-RK-102/handoff.md"
       },
@@ -2654,7 +2742,7 @@
         "path": "research/STUDY-RK-103/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 27,
         "path": "research/STUDY-RK-103/handoff.md"
       },
@@ -2679,7 +2767,7 @@
         "path": "research/STUDY-RK-104/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 26,
         "path": "research/STUDY-RK-104/handoff.md"
       },
@@ -2704,7 +2792,7 @@
         "path": "research/STUDY-RK-105/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 27,
         "path": "research/STUDY-RK-105/handoff.md"
       },
@@ -2729,7 +2817,7 @@
         "path": "research/STUDY-RK-106/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 101,
         "path": "research/STUDY-RK-106/handoff.md"
       },
@@ -2754,7 +2842,7 @@
         "path": "research/STUDY-RK-107/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 86,
         "path": "research/STUDY-RK-107/handoff.md"
       },
@@ -2779,7 +2867,7 @@
         "path": "research/STUDY-RK-108/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 89,
         "path": "research/STUDY-RK-108/handoff.md"
       },
@@ -2804,7 +2892,7 @@
         "path": "research/STUDY-RK-109/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 90,
         "path": "research/STUDY-RK-109/handoff.md"
       },
@@ -2829,7 +2917,7 @@
         "path": "research/STUDY-RK-110/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 88,
         "path": "research/STUDY-RK-110/handoff.md"
       },
@@ -2854,7 +2942,7 @@
         "path": "research/STUDY-RK-111/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 97,
         "path": "research/STUDY-RK-111/handoff.md"
       },
@@ -2879,7 +2967,7 @@
         "path": "research/STUDY-RK-112/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 100,
         "path": "research/STUDY-RK-112/handoff.md"
       },
@@ -2904,7 +2992,7 @@
         "path": "research/STUDY-RK-113/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 108,
         "path": "research/STUDY-RK-113/handoff.md"
       },
@@ -2929,7 +3017,7 @@
         "path": "research/STUDY-RK-114/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 103,
         "path": "research/STUDY-RK-114/handoff.md"
       },
@@ -2954,7 +3042,7 @@
         "path": "research/STUDY-RK-115/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 106,
         "path": "research/STUDY-RK-115/handoff.md"
       },
@@ -2979,7 +3067,7 @@
         "path": "research/STUDY-RK-116/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 9,
         "path": "research/STUDY-RK-116/handoff.md"
       },
@@ -3004,7 +3092,7 @@
         "path": "research/STUDY-RK-117/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 9,
         "path": "research/STUDY-RK-117/handoff.md"
       },
@@ -3029,7 +3117,7 @@
         "path": "research/STUDY-RK-118/grounding.md"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 9,
         "path": "research/STUDY-RK-118/handoff.md"
       },
@@ -3349,133 +3437,198 @@
         "path": "research/STUDY-RK-130/pack-scholar.md"
       },
       {
-        "commits": 2,
-        "lines": 25242,
+        "commits": 1,
+        "lines": 17652,
         "path": "sbom.json"
       },
       {
-        "commits": 3,
-        "lines": 150,
+        "commits": 1,
+        "lines": 492,
         "path": "scripts/gen-audit-report.mjs"
       },
       {
-        "commits": 3,
-        "lines": 120,
+        "commits": 1,
+        "lines": 70,
+        "path": "scripts/gen-audit-worklist.mjs"
+      },
+      {
+        "commits": 1,
+        "lines": 92,
+        "path": "scripts/gen-enrichment-worklist.mjs"
+      },
+      {
+        "commits": 1,
+        "lines": 271,
+        "path": "scripts/gen-remediation-checklist.mjs"
+      },
+      {
+        "commits": 1,
+        "lines": 110,
         "path": "scripts/gen-worklist.mjs"
       },
       {
-        "commits": 2,
-        "lines": 72,
+        "commits": 1,
+        "lines": 36,
         "path": "scripts/lib/format.mjs"
       },
       {
         "commits": 1,
-        "lines": 12,
+        "lines": 21,
         "path": "scripts/postbuild.js"
       },
       {
-        "commits": 2,
-        "lines": 40,
+        "commits": 1,
+        "lines": 131,
         "path": "scripts/sync-releases.cjs"
       },
       {
         "commits": 1,
-        "lines": 2,
+        "lines": 30,
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 3,
-        "lines": 6637,
+        "commits": 4,
+        "lines": 8451,
         "path": "site/package-lock.json"
       },
       {
         "commits": 1,
-        "lines": 6,
+        "lines": 18,
         "path": "site/package.json"
       },
       {
-        "commits": 2,
-        "lines": 9,
+        "commits": 1,
+        "lines": 4,
+        "path": "site/src/content.config.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 109,
+        "path": "site/src/content/docs/handbook/audit-framework.md"
+      },
+      {
+        "commits": 3,
+        "lines": 294,
         "path": "site/src/content/docs/handbook/beginners.md"
       },
       {
-        "commits": 1,
-        "lines": 17,
+        "commits": 2,
+        "lines": 87,
         "path": "site/src/content/docs/handbook/getting-started.md"
       },
       {
-        "commits": 1,
-        "lines": 2,
+        "commits": 2,
+        "lines": 32,
         "path": "site/src/content/docs/handbook/index.md"
       },
       {
-        "commits": 2,
-        "lines": 37,
+        "commits": 3,
+        "lines": 119,
         "path": "site/src/content/docs/handbook/mcp-server.md"
       },
       {
-        "commits": 1,
-        "lines": 30,
+        "commits": 2,
+        "lines": 129,
         "path": "site/src/content/docs/handbook/operations.md"
       },
       {
         "commits": 1,
-        "lines": 2,
+        "lines": 178,
+        "path": "site/src/content/docs/handbook/reference.md"
+      },
+      {
+        "commits": 2,
+        "lines": 40,
         "path": "site/src/content/docs/handbook/security.md"
       },
       {
-        "commits": 4,
-        "lines": 235,
+        "commits": 5,
+        "lines": 419,
         "path": "site/src/content/docs/handbook/usage.md"
       },
       {
         "commits": 1,
-        "lines": 24,
+        "lines": 33,
+        "path": "site/src/pages/index.astro"
+      },
+      {
+        "commits": 1,
+        "lines": 51,
+        "path": "site/src/site-config.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 3,
+        "path": "site/src/styles/global.css"
+      },
+      {
+        "commits": 1,
+        "lines": 18,
+        "path": "site/src/styles/starlight-custom.css"
+      },
+      {
+        "commits": 1,
+        "lines": 5,
+        "path": "site/tsconfig.json"
+      },
+      {
+        "commits": 1,
+        "lines": 211,
         "path": "src/audit/controls.ts"
       },
       {
-        "commits": 4,
-        "lines": 717,
+        "commits": 1,
+        "lines": 775,
         "path": "src/audit/import.ts"
       },
       {
-        "commits": 3,
-        "lines": 124,
+        "commits": 1,
+        "lines": 454,
         "path": "src/audit/queries.ts"
       },
       {
-        "commits": 2,
-        "lines": 44,
+        "commits": 1,
+        "lines": 22,
         "path": "src/cli-exit.ts"
       },
       {
-        "commits": 20,
-        "lines": 3741,
+        "commits": 2,
+        "lines": 2882,
         "path": "src/cli.ts"
       },
       {
-        "commits": 2,
-        "lines": 168,
+        "commits": 1,
+        "lines": 84,
         "path": "src/colors.ts"
       },
       {
-        "commits": 5,
-        "lines": 309,
+        "commits": 1,
+        "lines": 235,
         "path": "src/config.ts"
       },
       {
-        "commits": 16,
-        "lines": 3113,
+        "commits": 1,
+        "lines": 2672,
         "path": "src/db/init.ts"
       },
       {
         "commits": 1,
-        "lines": 2,
+        "lines": 214,
         "path": "src/db/migration-002-audit.sql"
       },
       {
-        "commits": 3,
-        "lines": 185,
+        "commits": 1,
+        "lines": 37,
+        "path": "src/db/migration-003-metrics-v2.sql"
+      },
+      {
+        "commits": 1,
+        "lines": 16,
+        "path": "src/db/migration-004-findings-idempotent.sql"
+      },
+      {
+        "commits": 1,
+        "lines": 164,
         "path": "src/db/migration-005-fts-triggers.sql"
       },
       {
@@ -3504,33 +3657,48 @@
         "path": "src/db/migration-010-operational-runs.sql"
       },
       {
-        "commits": 3,
-        "lines": 132,
+        "commits": 1,
+        "lines": 102,
         "path": "src/db/migration-011-cross-tool-vocab.sql"
       },
       {
-        "commits": 2,
-        "lines": 44,
+        "commits": 1,
+        "lines": 215,
         "path": "src/db/schema.sql"
       },
       {
-        "commits": 3,
-        "lines": 143,
+        "commits": 1,
+        "lines": 33,
+        "path": "src/errors.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 15,
+        "path": "src/games/index.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 161,
         "path": "src/games/parser.ts"
       },
       {
-        "commits": 3,
-        "lines": 69,
+        "commits": 1,
+        "lines": 131,
         "path": "src/games/render.ts"
       },
       {
-        "commits": 3,
-        "lines": 67,
+        "commits": 1,
+        "lines": 117,
         "path": "src/games/scorer.ts"
       },
       {
-        "commits": 3,
-        "lines": 381,
+        "commits": 1,
+        "lines": 49,
+        "path": "src/games/types.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 355,
         "path": "src/health/diff.ts"
       },
       {
@@ -3539,93 +3707,93 @@
         "path": "src/health/doctor.ts"
       },
       {
-        "commits": 3,
-        "lines": 244,
+        "commits": 1,
+        "lines": 233,
         "path": "src/health/feed.ts"
       },
       {
-        "commits": 4,
-        "lines": 543,
+        "commits": 1,
+        "lines": 449,
         "path": "src/health/fsck.ts"
       },
       {
-        "commits": 2,
+        "commits": 1,
         "lines": 34,
         "path": "src/health/index.ts"
       },
       {
-        "commits": 4,
-        "lines": 270,
+        "commits": 1,
+        "lines": 204,
         "path": "src/health/table.ts"
       },
       {
-        "commits": 8,
-        "lines": 139,
+        "commits": 1,
+        "lines": 175,
         "path": "src/index.ts"
       },
       {
-        "commits": 7,
-        "lines": 1173,
+        "commits": 2,
+        "lines": 1171,
         "path": "src/mcp/server.ts"
       },
       {
-        "commits": 4,
-        "lines": 183,
+        "commits": 1,
+        "lines": 228,
         "path": "src/search/fts.ts"
       },
       {
-        "commits": 7,
-        "lines": 1116,
+        "commits": 1,
+        "lines": 915,
         "path": "src/sync/build-health.ts"
       },
       {
-        "commits": 2,
-        "lines": 132,
+        "commits": 1,
+        "lines": 177,
         "path": "src/sync/dogfood-suggest.ts"
       },
       {
-        "commits": 5,
-        "lines": 502,
+        "commits": 1,
+        "lines": 561,
         "path": "src/sync/dogfood.ts"
       },
       {
-        "commits": 3,
-        "lines": 81,
+        "commits": 1,
+        "lines": 27,
         "path": "src/sync/exec-bin.ts"
       },
       {
-        "commits": 6,
-        "lines": 717,
+        "commits": 1,
+        "lines": 481,
         "path": "src/sync/github.ts"
       },
       {
-        "commits": 7,
-        "lines": 286,
+        "commits": 1,
+        "lines": 217,
         "path": "src/sync/index.ts"
       },
       {
-        "commits": 4,
-        "lines": 155,
+        "commits": 1,
+        "lines": 507,
         "path": "src/sync/local.ts"
       },
       {
-        "commits": 6,
-        "lines": 1055,
+        "commits": 1,
+        "lines": 645,
         "path": "src/sync/publish.ts"
       },
       {
-        "commits": 5,
-        "lines": 327,
+        "commits": 1,
+        "lines": 226,
         "path": "src/sync/swarm.ts"
       },
       {
-        "commits": 1,
-        "lines": 77,
+        "commits": 2,
+        "lines": 201,
         "path": "templates/claude-games/README.md"
       },
       {
-        "commits": 1,
-        "lines": 4,
+        "commits": 2,
+        "lines": 142,
         "path": "templates/claude-games/audit-instructions.md"
       },
       {
@@ -3634,9 +3802,14 @@
         "path": "templates/claude-games/enrichment-instructions.md"
       },
       {
-        "commits": 1,
-        "lines": 36,
+        "commits": 2,
+        "lines": 180,
         "path": "templates/claude-games/remediation-instructions.md"
+      },
+      {
+        "commits": 1,
+        "lines": 6,
+        "path": "templates/config/rk.config.example.json"
       },
       {
         "commits": 1,
@@ -3644,8 +3817,8 @@
         "path": "test/audit-controls.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 754,
+        "commits": 1,
+        "lines": 673,
         "path": "test/audit-import.test.ts"
       },
       {
@@ -3659,18 +3832,18 @@
         "path": "test/build-health.test.ts"
       },
       {
-        "commits": 3,
-        "lines": 303,
+        "commits": 1,
+        "lines": 101,
         "path": "test/classify.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 189,
+        "commits": 1,
+        "lines": 135,
         "path": "test/cli-async.test.ts"
       },
       {
-        "commits": 2,
-        "lines": 64,
+        "commits": 1,
+        "lines": 32,
         "path": "test/cli-exit.test.ts"
       },
       {
@@ -3679,28 +3852,28 @@
         "path": "test/cli-note-delete.test.ts"
       },
       {
-        "commits": 6,
-        "lines": 1187,
+        "commits": 1,
+        "lines": 721,
         "path": "test/cli-publish.test.ts"
       },
       {
-        "commits": 2,
-        "lines": 138,
+        "commits": 1,
+        "lines": 69,
         "path": "test/colors.test.ts"
       },
       {
-        "commits": 3,
-        "lines": 210,
+        "commits": 1,
+        "lines": 152,
         "path": "test/config.test.ts"
       },
       {
-        "commits": 7,
-        "lines": 377,
+        "commits": 1,
+        "lines": 352,
         "path": "test/db.test.ts"
       },
       {
-        "commits": 3,
-        "lines": 272,
+        "commits": 1,
+        "lines": 239,
         "path": "test/diff.test.ts"
       },
       {
@@ -3709,8 +3882,8 @@
         "path": "test/doctor.test.ts"
       },
       {
-        "commits": 2,
-        "lines": 30,
+        "commits": 1,
+        "lines": 291,
         "path": "test/dogfood-intelligence-sync.test.ts"
       },
       {
@@ -3719,13 +3892,13 @@
         "path": "test/dogfood-suggest.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 736,
+        "commits": 1,
+        "lines": 485,
         "path": "test/dogfood-swarm-sync.test.ts"
       },
       {
         "commits": 1,
-        "lines": 147,
+        "lines": 301,
         "path": "test/dogfood-sync.test.ts"
       },
       {
@@ -3734,8 +3907,8 @@
         "path": "test/errors.test.ts"
       },
       {
-        "commits": 3,
-        "lines": 87,
+        "commits": 1,
+        "lines": 29,
         "path": "test/exec-bin.test.ts"
       },
       {
@@ -3745,22 +3918,57 @@
       },
       {
         "commits": 1,
+        "lines": 4,
+        "path": "test/fixtures/sample-audit/controls.json"
+      },
+      {
+        "commits": 1,
+        "lines": 14,
+        "path": "test/fixtures/sample-audit/findings.json"
+      },
+      {
+        "commits": 1,
+        "lines": 15,
+        "path": "test/fixtures/sample-audit/metrics.json"
+      },
+      {
+        "commits": 1,
+        "lines": 11,
+        "path": "test/fixtures/sample-audit/run.json"
+      },
+      {
+        "commits": 1,
+        "lines": 10,
+        "path": "test/fixtures/sample-repo/README.md"
+      },
+      {
+        "commits": 1,
+        "lines": 13,
+        "path": "test/fixtures/sample-repo/package.json"
+      },
+      {
+        "commits": 1,
+        "lines": 1,
+        "path": "test/fixtures/sample-repo/tsconfig.json"
+      },
+      {
+        "commits": 1,
         "lines": 74,
         "path": "test/forge-vault-path.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 428,
+        "commits": 1,
+        "lines": 335,
         "path": "test/fsck.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 692,
+        "commits": 1,
+        "lines": 499,
         "path": "test/fts.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 263,
+        "commits": 1,
+        "lines": 395,
         "path": "test/games.test.ts"
       },
       {
@@ -3769,38 +3977,38 @@
         "path": "test/github.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 400,
+        "commits": 2,
+        "lines": 342,
         "path": "test/health-commands.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 453,
+        "commits": 1,
+        "lines": 341,
         "path": "test/lifecycle.test.ts"
       },
       {
-        "commits": 7,
-        "lines": 1622,
+        "commits": 2,
+        "lines": 679,
         "path": "test/mcp-server.test.ts"
       },
       {
-        "commits": 5,
-        "lines": 199,
+        "commits": 1,
+        "lines": 164,
         "path": "test/migration-009.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 190,
+        "commits": 1,
+        "lines": 169,
         "path": "test/migration-010.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 427,
+        "commits": 1,
+        "lines": 295,
         "path": "test/migration-011.test.ts"
       },
       {
-        "commits": 11,
-        "lines": 816,
+        "commits": 1,
+        "lines": 450,
         "path": "test/migration-sequence.test.ts"
       },
       {
@@ -3814,8 +4022,8 @@
         "path": "test/parse-remote.test.ts"
       },
       {
-        "commits": 7,
-        "lines": 398,
+        "commits": 1,
+        "lines": 356,
         "path": "test/publish-state.test.ts"
       },
       {
@@ -3824,8 +4032,8 @@
         "path": "test/related-empty.test.ts"
       },
       {
-        "commits": 3,
-        "lines": 145,
+        "commits": 1,
+        "lines": 112,
         "path": "test/relation-types.test.ts"
       },
       {
@@ -3835,17 +4043,17 @@
       },
       {
         "commits": 1,
-        "lines": 19,
+        "lines": 148,
         "path": "test/security.test.ts"
       },
       {
-        "commits": 5,
-        "lines": 750,
+        "commits": 1,
+        "lines": 462,
         "path": "test/sync-404-archived.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 617,
+        "commits": 1,
+        "lines": 477,
         "path": "test/sync-build-health.test.ts"
       },
       {
@@ -3854,13 +4062,13 @@
         "path": "test/sync-owners-config.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 854,
+        "commits": 1,
+        "lines": 474,
         "path": "test/sync-publish.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 296,
+        "commits": 1,
+        "lines": 198,
         "path": "test/sync-recursive-local.test.ts"
       },
       {
@@ -3875,17 +4083,22 @@
       },
       {
         "commits": 1,
-        "lines": 23,
+        "lines": 49,
         "path": "test/version.test.ts"
       },
       {
-        "commits": 3,
+        "commits": 1,
+        "lines": 18,
+        "path": "tsconfig.json"
+      },
+      {
+        "commits": 2,
         "lines": 28,
         "path": "tsup.config.ts"
       },
       {
         "commits": 2,
-        "lines": 17,
+        "lines": 31,
         "path": "vitest.config.ts"
       }
     ]
@@ -3894,89 +4107,11 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-11-11T22:33:32.727Z",
+  "generatedAt": "2026-12-05T18:25:31.768Z",
   "generatedFrom": {
-    "commit": "df78cdf0d59f0c4c513be5647876a9d8d743a1e4"
+    "commit": "31d552b59ea5458751b7f9e917da23db7442ed00"
   },
-  "pairs": [
-    {
-      "a": "src/cli.ts",
-      "b": "src/db/init.ts",
-      "either": 19,
-      "shared": 11,
-      "strength": 0.578947
-    },
-    {
-      "a": "src/cli.ts",
-      "b": "test/migration-sequence.test.ts",
-      "either": 18,
-      "shared": 9,
-      "strength": 0.5
-    },
-    {
-      "a": "src/db/init.ts",
-      "b": "src/index.ts",
-      "either": 13,
-      "shared": 7,
-      "strength": 0.538462
-    },
-    {
-      "a": "src/db/init.ts",
-      "b": "test/migration-sequence.test.ts",
-      "either": 13,
-      "shared": 10,
-      "strength": 0.769231
-    },
-    {
-      "a": "src/index.ts",
-      "b": "src/sync/index.ts",
-      "either": 8,
-      "shared": 5,
-      "strength": 0.625
-    },
-    {
-      "a": "src/index.ts",
-      "b": "test/migration-sequence.test.ts",
-      "either": 10,
-      "shared": 7,
-      "strength": 0.7
-    },
-    {
-      "a": "src/mcp/server.ts",
-      "b": "test/cli-publish.test.ts",
-      "either": 7,
-      "shared": 4,
-      "strength": 0.571429
-    },
-    {
-      "a": "src/mcp/server.ts",
-      "b": "test/mcp-server.test.ts",
-      "either": 6,
-      "shared": 6,
-      "strength": 1
-    },
-    {
-      "a": "src/sync/index.ts",
-      "b": "test/publish-state.test.ts",
-      "either": 8,
-      "shared": 4,
-      "strength": 0.5
-    },
-    {
-      "a": "test/cli-publish.test.ts",
-      "b": "test/mcp-server.test.ts",
-      "either": 7,
-      "shared": 4,
-      "strength": 0.571429
-    },
-    {
-      "a": "test/migration-sequence.test.ts",
-      "b": "test/publish-state.test.ts",
-      "either": 10,
-      "shared": 6,
-      "strength": 0.6
-    }
-  ],
+  "pairs": [],
   "parameters": {
     "appliedChangesetLimit": 50,
     "changeset": 50,
@@ -3987,16 +4122,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-11-08T08:05:00-05:00",
+    "headDate": "2026-12-01T06:32:27-05:00",
     "inScopeFiles": 783,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 320,
+    "qualifyingCommits": 50,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-05-12T13:05:00.000Z",
+    "since": "2026-06-04T11:32:27.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
@@ -4012,7 +4147,7 @@
     ],
     "sourceFileReach": 20,
     "sourceFileRise": 25,
-    "sourceFilesReachingStrongFloor": 3,
+    "sourceFilesReachingStrongFloor": 0,
     "strength": 0.5,
     "windowDays": 180
   },

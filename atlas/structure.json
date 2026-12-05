@@ -60,7 +60,7 @@
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "12952dae44c419da7983071ab82502da43196c1a0d101c631a59f6ddc97d760c",
+          "hash": "9e19438cd18c1acabda1d07c610820e2ce1ce4137373decf89ddd28e6804917a",
           "path": ".github/workflows/release.yml"
         }
       ],
@@ -2676,7 +2676,7 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "1fefc778faa87ce897130f66d5499ceb5a58a653ca8909dec9fc0de265cd3bbe",
+          "hash": "9377ea2b1261a0f888efbe7173423ec5b1a8594444edf4e0ee4fc12323883e7a",
           "path": "package-lock.json"
         },
         {
@@ -2882,7 +2882,7 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "0607a19c4f60b635244a906c7ad2424359b50e20c4a83bc140f202abce4a941e",
+          "hash": "c7c4430187f65ae5492eb9b95e4662ad80a1ec0e0a07c487461e14e709a3d466",
           "path": "site/package-lock.json"
         },
         {
@@ -6449,7 +6449,7 @@
   ],
   "engine": "1.26.0",
   "generatedFrom": {
-    "commit": "df78cdf0d59f0c4c513be5647876a9d8d743a1e4",
+    "commit": "31d552b59ea5458751b7f9e917da23db7442ed00",
     "tracked": 778
   },
   "landings": [
