@@ -1,14 +1,14 @@
 # repo-knowledge: how it works
 
-Mapped at 2026-11-11 from commit df78cdf by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit 31d552b by Atlas 1.26.0.
 
 ## What this is
 
 11 parts, mostly Markdown (646 files); code in TypeScript (84), JavaScript (10), CSS (2) and Astro (1). Work enters through 5 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.
 
-## What changed since 2026-10-01 (1222602)
+## What changed since 2026-11-11 (df78cdf)
 
-Nothing structural changed since 2026-10-01; 17 files changed content.
+Nothing structural changed since 2026-11-11; 3 files changed content.
 
 ## What comes in
 
@@ -46,15 +46,9 @@ CI writes only to dist/, which is not tracked.
 
 ## What tends to change together
 
-- **src/mcp/server.ts** and **test/mcp-server.test.ts** changed together in 6 of 6 commits, and the test part imports the src part.
-- **src/db/init.ts** and **test/migration-sequence.test.ts** changed together in 10 of 13 commits, and the test part imports the src part.
-- **src/index.ts** and **test/migration-sequence.test.ts** changed together in 7 of 10 commits, and the test part imports the src part.
-- **src/index.ts** and **src/sync/index.ts** changed together in 5 of 8 commits, inside the src part.
-- **test/migration-sequence.test.ts** and **test/publish-state.test.ts** changed together in 6 of 10 commits, inside the test part.
+No two source files changed together often enough to name.
 
-Confidence is low: fewer than 25 source files reach 10 revisions in the window.
-
-Window: 180 days; a pair counts from 3 shared commits, since 3 source files reach 10 revisions; the floor rises to 10 when 25 do.
+Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 

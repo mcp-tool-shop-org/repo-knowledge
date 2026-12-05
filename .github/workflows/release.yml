@@ -1,6 +1,7 @@
 name: Release
 
 on:
+  # Tag-triggered release: no paths filter — a release must run on every version tag regardless of changed files.
   push:
     tags:
       - 'v*.*.*'
