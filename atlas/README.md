@@ -1,14 +1,14 @@
 # repo-knowledge: how it works
 
-Mapped at 2026-12-05 from commit 31d552b by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit bc6fa17 by Atlas 1.28.0.
 
 ## What this is
 
 11 parts, mostly Markdown (646 files); code in TypeScript (84), JavaScript (10), CSS (2) and Astro (1). Work enters through 5 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.
 
-## What changed since 2026-11-11 (df78cdf)
+## What changed since 2026-12-05 (31d552b)
 
-Nothing structural changed since 2026-11-11; 3 files changed content.
+Nothing structural changed since 2026-12-05; 1 file changed content.
 
 ## What comes in
 
@@ -46,9 +46,13 @@ CI writes only to dist/, which is not tracked.
 
 ## What tends to change together
 
-No two source files changed together often enough to name.
+- **src/mcp/server.ts** and **test/mcp-server.test.ts** changed together in 5 of 5 commits, and the test part imports the src part.
+- **src/db/init.ts** and **src/mcp/server.ts** changed together in 4 of 6 commits, inside the src part.
+- **src/db/init.ts** and **test/mcp-server.test.ts** changed together in 4 of 6 commits, and the test part imports the src part.
 
-Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do.
+Confidence is low: fewer than 25 source files reach 10 revisions in the window.
+
+Window: 180 days; a pair counts from 3 shared commits, since 1 source file reaches 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 
