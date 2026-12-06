@@ -156,6 +156,7 @@ server.tool(
   'get_repo',
   'Get full knowledge dump for a repo. Includes tech, notes, facts, releases, relationships.',
   { slug: z.string().describe('Repo slug (owner/name) or partial name') },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
     let repo: Record<string, any> | null = getRepo(slug);
     if (!repo) {
@@ -222,6 +223,7 @@ server.tool(
     framework: z.string().optional().describe('Framework name'),
     app_shape: z.string().optional().describe('cli | desktop | web | library | mcp-server | api | game'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async (filters) => {
     const repos = findRepos(filters as RepoFilters);
     const summary = repos.map((r: Record<string, any>) => ({
@@ -250,6 +252,7 @@ server.tool(
     // non-MCP callers.
     limit: z.number().int().min(1).max(100).optional().default(10).describe('Max results (1–100)'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ query, limit }) => {
     const results = searchRepos(query, { limit });
     return {
@@ -263,6 +266,7 @@ server.tool(
   'related_repos',
   'Show repos related to a given repo (dependencies, companions, successors, etc).',
   { slug: z.string().describe('Repo slug or partial name') },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
     const repoId = resolveId(slug);
     if (!repoId) {
@@ -288,6 +292,7 @@ server.tool(
     // an unbounded response can flood an MCP context window. Default 100.
     limit: z.number().int().min(1).max(100).optional().default(100).describe('Max repos to return (1–100)'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ stack, limit }) => {
     // mcp-A-007: split + filter empties. Without filter(Boolean) an empty or
     // whitespace-only stack yields a [''] term, and haystack.includes('') is
@@ -348,6 +353,7 @@ server.tool(
     // category (so 'all' returns up to `limit` rows of EACH). Default 100.
     limit: z.number().int().min(1).max(100).optional().default(100).describe('Max rows per category (1–100)'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ type, limit }) => {
     const db = getDb();
     const results: Record<string, any[]> = {};
@@ -404,6 +410,7 @@ server.tool(
   'repo_summary',
   'Compact one-paragraph summary of a repo: what it is, what stack, what state, what is next.',
   { slug: z.string().describe('Repo slug or partial name') },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
     let repo: Record<string, any> | null = getRepo(slug);
     if (!repo) {
@@ -457,6 +464,7 @@ server.tool(
     title: z.string().optional().describe('Short note title'),
     content: z.string().describe('Note content'),
   },
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug, note_type, title, content }) => {
     const ref = resolveRepoRef(slug);
     if (!ref) {
@@ -490,6 +498,7 @@ server.tool(
     to_slug: z.string().describe('Target repo slug'),
     note: z.string().optional().describe('Optional context about the relationship'),
   },
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ from_slug, relation_type, to_slug, note }) => {
     const fromRef = resolveRepoRef(from_slug);
     if (!fromRef) return { content: [{ type: 'text' as const, text: notFoundMessage(from_slug) }] };
@@ -511,6 +520,7 @@ server.tool(
   'knowledge_stats',
   'Show database statistics: counts of repos, notes, docs, facts, releases, relationships.',
   {},
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async () => {
     const stats = getStats();
     return {
@@ -531,6 +541,7 @@ server.tool(
     include_releases: z.boolean().optional().default(false)
       .describe('Also sync releases (slower)'),
   },
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   async ({ owners, local_dirs, include_releases }) => {
     const syncOwners = owners ? owners.split(',').filter(Boolean) : config.owners;
     const syncDirs = local_dirs && local_dirs !== '.' ? local_dirs.split(',') : config.localDirs;
@@ -567,6 +578,7 @@ server.tool(
     local_path: z.string().optional()
       .describe('Local testing-os checkout path. If omitted, fetches from GitHub raw URL.'),
   },
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   async ({ local_path }) => {
     const result = await syncDogfood({
       localPath: local_path || undefined,
@@ -589,6 +601,7 @@ server.tool(
   'audit_posture',
   'Get audit posture for a repo: last audit date, status, open findings by severity, failed domains, pass rate.',
   { slug: z.string().describe('Repo slug or partial name') },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
     const repoId = resolveId(slug);
     if (!repoId) return { content: [{ type: 'text' as const, text: notFoundMessage(slug) }] };
@@ -603,6 +616,7 @@ server.tool(
   'audit_portfolio',
   'Portfolio-wide audit posture: all repos with their latest audit status, grouped by posture (critical/needs_attention/healthy/unaudited).',
   {},
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async () => {
     const portfolio = getPortfolioPosture();
     const audited = portfolio.filter((r) => r.overall_posture);
@@ -637,6 +651,7 @@ server.tool(
     // oversized limit can't reach getOpenFindings' slice/LIMIT.
     limit: z.number().int().min(1).max(100).optional().default(30),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async (filters) => {
     const findings = getOpenFindings(filters);
     return {
@@ -656,6 +671,7 @@ server.tool(
   'audit_detail',
   'Get the full latest audit for a repo: all control results, findings, metrics, and artifacts.',
   { slug: z.string().describe('Repo slug or partial name') },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
     const repoId = resolveId(slug);
     if (!repoId) return { content: [{ type: 'text' as const, text: notFoundMessage(slug) }] };
@@ -747,6 +763,7 @@ server.tool(
       pass_rate: z.number().optional(),
     }).optional(),
   },
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   async ({ run, controls, findings, metrics }) => {
     try {
       const result = importAuditInline({ run, controls, findings, metrics });
@@ -770,6 +787,10 @@ server.tool(
   {
     domain: z.enum(DOMAINS_TUPLE).optional().describe('Filter to a specific domain'),
   },
+  // NOT read-only: on an empty catalog this auto-seeds audit_controls
+  // (seedControls → INSERT OR REPLACE), so it can WRITE on first call. The
+  // seed is idempotent (fixed canonical catalog) and additive, not destructive.
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ domain }) => {
     const db = getDb();
     let controls: Record<string, any>[];
@@ -805,6 +826,7 @@ server.tool(
   'audit_unaudited',
   'List repos that have no audit runs yet.',
   {},
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async () => {
     const repos = findByAuditStatus({ unaudited: true });
     return {
@@ -827,6 +849,7 @@ server.tool(
   'health_feed',
   'Build-health change feed across the whole portfolio: audit deltas, newly-unpinned actions, broken CI streaks, toolchain drift. DB-only read (no registry/network refresh) — reflects state as of the last `rk sync`.',
   {},
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async () => {
     const events = buildFeed();
     return {
@@ -840,6 +863,7 @@ server.tool(
   'health_doctor',
   'Single-repo build-health deep dive: CI, declared/observed toolchain + drift, dep-audit (with CVE IDs) and history, workflow actions + permissions. DB-only read (no network refresh).',
   { slug: z.string().describe('Repo slug or partial name') },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
     // Resolve the partial through the shared resolver so an ambiguous or
     // unknown fragment doesn't silently target the wrong repo — then call
@@ -860,6 +884,7 @@ server.tool(
   'health_portfolio',
   'Portfolio health rollup — one row per repo with CI / dep / action-pin health grades + toolchain-drift flag and inline detail. DB-only read (no network refresh).',
   {},
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async () => {
     const rows = buildHealthTable();
     return {
@@ -884,6 +909,10 @@ server.tool(
     strict: z.boolean().optional().default(false)
       .describe('When true, any non-zero check count yields exit_code=1 (default: informational, exit_code always 0)'),
   },
+  // NOT read-only: each call WRITES one db_health_runs audit row (see the
+  // named side effect in the description). Additive (an audit trail, not
+  // destructive) but NOT idempotent — every call appends a new run row.
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   async ({ strict }) => {
     const report = runFsck({ strict });
     return {
@@ -903,6 +932,7 @@ server.tool(
     until: z.string().optional()
       .describe('Upper bound (inclusive), e.g. "2026-06-20". Defaults to now. A date-only value covers the whole day.'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug, since, until }) => {
     // Resolve through the shared resolver so an ambiguous fragment is rejected
     // here (not mis-targeted), then hand getRepoDiff the CANONICAL slug — it
@@ -928,6 +958,7 @@ server.tool(
     limit: z.number().int().min(1).max(100).optional().default(20)
       .describe('Max rows per trail (1–100)'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ kind, limit }) => {
     const out: Record<string, unknown> = {};
     if (kind === 'all' || kind === 'fsck') out.fsck_runs = listDbHealthRuns(limit);
@@ -948,6 +979,7 @@ server.tool(
     slug: z.string().describe('Repo slug or partial name'),
     reason: z.string().optional().describe('Reason for archiving (recorded as a warning note)'),
   },
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug, reason }) => {
     const ref = resolveRepoRef(slug);
     if (!ref) return { content: [{ type: 'text' as const, text: notFoundMessage(slug) }] };
@@ -979,6 +1011,9 @@ server.tool(
     slug: z.string().describe('Repo slug or partial name'),
     confirm: z.boolean().describe('Must be literally true to proceed — the explicit gate for this irreversible action'),
   },
+  // Hard-delete + FK cascade: destructive and irreversible. Idempotent in the
+  // REST sense — re-deleting an already-gone repo is a no-op (returns not-found).
+  { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async ({ slug, confirm }) => {
     // Guarded boolean: no interactive confirm() is possible over MCP, so an
     // explicit confirm===true arg is the only gate. Refuse before resolving.
@@ -1021,6 +1056,7 @@ server.tool(
     slug: z.string().describe('Repo slug or partial name'),
     channel: z.string().optional().describe('Filter to one channel (e.g. npm, pypi, github-release)'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug, channel }) => {
     const ref = resolveRepoRef(slug);
     if (!ref) return { content: [{ type: 'text' as const, text: notFoundMessage(slug) }] };
@@ -1050,6 +1086,7 @@ server.tool(
     repo: z.string().optional().describe('Repo slug (e.g. mcp-tool-shop-org/shipcheck)'),
     surface: z.string().optional().describe('Product surface (e.g. cli, mcp-server, desktop)'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ repo, surface }) => {
     // Mirror the CLI `suggest-dogfood` mutual-exclusion guard: the handler
     // routes to exactly one branch, so both-set or neither-set is a caller
@@ -1074,6 +1111,7 @@ server.tool(
   {
     domain: z.enum(DOMAINS_TUPLE).describe('Audit domain to filter failing controls by'),
   },
+  { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ domain }) => {
     const rows = findByAuditStatus({ domain_failing: domain });
     return {
