@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-06
+
+### Fixed
+- Added behavior-accurate 4-hint `ToolAnnotations` across all 30 MCP tools ([#51](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/51)).
+- Added M8ven Live Score badge ([#50](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/50)), cleared `minimatch`/`cross-spawn`/`site/` advisories ([#44, #45, #47, #49]), and pinned Atlas 1.28.0 ([#48](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/48)).
+
 ## [2.1.2] - 2026-11-08
 
 Patch release: two behaviour fixes, a working build under TypeScript 6, and a dependency security refresh. No breaking changes.
