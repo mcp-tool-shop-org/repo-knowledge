@@ -287,10 +287,41 @@ export function getPortfolioPosture(): PortfolioEntry[] {
   `).all() as PortfolioEntry[];
 }
 
+export interface AuditStatusRow {
+  slug: string;
+  overall_posture?: string;
+  overall_status?: string;
+  started_at?: string;
+  critical_count?: number | null;
+  high_count?: number | null;
+  pass_rate?: number | null;
+  status?: string;
+  primary_language?: string | null;
+  app_shape?: string | null;
+  title?: string;
+  description?: string | null;
+  remediation?: string | null;
+  control_id?: string;
+  result?: string;
+  notes?: string | null;
+  measured_value?: string | null;
+}
+
+export interface AuditExceptionRow {
+  id: number;
+  repo_id: number;
+  control_id: string | null;
+  control_title: string | null;
+  reason: string | null;
+  approved_by: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
 /**
  * Find repos matching specific audit criteria.
  */
-export function findByAuditStatus(filters: AuditStatusFilters = {}): Record<string, any>[] {
+export function findByAuditStatus(filters: AuditStatusFilters = {}): AuditStatusRow[] {
   const db = getDb();
 
   if (filters.posture) {
@@ -304,7 +335,7 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): Record<stri
       LEFT JOIN audit_metrics am ON am.audit_run_id = ar.id
       WHERE ar.overall_posture = ?
       ORDER BY r.slug
-    `).all(filters.posture) as Record<string, any>[];
+    `).all(filters.posture) as AuditStatusRow[];
   }
 
   if (filters.unaudited) {
@@ -315,7 +346,7 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): Record<stri
       WHERE NOT EXISTS (SELECT 1 FROM audit_runs ar WHERE ar.repo_id = r.id)
       AND COALESCE(r.archived, 0) = 0
       ORDER BY r.slug
-    `).all() as Record<string, any>[];
+    `).all() as AuditStatusRow[];
   }
 
   if (filters.has_critical) {
@@ -325,7 +356,7 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): Record<stri
       JOIN repos r ON r.id = af.repo_id
       WHERE af.severity = 'critical' AND af.status = 'open'
       ORDER BY r.slug, af.created_at DESC
-    `).all() as Record<string, any>[];
+    `).all() as AuditStatusRow[];
   }
 
   if (filters.failed_control) {
@@ -337,7 +368,7 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): Record<stri
       WHERE cr.control_id = ? AND cr.result = 'fail'
       AND ar.id = (SELECT id FROM audit_runs WHERE repo_id = r.id ORDER BY started_at DESC, id DESC LIMIT 1)
       ORDER BY r.slug
-    `).all(filters.failed_control) as Record<string, any>[];
+    `).all(filters.failed_control) as AuditStatusRow[];
   }
 
   if (filters.domain_failing) {
@@ -350,7 +381,7 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): Record<stri
       WHERE ac.domain = ? AND cr.result = 'fail'
       AND ar.id = (SELECT id FROM audit_runs WHERE repo_id = r.id ORDER BY started_at DESC, id DESC LIMIT 1)
       ORDER BY r.slug, ac.id
-    `).all(filters.domain_failing) as Record<string, any>[];
+    `).all(filters.domain_failing) as AuditStatusRow[];
   }
 
   return [];
@@ -397,7 +428,7 @@ export function getOpenFindings(filters: FindingSeverityFilter = {}): AuditFindi
 /**
  * Get exceptions for a repo.
  */
-export function getExceptions(repoId: number | bigint): Record<string, any>[] {
+export function getExceptions(repoId: number | bigint): AuditExceptionRow[] {
   const db = getDb();
   return db.prepare(`
     SELECT ae.*, ac.title AS control_title
@@ -405,7 +436,7 @@ export function getExceptions(repoId: number | bigint): Record<string, any>[] {
     LEFT JOIN audit_controls ac ON ac.id = ae.control_id
     WHERE ae.repo_id = ?
     ORDER BY ae.created_at DESC
-  `).all(repoId) as Record<string, any>[];
+  `).all(repoId) as AuditExceptionRow[];
 }
 
 /**

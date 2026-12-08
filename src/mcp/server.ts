@@ -158,12 +158,12 @@ server.tool(
   { slug: z.string().describe('Repo slug (owner/name) or partial name') },
   { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
-    let repo: Record<string, any> | null = getRepo(slug);
+    let repo = getRepo(slug);
     if (!repo) {
       // Try partial match
       const all = getAllRepos();
       const match = all.find(
-        (r: Record<string, any>) => r.slug.includes(slug) || r.slug.endsWith('/' + slug),
+        (r) => r.slug.includes(slug) || r.slug.endsWith('/' + slug),
       );
       if (match) repo = getRepo(match.slug);
     }
@@ -184,7 +184,7 @@ server.tool(
     }
 
     // Strip full doc content from response (too large for MCP)
-    const docs = (repo.docs || []).map((d: Record<string, any>) => ({
+    const docs = (repo.docs || []).map((d) => ({
       path: d.path,
       doc_type: d.doc_type,
       title: d.title,
@@ -197,7 +197,7 @@ server.tool(
     // repo. Move them out of the top-level spread and into a clearly-labelled
     // `host_local` block so an MCP client (LLM) does not mistake them for
     // portable, shareable URLs.
-    const { local_path, forge_vault_path, ...rest } = repo as Record<string, any>;
+    const { local_path, forge_vault_path, ...rest } = repo;
     const host_local =
       local_path != null || forge_vault_path != null
         ? { local_path: local_path ?? null, forge_vault_path: forge_vault_path ?? null }
@@ -226,7 +226,7 @@ server.tool(
   { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async (filters) => {
     const repos = findRepos(filters as RepoFilters);
-    const summary = repos.map((r: Record<string, any>) => ({
+    const summary = repos.map((r) => ({
       slug: r.slug,
       description: r.description,
       status: r.status,
@@ -314,7 +314,17 @@ server.tool(
              t.primary_language, t.frameworks, t.runtime, t.app_shape, t.package_manager
       FROM repos r
       LEFT JOIN repo_tech t ON t.repo_id = r.id
-    `).all() as Record<string, any>[];
+    `).all() as Array<{
+      id: number;
+      slug: string;
+      description: string | null;
+      status: string | null;
+      primary_language: string | null;
+      frameworks: string | null;
+      runtime: string | null;
+      app_shape: string | null;
+      package_manager: string | null;
+    }>;
 
     const allMatches = allRepos.filter((r) => {
       const haystack = [
@@ -356,7 +366,7 @@ server.tool(
   { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ type, limit }) => {
     const db = getDb();
-    const results: Record<string, any[]> = {};
+    const results: Record<string, unknown[]> = {};
 
     if (type === 'all' || type === 'stale') {
       // Repos not pushed to in 60+ days
@@ -365,7 +375,7 @@ server.tool(
         WHERE pushed_at < datetime('now', '-60 days') AND status = 'active'
         ORDER BY pushed_at ASC
         LIMIT ?
-      `).all(limit) as Record<string, any>[];
+      `).all(limit);
     }
 
     if (type === 'all' || type === 'unaudited') {
@@ -376,7 +386,7 @@ server.tool(
         AND r.status != 'archived'
         ORDER BY r.slug
         LIMIT ?
-      `).all(limit) as Record<string, any>[];
+      `).all(limit);
     }
 
     if (type === 'all' || type === 'warnings') {
@@ -386,7 +396,7 @@ server.tool(
         WHERE n.note_type IN ('warning', 'drift_risk', 'pain_point')
         ORDER BY n.updated_at DESC
         LIMIT ?
-      `).all(limit) as Record<string, any>[];
+      `).all(limit);
     }
 
     if (type === 'all' || type === 'next_steps') {
@@ -396,7 +406,7 @@ server.tool(
         WHERE n.note_type = 'next_step'
         ORDER BY n.updated_at DESC
         LIMIT ?
-      `).all(limit) as Record<string, any>[];
+      `).all(limit);
     }
 
     return {
@@ -412,11 +422,11 @@ server.tool(
   { slug: z.string().describe('Repo slug or partial name') },
   { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ slug }) => {
-    let repo: Record<string, any> | null = getRepo(slug);
+    let repo = getRepo(slug);
     if (!repo) {
       const all = getAllRepos();
       const match = all.find(
-        (r: Record<string, any>) => r.slug.includes(slug) || r.slug.endsWith('/' + slug),
+        (r) => r.slug.includes(slug) || r.slug.endsWith('/' + slug),
       );
       if (match) repo = getRepo(match.slug);
     }
@@ -428,12 +438,12 @@ server.tool(
     // tryParse (same helper get_repo relies on) so a malformed value defaults
     // to [] instead of throwing out of the whole repo_summary handler.
     const fwsRaw = repo.tech?.frameworks;
-    const fwsParsed = Array.isArray(fwsRaw) ? fwsRaw : tryParse(fwsRaw);
+    const fwsParsed = Array.isArray(fwsRaw) ? fwsRaw : tryParse(fwsRaw as string | null | undefined);
     const fws: string[] = Array.isArray(fwsParsed) ? (fwsParsed as string[]) : [];
-    const nextStep = repo.notes?.find((n: Record<string, any>) => n.note_type === 'next_step');
-    const thesis = repo.notes?.find((n: Record<string, any>) => n.note_type === 'thesis');
+    const nextStep = repo.notes?.find((n) => n.note_type === 'next_step');
+    const thesis = repo.notes?.find((n) => n.note_type === 'thesis');
     const warnings = repo.notes?.filter(
-      (n: Record<string, any>) => n.note_type === 'warning' || n.note_type === 'drift_risk',
+      (n) => n.note_type === 'warning' || n.note_type === 'drift_risk',
     ) || [];
     const latestRelease = repo.releases?.[0];
 
@@ -444,7 +454,7 @@ server.tool(
     parts.push(`Status: ${repo.status}${repo.stage ? ' / ' + repo.stage : ''}`);
     if (latestRelease) parts.push(`Latest release: ${latestRelease.tag} (${latestRelease.published_at || 'n/a'})`);
     if (nextStep) parts.push(`Next: ${nextStep.content}`);
-    if (warnings.length) parts.push(`Warnings: ${warnings.map((w: Record<string, any>) => w.content).join('; ')}`);
+    if (warnings.length) parts.push(`Warnings: ${warnings.map((w) => w.content).join('; ')}`);
 
     return {
       content: [{ type: 'text' as const, text: parts.join('\n') }],
@@ -658,7 +668,7 @@ server.tool(
       content: [{
         type: 'text' as const,
         text: JSON.stringify({ count: findings.length, findings: findings.map((f) => ({
-          slug: (f as any).slug, severity: f.severity, domain: f.domain,
+          slug: f.slug, severity: f.severity, domain: f.domain,
           title: f.title, remediation: f.remediation, status: f.status,
         })) }, null, 2),
       }],
@@ -681,13 +691,13 @@ server.tool(
     // Strip large fields for MCP response
     const response = {
       run: {
-        id: audit.id, slug: (audit as any).slug, overall_status: audit.overall_status,
+        id: audit.id, slug: audit.slug, overall_status: audit.overall_status,
         overall_posture: audit.overall_posture, scope_level: audit.scope_level,
         started_at: audit.started_at, commit_sha: audit.commit_sha,
         summary: audit.summary, blocking_release: !!audit.blocking_release,
       },
       controls: (audit.controls || []).map((c) => ({
-        id: c.control_id, domain: c.domain, title: (c as any).control_title,
+        id: c.control_id, domain: c.domain, title: c.control_title,
         result: c.result, notes: c.notes, measured_value: c.measured_value,
       })),
       findings: (audit.findings || []).map((f) => ({
@@ -793,17 +803,25 @@ server.tool(
   { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async ({ domain }) => {
     const db = getDb();
-    let controls: Record<string, any>[];
+    interface ControlRow {
+      id: string;
+      domain: string;
+      title: string;
+      severity: string;
+      automated: number;
+      tool_hint: string | null;
+    }
+    let controls: ControlRow[];
     if (domain) {
-      controls = db.prepare('SELECT * FROM audit_controls WHERE domain = ? ORDER BY id').all(domain) as Record<string, any>[];
+      controls = db.prepare('SELECT * FROM audit_controls WHERE domain = ? ORDER BY id').all(domain) as ControlRow[];
     } else {
-      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as Record<string, any>[];
+      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as ControlRow[];
     }
 
     if (!controls.length) {
       // Auto-seed if empty
       seedControls(db);
-      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as Record<string, any>[];
+      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as ControlRow[];
     }
 
     return {
@@ -832,7 +850,7 @@ server.tool(
     return {
       content: [{
         type: 'text' as const,
-        text: JSON.stringify({ count: repos.length, repos: repos.map((r: Record<string, any>) => ({
+        text: JSON.stringify({ count: repos.length, repos: repos.map((r) => ({
           slug: r.slug, language: r.primary_language, shape: r.app_shape, status: r.status,
         })) }, null, 2),
       }],

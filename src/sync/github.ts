@@ -113,6 +113,25 @@ export function fetchGitHubRepos(owner: string, opts: GitHubSyncOptions = {}): G
  * the owner, this closes the command-injection surface even if a caller
  * passes an attacker-controlled owner string.
  */
+interface GhRepoJson {
+  name: string;
+  owner?: { login?: string };
+  url?: string;
+  description?: string;
+  isPrivate?: boolean;
+  isArchived?: boolean;
+  isFork?: boolean;
+  defaultBranchRef?: { name?: string };
+  stargazerCount?: number;
+  forkCount?: number;
+  licenseInfo?: { spdxId?: string; key?: string };
+  repositoryTopics?: Array<string | { name: string }>;
+  primaryLanguage?: { name?: string };
+  createdAt?: string;
+  updatedAt?: string;
+  pushedAt?: string;
+}
+
 function fetchGitHubReposSimple(owner: string, limit: number): GitHubRepo[] {
   validateGhIdentifier(owner, 'owner');
 
@@ -129,24 +148,24 @@ function fetchGitHubReposSimple(owner: string, limit: number): GitHubRepo[] {
       maxBuffer: 10 * 1024 * 1024,
       timeout: 60000,
     });
-  } catch (e: any) {
-    console.error(`Failed to fetch repos for ${owner}: ${e.message}`);
+  } catch (e: unknown) {
+    console.error(`Failed to fetch repos for ${owner}: ${(e as Error).message}`);
     return [];
   }
 
   // F-DB-017: gh can return malformed JSON if the network blips or the
   // CLI errored partway. Guard the parse so we degrade to "no repos" with
   // a clear stderr message instead of crashing the sync.
-  let repos: any[];
+  let repos: GhRepoJson[];
   try {
     const parsed = JSON.parse(result);
     if (!Array.isArray(parsed)) {
       console.error(`Failed to parse repos for ${owner}: expected array, got ${typeof parsed}`);
       return [];
     }
-    repos = parsed;
-  } catch (e: any) {
-    console.error(`Failed to parse repos JSON for ${owner}: ${e.message}`);
+    repos = parsed as GhRepoJson[];
+  } catch (e: unknown) {
+    console.error(`Failed to parse repos JSON for ${owner}: ${(e as Error).message}`);
     return [];
   }
 
@@ -163,7 +182,7 @@ function fetchGitHubReposSimple(owner: string, limit: number): GitHubRepo[] {
     forks: r.forkCount || 0,
     open_issues: 0,
     license: r.licenseInfo?.spdxId || r.licenseInfo?.key || null,
-    topics: (r.repositoryTopics || []).map((t: any) => typeof t === 'string' ? t : t.name),
+    topics: (r.repositoryTopics || []).map((t) => typeof t === 'string' ? t : t.name),
     primary_language: r.primaryLanguage?.name || null,
     languages: {},
     created_at: r.createdAt || null,
@@ -214,14 +233,14 @@ export function fetchReleases(owner: string, name: string): ReleaseInfo[] {
           prerelease: r.prerelease,
           published_at: r.published_at,
         });
-      } catch (e: any) {
-        console.error(`Skipped malformed release JSON line for ${owner}/${name}: ${e.message}`);
+      } catch (e: unknown) {
+        console.error(`Skipped malformed release JSON line for ${owner}/${name}: ${(e as Error).message}`);
         continue;
       }
     }
     return releases;
-  } catch (e: any) {
-    console.error(`Failed to fetch releases for ${owner}/${name}: ${e.message}`);
+  } catch (e: unknown) {
+    console.error(`Failed to fetch releases for ${owner}/${name}: ${(e as Error).message}`);
     return [];
   }
 }
@@ -410,8 +429,8 @@ export function syncGitHub(owners: string[], opts: GitHubSyncOptions = {}): GitH
         // mcp-PH-001: sync dots are progress — write them to STDERR so they
         // don't interleave with the JSON-RPC frame channel on STDOUT.
         process.stderr.write('.');
-      } catch (e: any) {
-        results.errors.push(`${repo.owner}/${repo.name}: ${e.message}`);
+      } catch (e: unknown) {
+        results.errors.push(`${repo.owner}/${repo.name}: ${(e as Error).message}`);
       }
     }
     console.error();

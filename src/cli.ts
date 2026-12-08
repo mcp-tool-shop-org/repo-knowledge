@@ -456,7 +456,7 @@ program
     let repo = getRepo(slug);
     if (!repo) {
       const all = getAllRepos();
-      const match = all.find((r: Record<string, any>) => r.slug.includes(slug) || r.slug.endsWith('/' + slug));
+      const match = all.find((r) => r.slug.includes(slug) || r.slug.endsWith('/' + slug));
       if (match) repo = getRepo(match.slug);
     }
 
@@ -492,12 +492,12 @@ program
   .option('--shape <shape>', 'Filter by app shape')
   .option('--owner <owner>', 'Filter by owner')
   .option('--json', 'Output the repo rows as JSON (per ROADMAP `rk list --json | jq`)', false)
-  .action((opts: Record<string, any>): void => {
+  .action((opts: { status?: string; category?: string; language?: string; framework?: string; shape?: string; owner?: string; json?: boolean }): void => {
     openDb(config().dbPath);
     // --json is a rendering switch, not a findRepos filter — strip it before
     // building the filter object so it doesn't reach the query layer.
     const json = Boolean(opts.json);
-    const filters: Record<string, string> = { ...opts };
+    const filters: Record<string, string | undefined> = { ...opts, json: undefined };
     delete filters.json;
     if (filters.shape) { filters.app_shape = filters.shape; delete filters.shape; }
     const repos = findRepos(filters);
@@ -1118,9 +1118,9 @@ program
 // the same exact-then-partial resolution that show/related use, but
 // returns the full repo row (not just an id) because drift + versions
 // both need owner/name + bindings + local_path.
-function resolveRepoRow(slug: string): Record<string, any> | null {
+function resolveRepoRow(slug: string): import('./db/init.js').RepoRow | null {
   const db = getDb();
-  const exact = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as Record<string, any> | undefined;
+  const exact = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as import('./db/init.js').RepoRow | undefined;
   if (exact) return exact;
   // Partial match — ordered, LIKE-escaped, ambiguity-aware (sibling of
   // cli-A-001's resolveRepoId). bind-package and `doctor --refresh` WRITE
@@ -1129,7 +1129,7 @@ function resolveRepoRow(slug: string): Record<string, any> | null {
   // identity onto org/shipcheck-plugin when the operator typed "shipcheck").
   const matches = db.prepare(
     "SELECT * FROM repos WHERE slug LIKE ? ESCAPE '\\' OR name = ? ORDER BY slug"
-  ).all(`%${escapeLike(slug)}%`, slug) as Record<string, any>[];
+  ).all(`%${escapeLike(slug)}%`, slug) as import('./db/init.js').RepoRow[];
   if (matches.length === 0) return null;
   if (matches.length > 1) {
     console.error(`Error: ambiguous slug "${slug}" — matches: ${matches.map((m) => m.slug).join(', ')}`);
@@ -1598,7 +1598,7 @@ function canonicalSlug(repoId: number, fallback: string): string {
   return row?.slug ?? fallback;
 }
 
-function formatRepo(repo: Record<string, any>): string {
+function formatRepo(repo: import('./db/init.js').RepoDetail): string {
   const lines: string[] = [];
   lines.push(`═══ ${repo.slug} ═══`);
   lines.push(`URL:      ${repo.github_url || 'n/a'}`);
@@ -2012,11 +2012,11 @@ audit
   .action((opts: { domain?: string; json: boolean }): void => {
     openDb(config().dbPath);
     const db = getDb();
-    let controls: Array<Record<string, any>>;
+    let controls: Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
     if (opts.domain) {
-      controls = db.prepare('SELECT * FROM audit_controls WHERE domain = ? ORDER BY id').all(opts.domain) as Array<Record<string, any>>;
+      controls = db.prepare('SELECT * FROM audit_controls WHERE domain = ? ORDER BY id').all(opts.domain) as Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
     } else {
-      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as Array<Record<string, any>>;
+      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
     }
 
     // CLI-JSON-CORE: serialize the controls rows directly (empty array when
