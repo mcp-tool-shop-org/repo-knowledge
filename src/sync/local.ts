@@ -53,7 +53,11 @@ function md5(content: string): string {
   return createHash('md5').update(content).digest('hex');
 }
 
-function tryReadJson(path: string): any | null {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function tryReadJson(path: string): unknown | null {
   try { return JSON.parse(readFileSync(path, 'utf-8')); } catch { return null; }
 }
 
@@ -141,13 +145,16 @@ export function detectTech(repoPath: string): TechProfile {
   };
 
   // ── Node.js ──────────────────────────────────
-  const pkg = tryReadJson(join(repoPath, 'package.json'));
+  const rawPkg = tryReadJson(join(repoPath, 'package.json'));
+  const pkg = isRecord(rawPkg) ? rawPkg : null;
   if (pkg) {
     tech.package_manager = existsSync(join(repoPath, 'pnpm-lock.yaml')) ? 'pnpm'
       : existsSync(join(repoPath, 'yarn.lock')) ? 'yarn' : 'npm';
     tech.runtime = 'node';
 
-    const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
+    const deps = isRecord(pkg.dependencies) ? pkg.dependencies : {};
+    const devDeps = isRecord(pkg.devDependencies) ? pkg.devDependencies : {};
+    const allDeps = { ...deps, ...devDeps };
     const depNames = Object.keys(allDeps);
 
     if (depNames.includes('react')) tech.frameworks.push('react');
@@ -182,7 +189,7 @@ export function detectTech(repoPath: string): TechProfile {
     }
 
     // Deployment shape
-    if (pkg.publishConfig || pkg.name?.startsWith('@')) {
+    if (pkg.publishConfig || (typeof pkg.name === 'string' && pkg.name.startsWith('@'))) {
       tech.deployment_shape = 'npm';
     }
 

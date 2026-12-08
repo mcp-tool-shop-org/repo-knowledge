@@ -364,7 +364,7 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
       throw new Error(`${controlsPath}: expected array of control results, got ${typeof raw}`);
     }
     raw.forEach((c, i) => {
-      if (!c || typeof c !== 'object' || !(c as any).control_id) {
+      if (!c || typeof c !== 'object' || !(c as Record<string, unknown>).control_id) {
         throw new Error(`${controlsPath}[${i}]: missing required field control_id`);
       }
     });
@@ -379,7 +379,8 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
       throw new Error(`${findingsPath}: expected array of findings, got ${typeof raw}`);
     }
     raw.forEach((f, i) => {
-      if (!f || typeof f !== 'object' || !(f as any).title || !(f as any).severity || !(f as any).domain) {
+      const obj = f && typeof f === 'object' ? (f as Record<string, unknown>) : null;
+      if (!obj || !obj.title || !obj.severity || !obj.domain) {
         throw new Error(`${findingsPath}[${i}]: missing required field (title, severity, or domain)`);
       }
     });
@@ -409,7 +410,8 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
       throw new Error(`${artifactsPath}: expected array of artifacts, got ${typeof raw}`);
     }
     raw.forEach((a, i) => {
-      if (!a || typeof a !== 'object' || !(a as any).path || !(a as any).artifact_type) {
+      const obj = a && typeof a === 'object' ? (a as Record<string, unknown>) : null;
+      if (!obj || !obj.path || !obj.artifact_type) {
         throw new Error(`${artifactsPath}[${i}]: missing required field (path or artifact_type)`);
       }
       // F-AG-001: reject artifact paths that escape the audit directory.
@@ -417,7 +419,7 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
       // like `../../etc/passwd` or `/etc/passwd` would otherwise let an
       // attacker-controlled audit manifest exfiltrate arbitrary files
       // via the checksum/size logic below.
-      const apath = (a as any).path as string;
+      const apath = obj.path;
       if (typeof apath !== 'string') {
         throw new Error(`${artifactsPath}[${i}]: path must be a string`);
       }

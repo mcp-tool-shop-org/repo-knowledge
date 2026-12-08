@@ -134,10 +134,10 @@ function computeFreshnessDays(finishedAt: string): number | null {
 
 // --- Index loading ---
 
-async function fetchJson(url: string): Promise<any> {
+async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
-  return res.json();
+  return res.json() as Promise<T>;
 }
 
 async function fetchText(url: string): Promise<string | null> {
@@ -172,7 +172,7 @@ async function loadIndex(options: DogfoodSyncOptions): Promise<DogfoodIndex> {
       );
     }
   }
-  return fetchJson(options.indexUrl ?? DEFAULT_INDEX_URL);
+  return fetchJson<DogfoodIndex>(options.indexUrl ?? DEFAULT_INDEX_URL);
 }
 
 async function loadEnforcement(
