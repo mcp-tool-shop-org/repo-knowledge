@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-08
+
+### Security
+- Added OpenSSF Scorecard workflow and OpenSSF Best Practices passing badge ([#53](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/53), [#55](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/55)).
+- Hardened GitHub Actions workflows with SHA-pinned actions, dependency pinning, security/contributing docs, input validation, and property-based fuzzing via `fast-check` ([#54](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/54)).
+
+### Fixed
+- Fixed `release.yml` `needs:` dependencies on `publish-npm` and `publish-release` to include `verify` so `needs.verify.outputs.*` resolve on tag pushes.
+
 ## [2.1.3] - 2026-12-06
 
 ### Fixed
