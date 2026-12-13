@@ -163,6 +163,13 @@ rk audit seed-controls
 |---------|-------------|
 | `rk games score <worklist>` | Score a REMEDIATION-WORKLIST.md and show leaderboard |
 
+### MCP & Gateway Commands
+
+| Command | Description |
+|---------|-------------|
+| `rk mcp` | Start the 30-tool `repo-knowledge` MCP server over stdio |
+| `rk compass [options]` | Emit a [Tool Compass](https://www.npmjs.com/package/@mcptoolshop/tool-compass) (`v2.6.0+`) progressive MCP gateway manifest (`--mode dev-bench\|solo\|full-studio`, `--embedder ollama\|npu\|openai-compatible\|hash`) or client snippet (`--client claude\|antigravity\|cursor\|vscode`) to stdout |
+
 ## MCP Server
 
 The MCP server exposes 30 tools for AI-integrated workflows. Add it to your MCP client config:
@@ -213,6 +220,21 @@ The server reads `rk.config.json` from the working directory at startup. Make su
 
 **Dogfood & audit-drill:**
 `suggest_dogfood` `audit_failing`
+
+### Progressive Discovery via Tool Compass
+
+When running `repo-knowledge` alongside multi-server studio stacks (`ollama-intern-mcp`, `polyglot-mcp`, `@storyboard-os/mcp`, `@world-forge/mcp`, etc.), route through [`@mcptoolshop/tool-compass`](https://www.npmjs.com/package/@mcptoolshop/tool-compass) (`v2.6.0+`) so agents discover and inline only the top matching schemas on demand:
+
+```bash
+# Generate a Tool Compass gateway manifest (dev-bench: knowledge + intern + polyglot)
+rk compass --mode dev-bench > compass_config.json
+
+# Route embeddings to Intel AI Boost NPU (127.0.0.1:11491) or deterministic hash mode
+rk compass --mode full-studio --embedder npu > compass_config.json
+
+# Emit an MCP client snippet for Claude, Antigravity, Cursor, or VS Code
+rk compass --client claude --runner npx --config-path ./compass_config.json
+```
 
 ## Audit Framework
 

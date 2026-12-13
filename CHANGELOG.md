@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-13
+
+### Added
+- **Tool Compass (`v2.6.0+`) progressive semantic gateway integration (`rk compass` & `src/compass.ts`)** — pure in-memory manifest and MCP client snippet builders (`buildCompassConfig`, `buildCompassClientConfig`, `runCompassCliArgs`, `KNOWLEDGE_COMPASS_BACKEND`, `KNOWLEDGE_COMPASS_KEYWORDS`) supporting `dev-bench`, `solo`, and `full-studio` presets (plus `--servers <csv>`), `ollama` / `npu` (`127.0.0.1:11491`) / `openai-compatible` / `hash` embedders, and `claude` / `antigravity` / `cursor` / `vscode` client snippets across `npx`, `uvx`, `python`, and `docker` runners. The 30-tool MCP surface remains unchanged.
+- **`rk mcp` CLI subcommand** — launches the 30-tool stdio MCP server directly from the `rk` binary (`rk mcp` / `npx -y -p @mcptoolshop/repo-knowledge rk mcp`).
+
 ## [2.1.4] - 2026-12-08
 
 ### Security

@@ -26,6 +26,7 @@ import { program } from 'commander';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, renameSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import Database from 'better-sqlite3';
 import * as readline from 'node:readline/promises';
@@ -84,6 +85,21 @@ import { suggestByRepo, suggestBySurface } from './sync/dogfood-suggest.js';
 import { parseWorklist } from './games/parser.js';
 import { scoreGame } from './games/scorer.js';
 import { renderReport, renderJSON, renderMarkdown } from './games/render.js';
+import {
+  COMPASS_MODES,
+  COMPASS_EMBEDDERS,
+  COMPASS_CLIENTS,
+  COMPASS_RUNNERS,
+  STUDIO_SERVER_IDS,
+  CompassOptionError,
+  parseInlineSchemasOption,
+  buildCompassConfig,
+  buildCompassClientConfig,
+  type CompassMode,
+  type CompassEmbedder,
+  type CompassClient,
+  type CompassRunner,
+} from './compass.js';
 // F-BE-022 / F-BE-011 / F-BE-021: shared enum tuples for note + relation
 // types — single source of truth in index.ts (CLI validators + MCP Zod
 // enums sync by inspection). Mirrors CHECK constraints in src/db/schema.sql.
@@ -2857,6 +2873,85 @@ games
       console.log(renderMarkdown(summary));
     } else {
       console.log(renderReport(summary));
+    }
+  });
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MCP SERVER + TOOL COMPASS (v2.6+) GATEWAY
+// ═══════════════════════════════════════════════════════════════════════════════
+
+program
+  .command('mcp')
+  .description('Start the 30-tool repo-knowledge MCP server over stdio')
+  .action(async (): Promise<void> => {
+    const cliDir = dirname(fileURLToPath(import.meta.url));
+    const serverJs = join(cliDir, 'mcp', 'server.js');
+    const serverTs = join(cliDir, 'mcp', 'server.ts');
+    const entry = existsSync(serverJs) ? serverJs : serverTs;
+    await import(pathToFileURL(entry).href);
+  });
+
+program
+  .command('compass')
+  .description('Emit a Tool Compass (v2.6+) progressive MCP gateway manifest or MCP client snippet to stdout')
+  .option('--mode <mode>', `Preset server bundle (${COMPASS_MODES.join('|')})`, 'dev-bench')
+  .option('--servers <csv>', `Explicit comma-separated server subset (${STUDIO_SERVER_IDS.join(', ')})`)
+  .option('--embedder <embedder>', `Embedding backend (${COMPASS_EMBEDDERS.join('|')})`, 'ollama')
+  .option('--embed-url <url>', 'Override embedding endpoint URL')
+  .option('--embed-model <model>', 'Override embedding model identifier')
+  .option('--inline-schemas <n>', 'Top-N matches with inlined full JSON schemas (0..10)', '2')
+  .option('--db-path <path>', 'Set RK_DB_PATH on the knowledge backend')
+  .option('--local', 'Point knowledge backend at local dist/cli.js mcp instead of npx', false)
+  .option('--local-server-path <path>', 'Explicit path to local cli.js (implies --local)')
+  .option('--client <client>', `Emit MCP client snippet instead of gateway config (${COMPASS_CLIENTS.join('|')})`)
+  .option('--runner <runner>', `Tool Compass launcher for --client (${COMPASS_RUNNERS.join('|')})`, 'npx')
+  .option('--config-path <path>', 'TOOL_COMPASS_CONFIG path for --client', './compass_config.json')
+  .option('--server-name <name>', 'Server key for --client', 'tool-compass')
+  .action((opts: {
+    mode: string;
+    servers?: string;
+    embedder: string;
+    embedUrl?: string;
+    embedModel?: string;
+    inlineSchemas: string;
+    dbPath?: string;
+    local: boolean;
+    localServerPath?: string;
+    client?: string;
+    runner: string;
+    configPath: string;
+    serverName: string;
+  }): void => {
+    try {
+      const inlineSchemasTopN = parseInlineSchemasOption(opts.inlineSchemas);
+      const gatewayConfig = buildCompassConfig({
+        mode: opts.mode as CompassMode,
+        servers: opts.servers !== undefined ? opts.servers.split(',') : undefined,
+        embedder: opts.embedder as CompassEmbedder,
+        embedUrl: opts.embedUrl,
+        embedModel: opts.embedModel,
+        inlineSchemasTopN,
+        dbPath: opts.dbPath,
+        local: Boolean(opts.local) || Boolean(opts.localServerPath),
+        localServerPath: opts.localServerPath,
+      });
+
+      const payload = opts.client
+        ? buildCompassClientConfig({
+            client: opts.client as CompassClient,
+            runner: opts.runner as CompassRunner,
+            configPath: opts.configPath,
+            serverName: opts.serverName,
+          })
+        : gatewayConfig;
+
+      console.log(JSON.stringify(payload, null, 2));
+    } catch (err: unknown) {
+      if (err instanceof CompassOptionError) {
+        console.error(`Error: ${err.message}`);
+        process.exit(err.exitCode);
+      }
+      throw err;
     }
   });
 
