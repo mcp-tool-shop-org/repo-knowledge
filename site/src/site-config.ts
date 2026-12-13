@@ -33,7 +33,7 @@ export const config: SiteConfig = {
         { title: 'Knowledge Catalog', desc: 'Thesis, architecture, conventions, warnings, and relationships for every repo — structured and searchable.' },
         { title: 'Audit Evidence', desc: '80 controls across 19 domains. Submit findings, track posture, query portfolio-wide with a single command.' },
         { title: 'Full-Text Search', desc: 'FTS5-powered search across READMEs, changelogs, notes, and repo descriptions. Find anything instantly.' },
-        { title: 'MCP Server', desc: '20 tools for AI-integrated workflows. Claude can query, annotate, and audit your repos conversationally.' },
+        { title: 'MCP Server', desc: '30 tools — plus progressive semantic routing via Tool Compass — for AI-integrated workflows. Query, annotate, and audit repos conversationally.' },
       ],
     },
     {

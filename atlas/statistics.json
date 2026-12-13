@@ -142,12 +142,12 @@
         ],
         "importsOnly": []
       },
-      "cohesion": 0.285714,
+      "cohesion": 0.565074,
       "cohesionDropped": false,
       "confidence": "low",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 12,
+      "qualifyingSourceCommits": 13,
       "rebaseline": null
     },
     {
@@ -181,7 +181,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "test",
-      "qualifyingSourceCommits": 18,
+      "qualifyingSourceCommits": 19,
       "rebaseline": null
     }
   ],
@@ -189,19 +189,29 @@
     "definition": "commits is how many commits in the window touch the file, including merges and commits dropped from coupling. lines is added plus deleted in those commits.",
     "files": [
       {
-        "commits": 14,
-        "lines": 318,
+        "commits": 1,
+        "lines": 24,
+        "path": ".github/dependabot.yml"
+      },
+      {
+        "commits": 16,
+        "lines": 348,
         "path": ".github/workflows/ci.yml"
       },
       {
-        "commits": 1,
-        "lines": 40,
+        "commits": 2,
+        "lines": 48,
         "path": ".github/workflows/pages.yml"
       },
       {
-        "commits": 3,
-        "lines": 99,
+        "commits": 5,
+        "lines": 437,
         "path": ".github/workflows/release.yml"
+      },
+      {
+        "commits": 1,
+        "lines": 57,
+        "path": ".github/workflows/scorecard.yml"
       },
       {
         "commits": 2,
@@ -214,9 +224,14 @@
         "path": "AUDIT-CONTRACT.md"
       },
       {
-        "commits": 11,
-        "lines": 121,
+        "commits": 12,
+        "lines": 125,
         "path": "CHANGELOG.md"
+      },
+      {
+        "commits": 1,
+        "lines": 43,
+        "path": "CONTRIBUTING.md"
       },
       {
         "commits": 1,
@@ -254,8 +269,8 @@
         "path": "README.ja.md"
       },
       {
-        "commits": 7,
-        "lines": 96,
+        "commits": 10,
+        "lines": 100,
         "path": "README.md"
       },
       {
@@ -284,6 +299,11 @@
         "path": "SCORECARD.md"
       },
       {
+        "commits": 1,
+        "lines": 21,
+        "path": "SECURITY.md"
+      },
+      {
         "commits": 2,
         "lines": 146,
         "path": "SHIP_GATE.md"
@@ -294,8 +314,8 @@
         "path": "THE-CLAUDE-GAMES.md"
       },
       {
-        "commits": 8,
-        "lines": 324,
+        "commits": 9,
+        "lines": 338,
         "path": "atlas/README.md"
       },
       {
@@ -304,18 +324,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 8,
-        "lines": 1461,
+        "commits": 9,
+        "lines": 1532,
         "path": "atlas/page.json"
       },
       {
-        "commits": 8,
-        "lines": 5654,
+        "commits": 9,
+        "lines": 6868,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 8,
-        "lines": 15149,
+        "commits": 9,
+        "lines": 17624,
         "path": "atlas/structure.json"
       },
       {
@@ -324,13 +344,13 @@
         "path": "codecov.yml"
       },
       {
-        "commits": 9,
-        "lines": 1861,
+        "commits": 13,
+        "lines": 2084,
         "path": "package-lock.json"
       },
       {
-        "commits": 9,
-        "lines": 37,
+        "commits": 12,
+        "lines": 42,
         "path": "package.json"
       },
       {
@@ -3424,13 +3444,18 @@
         "path": "site/src/content/docs/handbook/usage.md"
       },
       {
-        "commits": 3,
-        "lines": 242,
+        "commits": 1,
+        "lines": 15,
+        "path": "src/audit/controls.ts"
+      },
+      {
+        "commits": 4,
+        "lines": 252,
         "path": "src/audit/import.ts"
       },
       {
-        "commits": 2,
-        "lines": 38,
+        "commits": 3,
+        "lines": 85,
         "path": "src/audit/queries.ts"
       },
       {
@@ -3440,7 +3465,7 @@
       },
       {
         "commits": 14,
-        "lines": 2543,
+        "lines": 2554,
         "path": "src/cli.ts"
       },
       {
@@ -3449,13 +3474,13 @@
         "path": "src/colors.ts"
       },
       {
-        "commits": 3,
-        "lines": 176,
+        "commits": 4,
+        "lines": 223,
         "path": "src/config.ts"
       },
       {
-        "commits": 8,
-        "lines": 1364,
+        "commits": 9,
+        "lines": 1535,
         "path": "src/db/init.ts"
       },
       {
@@ -3514,13 +3539,13 @@
         "path": "src/index.ts"
       },
       {
-        "commits": 6,
-        "lines": 1109,
+        "commits": 8,
+        "lines": 1217,
         "path": "src/mcp/server.ts"
       },
       {
-        "commits": 3,
-        "lines": 172,
+        "commits": 4,
+        "lines": 189,
         "path": "src/search/fts.ts"
       },
       {
@@ -3535,7 +3560,7 @@
       },
       {
         "commits": 4,
-        "lines": 243,
+        "lines": 214,
         "path": "src/sync/dogfood.ts"
       },
       {
@@ -3544,8 +3569,8 @@
         "path": "src/sync/exec-bin.ts"
       },
       {
-        "commits": 4,
-        "lines": 452,
+        "commits": 5,
+        "lines": 497,
         "path": "src/sync/github.ts"
       },
       {
@@ -3554,8 +3579,8 @@
         "path": "src/sync/index.ts"
       },
       {
-        "commits": 2,
-        "lines": 22,
+        "commits": 3,
+        "lines": 37,
         "path": "src/sync/local.ts"
       },
       {
@@ -3564,8 +3589,8 @@
         "path": "src/sync/publish.ts"
       },
       {
-        "commits": 5,
-        "lines": 327,
+        "commits": 4,
+        "lines": 156,
         "path": "src/sync/swarm.ts"
       },
       {
@@ -3655,17 +3680,12 @@
       },
       {
         "commits": 1,
-        "lines": 21,
-        "path": "test/dogfood-intelligence-sync.test.ts"
-      },
-      {
-        "commits": 1,
         "lines": 260,
         "path": "test/dogfood-suggest.test.ts"
       },
       {
-        "commits": 4,
-        "lines": 736,
+        "commits": 3,
+        "lines": 498,
         "path": "test/dogfood-swarm-sync.test.ts"
       },
       {
@@ -3694,6 +3714,11 @@
         "path": "test/fts.test.ts"
       },
       {
+        "commits": 1,
+        "lines": 489,
+        "path": "test/fuzz.test.ts"
+      },
+      {
         "commits": 3,
         "lines": 172,
         "path": "test/games.test.ts"
@@ -3717,6 +3742,11 @@
         "commits": 6,
         "lines": 1476,
         "path": "test/mcp-server.test.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 204,
+        "path": "test/mcp-tool-annotations.test.ts"
       },
       {
         "commits": 2,
@@ -3780,6 +3810,11 @@
       },
       {
         "commits": 1,
+        "lines": 10,
+        "path": "test/sync.test.ts"
+      },
+      {
+        "commits": 1,
         "lines": 153,
         "path": "test/table.test.ts"
       },
@@ -3799,9 +3834,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-05T19:23:12.255Z",
+  "generatedAt": "2026-12-13T21:35:16.480Z",
   "generatedFrom": {
-    "commit": "bc6fa17110e31c9c1273419f697aba1d5d7aa240"
+    "commit": "12c13dc72280bc4ca0a0a8d5372e6cf02a703cc5"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -3815,65 +3850,79 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 5,
-      "shared": 5,
+      "either": 6,
+      "shared": 6,
       "strength": 1
+    },
+    {
+      "a": "src/cli.ts",
+      "b": "src/db/init.ts",
+      "either": 11,
+      "shared": 6,
+      "strength": 0.545455
+    },
+    {
+      "a": "src/cli.ts",
+      "b": "src/mcp/server.ts",
+      "either": 12,
+      "shared": 6,
+      "strength": 0.5
     },
     {
       "a": "src/db/init.ts",
       "b": "src/mcp/server.ts",
-      "either": 6,
-      "shared": 4,
-      "strength": 0.666667
+      "either": 8,
+      "shared": 5,
+      "strength": 0.625
     },
     {
       "a": "src/db/init.ts",
       "b": "test/mcp-server.test.ts",
-      "either": 6,
+      "either": 7,
       "shared": 4,
-      "strength": 0.666667
+      "strength": 0.571429
     },
     {
       "a": "src/mcp/server.ts",
       "b": "test/mcp-server.test.ts",
-      "either": 5,
+      "either": 7,
       "shared": 5,
-      "strength": 1
+      "strength": 0.714286
     }
   ],
   "parameters": {
@@ -3886,16 +3935,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-05T14:19:31-05:00",
-    "inScopeFiles": 783,
+    "headDate": "2026-12-08T19:34:53-05:00",
+    "inScopeFiles": 789,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 312,
+    "qualifyingCommits": 320,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-08T19:19:31.000Z",
+    "since": "2026-06-12T00:34:53.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

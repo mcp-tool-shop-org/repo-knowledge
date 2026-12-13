@@ -406,6 +406,36 @@ rk games score REMEDIATION-WORKLIST.md --json
 rk games score REMEDIATION-WORKLIST.md --markdown
 ```
 
+## MCP and gateway commands
+
+### `rk mcp`
+
+Start the 30-tool `repo-knowledge` MCP server over stdio (reads `rk.config.json` from the working directory, or `RK_DB_PATH` from the environment).
+
+```bash
+rk mcp
+```
+
+### `rk compass`
+
+Emit a Tool Compass (`v2.6.0+`) progressive semantic MCP gateway manifest — or an MCP client snippet when `--client` is passed — to stdout (never writes to disk).
+
+- `--mode <dev-bench|solo|full-studio>` — server bundle preset (default: `dev-bench`)
+- `--servers <csv>` — explicit comma-separated subset (`knowledge`, `intern`, `polyglot`, `storyboard`, `world`, `voice`, `humor`, `jam`)
+- `--embedder <ollama|npu|openai-compatible|hash>` — embedding backend (default: `ollama`; `npu` targets `http://127.0.0.1:11491` with `bge-base-en-v1.5`)
+- `--embed-url <url>` / `--embed-model <model>` — custom embedding endpoint or model
+- `--inline-schemas <0..10>` — top-N matches that inline full JSON schemas (default: `2`)
+- `--db-path <path>` — inject `RK_DB_PATH` into the `knowledge` backend environment
+- `--local` / `--local-server-path <path>` — point `knowledge` at a local `dist/cli.js mcp` build
+- `--client <claude|antigravity|cursor|vscode>` — emit MCP client snippet instead of gateway manifest
+- `--runner <npx|uvx|python|docker>` — Tool Compass launcher for `--client` (default: `npx`)
+- `--config-path <path>` / `--server-name <name>` — `TOOL_COMPASS_CONFIG` path and client manifest key
+
+```bash
+rk compass --mode dev-bench > compass_config.json
+rk compass --client claude --runner npx --config-path ./compass_config.json
+```
+
 ## Global options
 
 | Option | Description |
