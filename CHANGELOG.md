@@ -2,8 +2,10 @@
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-16
+
 ### Changed
-- **The build moves from tsup to tsdown.** tsup 8.5.1, its last release, forces `baseUrl` into its declaration build, which TypeScript 6 fails as deprecated (TS5101), and that build calls the classic compiler API, which `typescript@7` does not ship. tsdown emits the same package shape with `test/build-output.test.ts` pinning output invariants. Building from source needs Node 22.18+, tsdown's floor; the published package still runs on Node 20+, and CI tests it on Node 20 and 22 against a build made on Node 22.
+- **The build moves from tsup to tsdown ([#32](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/32)).** tsup 8.5.1, its last release, forces `baseUrl` into its declaration build, which TypeScript 6 fails as deprecated (TS5101), and that build calls the classic compiler API, which `typescript@7` does not ship. tsdown emits the same package shape with `test/build-output.test.ts` pinning output invariants. Building from source needs Node 22.18+, tsdown's floor; the published package still runs on Node 20+, and CI tests it on Node 20 and 22 against a build made on Node 22.
 
 ## [2.2.0] - 2026-12-13
 
