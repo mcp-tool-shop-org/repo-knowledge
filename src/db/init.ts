@@ -1025,18 +1025,147 @@ export function addRelationship(
 
 // ─── Query helpers ───────────────────────────────────────────────────────────
 
-export function getRepo(slug: string): Record<string, any> | null {
+export interface RepoRow {
+  id: number;
+  owner: string;
+  name: string;
+  slug: string;
+  github_url: string | null;
+  local_path: string | null;
+  description: string | null;
+  purpose: string | null;
+  category: string | null;
+  status: string | null;
+  stage: string | null;
+  visibility: string | null;
+  archived: number | null;
+  default_branch: string | null;
+  stars: number | null;
+  forks: number | null;
+  open_issues: number | null;
+  license: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  pushed_at: string | null;
+  synced_at: string | null;
+  forge_vault_path?: string | null;
+  lifecycle_status?: string | null;
+  deprecated_at?: string | null;
+  replaced_by?: string | null;
+  npm_package_name?: string | null;
+  pypi_package_name?: string | null;
+  publisher_method?: string | null;
+  ci_status?: string | null;
+  toolchain_pin_quality?: string | null;
+}
+
+export interface RepoTechRow {
+  repo_id: number;
+  primary_language: string | null;
+  languages: string | Record<string, unknown> | null;
+  frameworks: string | string[] | null;
+  runtime: string | null;
+  platform_targets: string | string[] | null;
+  package_manager: string | null;
+  app_shape: string | null;
+  deployment_shape: string | null;
+}
+
+export interface RepoNoteRow {
+  id: number;
+  repo_id: number;
+  note_type: string;
+  title: string | null;
+  content: string;
+  source: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface RepoFactRow {
+  id: number;
+  repo_id: number;
+  fact_type: string;
+  key: string;
+  value: string | null;
+  confidence: string | null;
+  source_path: string | null;
+  updated_at: string | null;
+}
+
+export interface RepoReleaseRow {
+  id: number;
+  repo_id: number;
+  tag: string;
+  title: string | null;
+  body: string | null;
+  prerelease: number;
+  published_at: string | null;
+  synced_at: string | null;
+}
+
+export interface RepoRelationshipRow {
+  id: number;
+  from_repo_id: number;
+  relation_type: string;
+  to_repo_id: number;
+  note: string | null;
+  target_slug: string;
+}
+
+export interface RepoDocRow {
+  path: string;
+  doc_type: string | null;
+  title: string | null;
+  summary: string | null;
+  last_indexed_at: string | null;
+}
+
+export interface RepoDetail extends RepoRow {
+  tech: RepoTechRow | undefined;
+  topics: string[];
+  notes: RepoNoteRow[];
+  facts: RepoFactRow[];
+  releases: RepoReleaseRow[];
+  relationships: RepoRelationshipRow[];
+  docs?: RepoDocRow[];
+}
+
+export interface RepoFilterMatchRow extends RepoRow {
+  primary_language: string | null;
+  app_shape: string | null;
+  frameworks: string | null;
+}
+
+export interface RelatedRepoRow {
+  relation_type: string;
+  slug: string;
+  description: string | null;
+  note: string | null;
+}
+
+export interface RepoSummaryRow {
+  slug: string;
+  description: string | null;
+  status: string | null;
+  category: string | null;
+  stage: string | null;
+  primary_language: string | null;
+  app_shape: string | null;
+}
+
+export function getRepo(slug: string): RepoDetail | null {
   const db = getDb();
-  const repo = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as Record<string, any> | undefined;
+  const repo = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as RepoRow | undefined;
   if (!repo) return null;
 
-  repo.tech = db.prepare('SELECT * FROM repo_tech WHERE repo_id = ?').get(repo.id);
-  repo.topics = (db.prepare('SELECT topic, source FROM repo_topics WHERE repo_id = ?').all(repo.id) as { topic: string }[])
+  const tech = db.prepare('SELECT * FROM repo_tech WHERE repo_id = ?').get(repo.id) as RepoTechRow | undefined;
+  const topics = (db.prepare('SELECT topic, source FROM repo_topics WHERE repo_id = ?').all(repo.id) as { topic: string }[])
     .map(r => r.topic);
-  repo.notes = db.prepare('SELECT * FROM repo_notes WHERE repo_id = ? ORDER BY updated_at DESC').all(repo.id);
-  repo.facts = db.prepare('SELECT * FROM repo_facts WHERE repo_id = ?').all(repo.id);
-  repo.releases = db.prepare('SELECT * FROM repo_releases WHERE repo_id = ? ORDER BY published_at DESC LIMIT 5').all(repo.id);
-  repo.relationships = db.prepare(`
+  const notes = db.prepare('SELECT * FROM repo_notes WHERE repo_id = ? ORDER BY updated_at DESC').all(repo.id) as RepoNoteRow[];
+  const facts = db.prepare('SELECT * FROM repo_facts WHERE repo_id = ?').all(repo.id) as RepoFactRow[];
+  const releases = db.prepare('SELECT * FROM repo_releases WHERE repo_id = ? ORDER BY published_at DESC LIMIT 5').all(repo.id) as RepoReleaseRow[];
+  const relationships = db.prepare(`
     SELECT r.*, repos.slug AS target_slug
     FROM repo_relationships r
     JOIN repos ON repos.id = r.to_repo_id
@@ -1046,9 +1175,17 @@ export function getRepo(slug: string): Record<string, any> | null {
     FROM repo_relationships r
     JOIN repos ON repos.id = r.from_repo_id
     WHERE r.to_repo_id = ?
-  `).all(repo.id, repo.id);
+  `).all(repo.id, repo.id) as RepoRelationshipRow[];
 
-  return repo;
+  return {
+    ...repo,
+    tech,
+    topics,
+    notes,
+    facts,
+    releases,
+    relationships,
+  };
 }
 
 export interface RepoFilters {
@@ -1062,7 +1199,7 @@ export interface RepoFilters {
   topic?: string;
 }
 
-export function findRepos(filters: RepoFilters = {}): Record<string, any>[] {
+export function findRepos(filters: RepoFilters = {}): RepoFilterMatchRow[] {
   const db = getDb();
   const conditions: string[] = [];
   const params: (string | number)[] = [];
@@ -1109,10 +1246,10 @@ export function findRepos(filters: RepoFilters = {}): Record<string, any>[] {
     LEFT JOIN repo_tech t ON t.repo_id = r.id
     ${where}
     ORDER BY r.pushed_at DESC NULLS LAST
-  `).all(...params) as Record<string, any>[];
+  `).all(...params) as RepoFilterMatchRow[];
 }
 
-export function getRelated(repoId: number | bigint): Record<string, any>[] {
+export function getRelated(repoId: number | bigint): RelatedRepoRow[] {
   const db = getDb();
   return db.prepare(`
     SELECT r.relation_type, repos.slug, repos.description, r.note
@@ -1124,7 +1261,7 @@ export function getRelated(repoId: number | bigint): Record<string, any>[] {
     FROM repo_relationships r
     JOIN repos ON repos.id = r.from_repo_id
     WHERE r.to_repo_id = ?
-  `).all(repoId, repoId) as Record<string, any>[];
+  `).all(repoId, repoId) as RelatedRepoRow[];
 }
 
 export function getRepoIdBySlug(slug: string): number | null {
@@ -1133,7 +1270,7 @@ export function getRepoIdBySlug(slug: string): number | null {
   return row ? row.id : null;
 }
 
-export function getAllRepos(): Record<string, any>[] {
+export function getAllRepos(): RepoSummaryRow[] {
   const db = getDb();
   return db.prepare(`
     SELECT r.slug, r.description, r.status, r.category, r.stage,
@@ -1141,7 +1278,7 @@ export function getAllRepos(): Record<string, any>[] {
     FROM repos r
     LEFT JOIN repo_tech t ON t.repo_id = r.id
     ORDER BY r.owner, r.name
-  `).all() as Record<string, any>[];
+  `).all() as RepoSummaryRow[];
 }
 
 export interface DbStats {

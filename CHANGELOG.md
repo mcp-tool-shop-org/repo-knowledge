@@ -3,15 +3,47 @@
 ## [Unreleased]
 
 ### Changed
+- **The build moves from tsup to tsdown.** tsup 8.5.1, its last release, forces `baseUrl` into its declaration build, which TypeScript 6 fails as deprecated (TS5101), and that build calls the classic compiler API, which `typescript@7` does not ship. tsdown emits the same package shape with `test/build-output.test.ts` pinning output invariants. Building from source needs Node 22.18+, tsdown's floor; the published package still runs on Node 20+, and CI tests it on Node 20 and 22 against a build made on Node 22.
 
-- **The build moves from tsup to tsdown.** tsup 8.5.1, its last release, forces `baseUrl` into its declaration build, which TypeScript 6 fails as deprecated (TS5101), and that build calls the classic compiler API, which `typescript@7` does not ship. tsdown emits the same package: `npm pack` lists the same 38 files, `dist/index.d.ts` exports the same 199 symbols with the same types, and each entry is still one self-contained bundle. Under TypeScript 7 its declaration plugin switches to the native compiler, so the next TypeScript major needs no build change. `zod`, which `src/mcp/server.ts` imports but only `@modelcontextprotocol/sdk` depends on, is still bundled into `dist/mcp/server.js`; it is now a declared exception, and any other package from `node_modules` that lands in a bundle fails the build. `test/build-output.test.ts` pins the output shape. Building from source needs Node 22.18+, tsdown's floor; the published package still runs on Node 20+, and CI tests it on Node 20 and 22 against a build made on Node 22.
-- Docs resolve of leftover STUDY-RK PRs: strip machine-absolute paths (#20); Claude Games POINTS vs templates (#21); handbook ops `rk backup`/`rk restore` instead of live-file `cp` (#23); `rk init` / `primaryLanguage` getting-started (#24); better-sqlite3 dual-path install docs without pinning an addon patch version (#19); one-line lock that publish-state is not a registry publish (#18).
-- **`rk show` prints an honest empty Relationships section** when no edges are stored (`No relationships recorded`) instead of omitting the heading. Empty `getRelated` is engine state, not Isolated-OK or enrichment-complete; the command never invents edges. `rk related` keeps the text sentinel `No relationships recorded for: <slug>` and `--json` `[]`. MCP `related_repos` still returns `{ relationships: [] }` for agents.
+## [2.2.0] - 2026-12-13
+
+### Added
+- **Tool Compass (`v2.6.0+`) progressive semantic gateway integration (`rk compass` & `src/compass.ts`)** — pure in-memory manifest and MCP client snippet builders (`buildCompassConfig`, `buildCompassClientConfig`, `runCompassCliArgs`, `KNOWLEDGE_COMPASS_BACKEND`, `KNOWLEDGE_COMPASS_KEYWORDS`) supporting `dev-bench`, `solo`, and `full-studio` presets (plus `--servers <csv>`), `ollama` / `npu` (`127.0.0.1:11491`) / `openai-compatible` / `hash` embedders, and `claude` / `antigravity` / `cursor` / `vscode` client snippets across `npx`, `uvx`, `python`, and `docker` runners. The 30-tool MCP surface remains unchanged.
+- **`rk mcp` CLI subcommand** — launches the 30-tool stdio MCP server directly from the `rk` binary (`rk mcp` / `npx -y -p @mcptoolshop/repo-knowledge rk mcp`).
+
+## [2.1.4] - 2026-12-08
+
+### Security
+- Added OpenSSF Scorecard workflow and OpenSSF Best Practices passing badge ([#53](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/53), [#55](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/55)).
+- Hardened GitHub Actions workflows with SHA-pinned actions, dependency pinning, security/contributing docs, input validation, and property-based fuzzing via `fast-check` ([#54](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/54)).
+
+### Fixed
+- Fixed `release.yml` `needs:` dependencies on `publish-npm` and `publish-release` to include `verify` so `needs.verify.outputs.*` resolve on tag pushes.
+
+## [2.1.3] - 2026-12-06
+
+### Fixed
+- Added behavior-accurate 4-hint `ToolAnnotations` across all 30 MCP tools ([#51](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/51)).
+- Added M8ven Live Score badge ([#50](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/50)), cleared `minimatch`/`cross-spawn`/`site/` advisories ([#44, #45, #47, #49]), and pinned Atlas 1.28.0 ([#48](https://github.com/mcp-tool-shop-org/repo-knowledge/pull/48)).
+
+## [2.1.2] - 2026-11-08
+
+Patch release: two behaviour fixes, a working build under TypeScript 6, and a dependency security refresh. No breaking changes.
 
 ### Fixed
 
-- **The build runs again under TypeScript 6.** Every build after the #8 dependency bump stopped at the declaration step with TS5101, although `tsconfig.json` sets no `baseUrl`: tsup injected it. #31 silenced the deprecation for tsup's pass as a stopgap; the move to tsdown (above) removes the cause, and the silence with it. CI's path filters now list every file its steps read (`tsdown.config.ts`, `scripts/postbuild.js`, `vitest.config.ts`, `eslint.config.js`); before #31, a change to the build config alone could not trigger the required checks.
-- **`rk audit import` no longer drops the whole bundle over one unknown finding domain.** `audit_findings.domain` carries a fixed 19-value CHECK enum; a finding whose domain fell outside it (e.g. the dogfood swarm's persist bridge emitting `documentation` for docs-category findings — the ai-rpg-engine v2.8 incident, 2026-07-22) tripped the shared validator and aborted the entire atomic import, so a single drifted row dropped every finding in the bundle and the audit evidence never landed. An unknown-but-present domain now normalizes to `code_quality` and is surfaced as a warning (in the `ImportResult`, on stderr, and in the `rk audit import` summary), mirroring the skip-with-note resilience already in `sync/dogfood.ts`. A **missing** domain still hard-errors — that is a structurally malformed finding, not enum drift. The producer half (the swarm persist bridge mapping `docs` → `inventory` instead of the invalid `documentation`) ships separately in `dogfood-lab/testing-os`.
+- **`rk audit import` no longer drops a whole audit batch over one unknown finding domain.** A finding whose domain is not one of the 19 allowed values (for example `documentation`, which the dogfood swarm emitted for docs findings) used to abort the entire import, so none of the findings in that batch were saved. The unknown domain is now stored as `code_quality` and reported as a warning: in the `rk audit import` summary, on stderr, and in the import result. A finding with no domain at all is still rejected as malformed.
+- **The related-repos result is honest when there is nothing to show.** `rk show` now always prints the Relationships section and says `No relationships recorded` when a repo has no edges, instead of leaving the heading out. The MCP `related_repos` tool still returns `{ "relationships": [] }`. An empty result means nothing is recorded, not that the repo has been checked and is isolated.
+- **The build runs again under TypeScript 6.** The declaration (DTS) step of the `tsup` build was failing on a deprecated option that tsup injects; it is now handled for the declaration pass only, so `npm run typecheck` still flags deprecated options in `tsconfig.json`.
+
+### Security
+
+- Dependency refresh clears every advisory `npm audit` reported, including the production chain through the MCP SDK (`proxy-addr`, `hono`, `body-parser`, `path-to-regexp`, `qs`, `zod`, `fast-uri`, `ip-address`, `nanoid`, `@hono/node-server`) and `devalue`. Development-only tools were updated too (`vite`, `vitest`, `postcss`, `source-map-js`, `esbuild`, `minimatch`). `npm audit` now reports 0 vulnerabilities.
+
+### Changed
+
+- CI: runs on every pull request, uploads coverage to Codecov, and checks the Atlas repository map (pinned to 1.24.0). The coverage floor is raised to the measured level (lines 52, branches 48, functions 61; target 90). Test fixtures no longer contain home-directory paths.
+- Docs: handbook and README clean-ups (no machine-specific paths, `rk backup`/`rk restore` in the operations guide, clearer install notes). Research notes for STUDY-RK-0xx added to `research/`.
 
 ## [2.1.1] - 2026-06-22
 

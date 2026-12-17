@@ -26,6 +26,7 @@ import { program } from 'commander';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, renameSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import Database from 'better-sqlite3';
 import * as readline from 'node:readline/promises';
@@ -84,6 +85,21 @@ import { suggestByRepo, suggestBySurface } from './sync/dogfood-suggest.js';
 import { parseWorklist } from './games/parser.js';
 import { scoreGame } from './games/scorer.js';
 import { renderReport, renderJSON, renderMarkdown } from './games/render.js';
+import {
+  COMPASS_MODES,
+  COMPASS_EMBEDDERS,
+  COMPASS_CLIENTS,
+  COMPASS_RUNNERS,
+  STUDIO_SERVER_IDS,
+  CompassOptionError,
+  parseInlineSchemasOption,
+  buildCompassConfig,
+  buildCompassClientConfig,
+  type CompassMode,
+  type CompassEmbedder,
+  type CompassClient,
+  type CompassRunner,
+} from './compass.js';
 // F-BE-022 / F-BE-011 / F-BE-021: shared enum tuples for note + relation
 // types — single source of truth in index.ts (CLI validators + MCP Zod
 // enums sync by inspection). Mirrors CHECK constraints in src/db/schema.sql.
@@ -456,7 +472,7 @@ program
     let repo = getRepo(slug);
     if (!repo) {
       const all = getAllRepos();
-      const match = all.find((r: Record<string, any>) => r.slug.includes(slug) || r.slug.endsWith('/' + slug));
+      const match = all.find((r) => r.slug.includes(slug) || r.slug.endsWith('/' + slug));
       if (match) repo = getRepo(match.slug);
     }
 
@@ -492,12 +508,12 @@ program
   .option('--shape <shape>', 'Filter by app shape')
   .option('--owner <owner>', 'Filter by owner')
   .option('--json', 'Output the repo rows as JSON (per ROADMAP `rk list --json | jq`)', false)
-  .action((opts: Record<string, any>): void => {
+  .action((opts: { status?: string; category?: string; language?: string; framework?: string; shape?: string; owner?: string; json?: boolean }): void => {
     openDb(config().dbPath);
     // --json is a rendering switch, not a findRepos filter — strip it before
     // building the filter object so it doesn't reach the query layer.
     const json = Boolean(opts.json);
-    const filters: Record<string, string> = { ...opts };
+    const filters: Record<string, string | undefined> = { ...opts, json: undefined };
     delete filters.json;
     if (filters.shape) { filters.app_shape = filters.shape; delete filters.shape; }
     const repos = findRepos(filters);
@@ -1118,9 +1134,9 @@ program
 // the same exact-then-partial resolution that show/related use, but
 // returns the full repo row (not just an id) because drift + versions
 // both need owner/name + bindings + local_path.
-function resolveRepoRow(slug: string): Record<string, any> | null {
+function resolveRepoRow(slug: string): import('./db/init.js').RepoRow | null {
   const db = getDb();
-  const exact = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as Record<string, any> | undefined;
+  const exact = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as import('./db/init.js').RepoRow | undefined;
   if (exact) return exact;
   // Partial match — ordered, LIKE-escaped, ambiguity-aware (sibling of
   // cli-A-001's resolveRepoId). bind-package and `doctor --refresh` WRITE
@@ -1129,7 +1145,7 @@ function resolveRepoRow(slug: string): Record<string, any> | null {
   // identity onto org/shipcheck-plugin when the operator typed "shipcheck").
   const matches = db.prepare(
     "SELECT * FROM repos WHERE slug LIKE ? ESCAPE '\\' OR name = ? ORDER BY slug"
-  ).all(`%${escapeLike(slug)}%`, slug) as Record<string, any>[];
+  ).all(`%${escapeLike(slug)}%`, slug) as import('./db/init.js').RepoRow[];
   if (matches.length === 0) return null;
   if (matches.length > 1) {
     console.error(`Error: ambiguous slug "${slug}" — matches: ${matches.map((m) => m.slug).join(', ')}`);
@@ -1598,7 +1614,7 @@ function canonicalSlug(repoId: number, fallback: string): string {
   return row?.slug ?? fallback;
 }
 
-function formatRepo(repo: Record<string, any>): string {
+function formatRepo(repo: import('./db/init.js').RepoDetail): string {
   const lines: string[] = [];
   lines.push(`═══ ${repo.slug} ═══`);
   lines.push(`URL:      ${repo.github_url || 'n/a'}`);
@@ -2012,11 +2028,11 @@ audit
   .action((opts: { domain?: string; json: boolean }): void => {
     openDb(config().dbPath);
     const db = getDb();
-    let controls: Array<Record<string, any>>;
+    let controls: Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
     if (opts.domain) {
-      controls = db.prepare('SELECT * FROM audit_controls WHERE domain = ? ORDER BY id').all(opts.domain) as Array<Record<string, any>>;
+      controls = db.prepare('SELECT * FROM audit_controls WHERE domain = ? ORDER BY id').all(opts.domain) as Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
     } else {
-      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as Array<Record<string, any>>;
+      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
     }
 
     // CLI-JSON-CORE: serialize the controls rows directly (empty array when
@@ -2857,6 +2873,85 @@ games
       console.log(renderMarkdown(summary));
     } else {
       console.log(renderReport(summary));
+    }
+  });
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MCP SERVER + TOOL COMPASS (v2.6+) GATEWAY
+// ═══════════════════════════════════════════════════════════════════════════════
+
+program
+  .command('mcp')
+  .description('Start the 30-tool repo-knowledge MCP server over stdio')
+  .action(async (): Promise<void> => {
+    const cliDir = dirname(fileURLToPath(import.meta.url));
+    const serverJs = join(cliDir, 'mcp', 'server.js');
+    const serverTs = join(cliDir, 'mcp', 'server.ts');
+    const entry = existsSync(serverJs) ? serverJs : serverTs;
+    await import(pathToFileURL(entry).href);
+  });
+
+program
+  .command('compass')
+  .description('Emit a Tool Compass (v2.6+) progressive MCP gateway manifest or MCP client snippet to stdout')
+  .option('--mode <mode>', `Preset server bundle (${COMPASS_MODES.join('|')})`, 'dev-bench')
+  .option('--servers <csv>', `Explicit comma-separated server subset (${STUDIO_SERVER_IDS.join(', ')})`)
+  .option('--embedder <embedder>', `Embedding backend (${COMPASS_EMBEDDERS.join('|')})`, 'ollama')
+  .option('--embed-url <url>', 'Override embedding endpoint URL')
+  .option('--embed-model <model>', 'Override embedding model identifier')
+  .option('--inline-schemas <n>', 'Top-N matches with inlined full JSON schemas (0..10)', '2')
+  .option('--db-path <path>', 'Set RK_DB_PATH on the knowledge backend')
+  .option('--local', 'Point knowledge backend at local dist/cli.js mcp instead of npx', false)
+  .option('--local-server-path <path>', 'Explicit path to local cli.js (implies --local)')
+  .option('--client <client>', `Emit MCP client snippet instead of gateway config (${COMPASS_CLIENTS.join('|')})`)
+  .option('--runner <runner>', `Tool Compass launcher for --client (${COMPASS_RUNNERS.join('|')})`, 'npx')
+  .option('--config-path <path>', 'TOOL_COMPASS_CONFIG path for --client', './compass_config.json')
+  .option('--server-name <name>', 'Server key for --client', 'tool-compass')
+  .action((opts: {
+    mode: string;
+    servers?: string;
+    embedder: string;
+    embedUrl?: string;
+    embedModel?: string;
+    inlineSchemas: string;
+    dbPath?: string;
+    local: boolean;
+    localServerPath?: string;
+    client?: string;
+    runner: string;
+    configPath: string;
+    serverName: string;
+  }): void => {
+    try {
+      const inlineSchemasTopN = parseInlineSchemasOption(opts.inlineSchemas);
+      const gatewayConfig = buildCompassConfig({
+        mode: opts.mode as CompassMode,
+        servers: opts.servers !== undefined ? opts.servers.split(',') : undefined,
+        embedder: opts.embedder as CompassEmbedder,
+        embedUrl: opts.embedUrl,
+        embedModel: opts.embedModel,
+        inlineSchemasTopN,
+        dbPath: opts.dbPath,
+        local: Boolean(opts.local) || Boolean(opts.localServerPath),
+        localServerPath: opts.localServerPath,
+      });
+
+      const payload = opts.client
+        ? buildCompassClientConfig({
+            client: opts.client as CompassClient,
+            runner: opts.runner as CompassRunner,
+            configPath: opts.configPath,
+            serverName: opts.serverName,
+          })
+        : gatewayConfig;
+
+      console.log(JSON.stringify(payload, null, 2));
+    } catch (err: unknown) {
+      if (err instanceof CompassOptionError) {
+        console.error(`Error: ${err.message}`);
+        process.exit(err.exitCode);
+      }
+      throw err;
     }
   });
 

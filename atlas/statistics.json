@@ -1,4 +1,8 @@
 {
+  "authorship": {
+    "parts": [],
+    "places": []
+  },
   "boundaries": [
     {
       "breakage": {
@@ -86,9 +90,7 @@
         "collapsed": false,
         "confidence": "low",
         "importsAndCoChanges": [],
-        "importsOnly": [
-          "src"
-        ]
+        "importsOnly": []
       },
       "cohesion": null,
       "cohesionDropped": false,
@@ -179,7 +181,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "test",
-      "qualifyingSourceCommits": 24,
+      "qualifyingSourceCommits": 25,
       "rebaseline": null
     }
   ],
@@ -187,8 +189,8 @@
     "definition": "commits is how many commits in the window touch the file, including merges and commits dropped from coupling. lines is added plus deleted in those commits.",
     "files": [
       {
-        "commits": 5,
-        "lines": 40,
+        "commits": 8,
+        "lines": 79,
         "path": ".github/workflows/ci.yml"
       },
       {
@@ -207,6 +209,11 @@
         "path": ".gitignore"
       },
       {
+        "commits": 1,
+        "lines": 2,
+        "path": ".npmignore"
+      },
+      {
         "commits": 4,
         "lines": 269,
         "path": "AUDIT-CONTRACT.md"
@@ -217,8 +224,8 @@
         "path": "AUDIT-WORKLIST.md"
       },
       {
-        "commits": 15,
-        "lines": 211,
+        "commits": 17,
+        "lines": 215,
         "path": "CHANGELOG.md"
       },
       {
@@ -227,8 +234,8 @@
         "path": "ENRICHMENT-WORKLIST.md"
       },
       {
-        "commits": 1,
-        "lines": 24,
+        "commits": 2,
+        "lines": 26,
         "path": "HANDBOOK.md"
       },
       {
@@ -318,17 +325,42 @@
       },
       {
         "commits": 1,
+        "lines": 96,
+        "path": "atlas/README.md"
+      },
+      {
+        "commits": 1,
+        "lines": 46,
+        "path": "atlas/boundaries.yaml"
+      },
+      {
+        "commits": 1,
+        "lines": 363,
+        "path": "atlas/page.json"
+      },
+      {
+        "commits": 1,
+        "lines": 4028,
+        "path": "atlas/statistics.json"
+      },
+      {
+        "commits": 1,
+        "lines": 4908,
+        "path": "atlas/structure.json"
+      },
+      {
+        "commits": 1,
         "lines": 579,
         "path": "audit_report.md"
       },
       {
-        "commits": 7,
-        "lines": 5300,
+        "commits": 8,
+        "lines": 7625,
         "path": "package-lock.json"
       },
       {
-        "commits": 12,
-        "lines": 62,
+        "commits": 13,
+        "lines": 68,
         "path": "package.json"
       },
       {
@@ -3672,6 +3704,11 @@
         "path": "test/build-health.test.ts"
       },
       {
+        "commits": 1,
+        "lines": 72,
+        "path": "test/build-output.test.ts"
+      },
+      {
         "commits": 3,
         "lines": 303,
         "path": "test/classify.test.ts"
@@ -3892,8 +3929,13 @@
         "path": "test/version.test.ts"
       },
       {
-        "commits": 2,
-        "lines": 18,
+        "commits": 1,
+        "lines": 32,
+        "path": "tsdown.config.ts"
+      },
+      {
+        "commits": 4,
+        "lines": 54,
         "path": "tsup.config.ts"
       },
       {
@@ -3905,13 +3947,28 @@
   },
   "confidence": {
     "level": "low",
-    "reason": "fewer than 20 source files reach 10 revisions in the window"
+    "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-09-23T17:32:34.050Z",
+  "generatedAt": "2026-12-17T01:16:45.594Z",
   "generatedFrom": {
-    "commit": "823601731ae25a1d41917a2d0b05b1ee08ad14de"
+    "commit": "58373e11cc83e8afe7177a0350b58647fb177424"
+  },
+  "packageImports": {
+    "filesWithLeftOutImports": 0,
+    "importSitesNotPackageNames": 0,
+    "importSitesPackageInternal": 0,
+    "importSitesResolvedInRepository": 0,
+    "namesLeftOut": {},
+    "namesLeftOutOmitted": 0
   },
   "pairs": [
+    {
+      "a": "package-lock.json",
+      "b": "package.json",
+      "either": 10,
+      "shared": 5,
+      "strength": 0.5
+    },
     {
       "a": "src/cli.ts",
       "b": "src/db/init.ts",
@@ -3998,16 +4055,18 @@
     "couplingPopulation": "source",
     "fallenShared": 3,
     "floor": "fallen",
+    "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-09-23T09:31:52-07:00",
-    "inScopeFiles": 777,
+    "headDate": "2026-09-24T07:54:33-04:00",
+    "inScopeFiles": 790,
     "pinnedStart": null,
-    "qualifyingCommits": 313,
+    "priorFloor": "fallen",
+    "qualifyingCommits": 316,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-03-27T16:31:52.000Z",
+    "since": "2026-03-28T11:54:33.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
@@ -4017,9 +4076,12 @@
       ".tsx",
       ".mts",
       ".cts",
-      ".py"
+      ".py",
+      ".rs",
+      ".gd"
     ],
     "sourceFileReach": 20,
+    "sourceFileRise": 25,
     "sourceFilesReachingStrongFloor": 3,
     "strength": 0.5,
     "windowDays": 180

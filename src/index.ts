@@ -173,3 +173,36 @@ export type { SearchResult, RepoSearchResult } from './search/fts.js';
 
 // Games (scoring engine)
 export * from './games/index.js';
+
+// Tool Compass (v2.6+) gateway & client manifest builders
+export {
+  COMPASS_MODES,
+  COMPASS_EMBEDDERS,
+  COMPASS_CLIENTS,
+  COMPASS_RUNNERS,
+  STUDIO_SERVER_IDS,
+  KNOWLEDGE_COMPASS_KEYWORDS,
+  KNOWLEDGE_COMPASS_BACKEND,
+  COMPASS_HELP_TEXT,
+  CompassOptionError,
+  parseInlineSchemasOption,
+  buildCompassConfig,
+  buildKnowledgeCompassConfig,
+  buildCompassClientConfig,
+  buildKnowledgeCompassClientConfig,
+  runCompassCliArgs,
+} from './compass.js';
+export type {
+  CompassMode,
+  CompassEmbedder,
+  CompassClient,
+  CompassRunner,
+  StudioServerId,
+  CompassStdioBackend,
+  CompassGatewayConfig,
+  BuildCompassConfigOptions,
+  BuildKnowledgeCompassConfigOptions,
+  BuildCompassClientOptions,
+  BuildKnowledgeCompassClientOptions,
+} from './compass.js';
+

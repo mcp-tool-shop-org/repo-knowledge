@@ -186,8 +186,19 @@ export function seedControls(db: DatabaseType): number {
  * NULL` and is the safer default than dropping the control from
  * downstream audits.
  */
-export function getApplicableControls(db: DatabaseType, appShape: string): Record<string, any>[] {
-  const all = db.prepare('SELECT * FROM audit_controls ORDER BY id').all() as Record<string, any>[];
+export interface AuditControlRow {
+  id: string;
+  domain: string;
+  title: string;
+  description: string | null;
+  severity: string;
+  applicable_to: string | null;
+  automated: number;
+  tool_hint: string | null;
+}
+
+export function getApplicableControls(db: DatabaseType, appShape: string): AuditControlRow[] {
+  const all = db.prepare('SELECT * FROM audit_controls ORDER BY id').all() as AuditControlRow[];
   return all.filter(c => {
     if (!c.applicable_to) return true;
     let shapes: unknown;

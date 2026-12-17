@@ -79,16 +79,10 @@ describe('scanDirectory traversal', () => {
 });
 
 describe('fullSync orchestrator', () => {
-  // fullSync calls GitHub via gh CLI. Skip when not available.
-  const hasGh = process.env.GITHUB_TOKEN || process.env.RK_TEST_GH;
-  const itGh = hasGh ? it : it.skip;
-
-  itGh('runs GitHub + local + FTS without throwing when authenticated', async () => {
-    // This branch only fires when an operator has explicitly set
-    // RK_TEST_GH=1, to avoid burning gh CLI calls in CI matrix runs.
+  it('runs GitHub (empty owners) + local + FTS without throwing', async () => {
     const result = await fullSync({
       dbPath: join(tmpDir, 'test.db'),
-      owners: [], // no owners → empty github fetch, no errors
+      owners: [], // no owners → empty github fetch, no gh CLI calls
       localDirs: [FIXTURE_REPO],
     });
 

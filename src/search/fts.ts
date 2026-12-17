@@ -93,13 +93,20 @@ export function rebuildIndex(): number {
   return indexed;
 }
 
+function clampSearchLimit(requested: number | undefined, fallback: number, maxLimit: number): number {
+  if (typeof requested === 'number' && Number.isFinite(requested)) {
+    return Math.min(maxLimit, Math.max(1, Math.trunc(requested)));
+  }
+  return fallback;
+}
+
 /**
  * Search the full-text index.
  * Returns matches with snippets and source info.
  */
 export function search(query: string, opts: SearchOptions = {}): SearchResult[] {
   const db = getDb();
-  const limit = opts.limit || 20;
+  const limit = clampSearchLimit(opts.limit, 20, 1000);
 
   // FTS5 query: wrap EVERY whitespace-separated term in double quotes so the
   // input is always treated as literal phrases ANDed together. mcp-A-002: the
@@ -114,6 +121,8 @@ export function search(query: string, opts: SearchOptions = {}): SearchResult[] 
     .filter(Boolean)
     .map(term => `"${term.replace(/"/g, '""')}"`)
     .join(' ');
+
+  if (!ftsQuery) return [];
 
   try {
     const results = db.prepare(`
@@ -190,11 +199,7 @@ export function searchRepos(query: string, opts: SearchOptions = {}): RepoSearch
   // directly by the CLI + library consumers). A negative limit would make the
   // final slice(0, negative) misbehave; an absurd one invites a huge scan.
   // Clamp to [1, 100] and default to 20 when unset/non-finite.
-  const requested = opts.limit;
-  const outLimit =
-    typeof requested === 'number' && Number.isFinite(requested)
-      ? Math.min(100, Math.max(1, Math.trunc(requested)))
-      : 20;
+  const outLimit = clampSearchLimit(opts.limit, 20, 100);
 
   // cli-A-002: feed the caller's requested limit into the inner FTS query
   // instead of a hardcoded 50. Multiple matches can collapse onto one slug

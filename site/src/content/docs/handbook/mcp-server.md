@@ -104,6 +104,23 @@ DB-only reads. These tools do not hit registries or refresh over the network; th
 | `suggest_dogfood` | Dogfood intelligence suggestions (findings, patterns, recommendations, doctrine) for a repo or a product surface |
 | `audit_failing` | List repos whose latest audit has failing controls in a given domain |
 
+## Progressive routing with Tool Compass
+
+When pairing `repo-knowledge` (30 tools) with larger studio stacks (`ollama-intern-mcp`, `polyglot-mcp`, `@storyboard-os/mcp`, `@world-forge/mcp`, `voice-soundboard-mcp`, `sensor-humor`, `ai-jam-sessions`), use `rk compass` to generate a [`@mcptoolshop/tool-compass`](https://www.npmjs.com/package/@mcptoolshop/tool-compass) (`v2.6.0+`) gateway manifest and client configuration snippet:
+
+```bash
+# Emit gateway config (presets: dev-bench | solo | full-studio, or --servers <csv>)
+rk compass --mode dev-bench > compass_config.json
+
+# Optional Intel NPU (127.0.0.1:11491) or zero-dependency hash embeddings
+rk compass --mode solo --embedder hash > compass_config.json
+
+# Emit MCP client snippet (claude | antigravity | cursor | vscode; runners: npx | uvx | python | docker)
+rk compass --client vscode --runner npx --config-path ./compass_config.json
+```
+
+`rk compass` is pure and side-effect-free: it prints JSON to stdout and never modifies files or opens the SQLite database.
+
 ## Multi-agent workflows
 
 repo-knowledge is designed for parallel multi-Claude operations. Multiple agents can:

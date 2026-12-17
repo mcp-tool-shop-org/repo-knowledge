@@ -15,16 +15,33 @@ const DEFAULTS: RkConfig = {
   artifactsRoot: join(process.cwd(), 'data', 'artifacts'),
 };
 
+const POISON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function resolveConfig(overrides?: Partial<RkConfig>): RkConfig {
   // 1. Start with defaults
-  let config = { ...DEFAULTS };
+  let config: RkConfig = {
+    dbPath: DEFAULTS.dbPath,
+    owners: [...DEFAULTS.owners],
+    localDirs: [...DEFAULTS.localDirs],
+    artifactsRoot: DEFAULTS.artifactsRoot,
+  };
 
   // 2. Load rk.config.json from CWD if it exists
   const configPath = join(process.cwd(), 'rk.config.json');
   if (existsSync(configPath)) {
     try {
-      const file = JSON.parse(readFileSync(configPath, 'utf-8'));
-      config = { ...config, ...file };
+      const file: unknown = JSON.parse(readFileSync(configPath, 'utf-8'));
+      if (file && typeof file === 'object' && !Array.isArray(file)) {
+        const safeFile: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(file as Record<string, unknown>)) {
+          if (!POISON_KEYS.has(k)) safeFile[k] = v;
+        }
+        config = { ...config, ...safeFile };
+      } else {
+        console.error(
+          `[rk] Warning: rk.config.json must be a JSON object (got ${file === null ? 'null' : Array.isArray(file) ? 'array' : typeof file}); using defaults.`
+        );
+      }
     } catch (e: unknown) {
       // db-A-007: a malformed rk.config.json silently produced empty
       // owners (so `rk sync` no-opped with no signal). Surface it on
@@ -48,6 +65,17 @@ export function resolveConfig(overrides?: Partial<RkConfig>): RkConfig {
         `[rk] Warning: rk.config.json "${k}" is not an array (got ${typeof config[k]}); using default.`
       );
       config[k] = [...DEFAULTS[k]];
+    } else {
+      config[k] = config[k].filter((item): item is string => typeof item === 'string');
+    }
+  }
+
+  for (const k of ['dbPath', 'artifactsRoot'] as const) {
+    if (typeof config[k] !== 'string' || !config[k]) {
+      console.error(
+        `[rk] Warning: rk.config.json "${k}" is not a non-empty string (got ${typeof config[k]}); using default.`
+      );
+      config[k] = DEFAULTS[k];
     }
   }
 
@@ -59,10 +87,10 @@ export function resolveConfig(overrides?: Partial<RkConfig>): RkConfig {
   //    file-provided value wins.
   if (overrides) {
     for (const k of Object.keys(overrides) as (keyof RkConfig)[]) {
+      if (POISON_KEYS.has(k)) continue;
       const v = overrides[k];
       if (v !== undefined) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (config as any)[k] = v;
+        (config as unknown as Record<string, unknown>)[k] = v;
       }
     }
   }
@@ -123,7 +151,7 @@ function readRkConfigFileState(): {
   if (!existsSync(p)) return { data: {}, exists: false, malformed: false };
   try {
     const parsed = JSON.parse(readFileSync(p, 'utf-8'));
-    if (parsed && typeof parsed === 'object') {
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return { data: parsed as Partial<RkConfig>, exists: true, malformed: false };
     }
     // Valid JSON but not an object (e.g. a bare number/string/array) —
@@ -160,9 +188,12 @@ export function writeRkConfigFile(next: Partial<RkConfig>): void {
   // file again rather than reusing readRkConfigFile so any caller-side
   // typing constraint doesn't strip keys.
   const existing = readRkConfigFile() as Record<string, unknown>;
-  const merged: Record<string, unknown> = { ...existing };
+  const merged: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(existing)) {
+    if (!POISON_KEYS.has(k)) merged[k] = v;
+  }
   for (const [k, v] of Object.entries(next)) {
-    merged[k] = v;
+    if (!POISON_KEYS.has(k)) merged[k] = v;
   }
   const tmp = p + '.tmp';
   writeFileSync(tmp, JSON.stringify(merged, null, 2) + '\n', 'utf-8');
