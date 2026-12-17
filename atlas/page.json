@@ -38,60 +38,101 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 6,
+      "added": 9,
       "assigned": 0,
-      "changed": 25,
+      "changed": 774,
       "moved": 0,
-      "parts": 5,
-      "removed": 0,
+      "parts": 10,
+      "removed": 1,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "import-removed",
+        "sentence": "src no longer imports the repository root.",
+        "subjects": [
+          "src",
+          "root"
+        ]
+      },
+      {
         "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`29 20 * * 2`), Tuesday at 20:29 UTC; or by hand. It runs no file this map can see.",
+        "sentence": "CI's pull request trigger no longer names `.github/workflows/**`, `atlas/**`, `package-lock.json`, `package.json`, `site/astro.config.mjs`, `site/package-lock.json`, `site/package.json`, `src/**`, `test/**` and `tsconfig.json`.",
         "subjects": [
-          ".github/workflows/scorecard.yml"
+          ".github/workflows/ci.yml"
         ]
       },
       {
-        "kind": "landing",
-        "sentence": "README.md is now also read by test/fuzz.test.ts.",
+        "kind": "door",
+        "sentence": "CI's push trigger now also names `codecov.yml`, `eslint.config.js`, `scripts/postbuild.js`, `tsdown.config.ts` and `vitest.config.ts`.",
         "subjects": [
-          "README.md",
-          "test/fuzz.test.ts"
+          ".github/workflows/ci.yml"
         ]
       },
       {
-        "kind": "landing",
-        "sentence": "src/compass.ts is now read by test/compass.test.ts.",
+        "kind": "door",
+        "sentence": "Deploy site to GitHub Pages now also runs site/astro.config.mjs and site/src/.",
         "subjects": [
-          "src/compass.ts",
-          "test/compass.test.ts"
+          ".github/workflows/pages.yml",
+          "site/astro.config.mjs",
+          "site/src/"
         ]
       },
       {
-        "kind": "landing",
-        "sentence": "src/mcp/server.js is now read by src/cli.ts.",
-        "subjects": [
-          "src/mcp/server.js",
-          "src/cli.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 1 more new writer or reader of a place.",
+        "kind": "door",
+        "sentence": "And 3 more changes to doors.",
         "subjects": []
       },
       {
+        "kind": "landing",
+        "sentence": "dist is now written by scripts/postbuild.js.",
+        "subjects": [
+          "dist",
+          "scripts/postbuild.js"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/ci.yml is now read by test/build-health.test.ts, test/doctor.test.ts, test/feed.test.ts, test/health-commands.test.ts, test/migration-009.test.ts and test/table.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "test/build-health.test.ts",
+          "test/doctor.test.ts",
+          "test/feed.test.ts",
+          "test/health-commands.test.ts",
+          "test/migration-009.test.ts",
+          "test/table.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/release.yml is now read by test/build-health.test.ts.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "test/build-health.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 16 more new writers and readers of places.",
+        "subjects": []
+      },
+      {
+        "kind": "origin",
+        "sentence": "data was generated and is now authored.",
+        "subjects": [
+          "data"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "6 files added and 25 changed content, across 5 parts.",
+        "sentence": "9 files added, 1 removed and 774 changed content, across 10 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "bc6fa17110e31c9c1273419f697aba1d5d7aa240",
-      "generatedAt": "2026-12-05T19:23:12.255Z"
+      "commit": "823601731ae25a1d41917a2d0b05b1ee08ad14de",
+      "generatedAt": "2026-09-23T17:32:34.050Z"
     },
     "unchanged": false
   },
@@ -109,11 +150,41 @@
         "test"
       ],
       "relation": "b-imports-a",
-      "shared": 5
+      "shared": 6
     },
     {
       "a": "src/db/init.ts",
-      "b": "src/mcp/server.ts",
+      "b": "test/migration-sequence.test.ts",
+      "either": 13,
+      "partLabels": [
+        "src",
+        "test"
+      ],
+      "parts": [
+        "src",
+        "test"
+      ],
+      "relation": "b-imports-a",
+      "shared": 10
+    },
+    {
+      "a": "src/index.ts",
+      "b": "test/migration-sequence.test.ts",
+      "either": 10,
+      "partLabels": [
+        "src",
+        "test"
+      ],
+      "parts": [
+        "src",
+        "test"
+      ],
+      "relation": "b-imports-a",
+      "shared": 7
+    },
+    {
+      "a": "src/index.ts",
+      "b": "src/sync/index.ts",
       "either": 8,
       "partLabels": [
         "src",
@@ -127,46 +198,16 @@
       "shared": 5
     },
     {
-      "a": "src/db/init.ts",
-      "b": "test/mcp-server.test.ts",
-      "either": 7,
+      "a": "test/migration-sequence.test.ts",
+      "b": "test/publish-state.test.ts",
+      "either": 10,
       "partLabels": [
-        "src",
+        "test",
         "test"
       ],
       "parts": [
-        "src",
+        "test",
         "test"
-      ],
-      "relation": "b-imports-a",
-      "shared": 4
-    },
-    {
-      "a": "src/cli.ts",
-      "b": "src/db/init.ts",
-      "either": 11,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 6
-    },
-    {
-      "a": "src/cli.ts",
-      "b": "src/mcp/server.ts",
-      "either": 12,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
       ],
       "relation": "inside",
       "shared": 6
@@ -174,19 +215,14 @@
   ],
   "changesTogetherNote": [
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
-    "Window: 180 days; a pair counts from 3 shared commits, since 1 source file reaches 10 revisions; the floor rises to 10 when 25 do."
+    "Window: 180 days; a pair counts from 3 shared commits, since 3 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "12c13dc72280bc4ca0a0a8d5372e6cf02a703cc5",
+  "commit": "58373e11cc83e8afe7177a0350b58647fb177424",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly Markdown (647 files); code in TypeScript (88), JavaScript (10), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.",
+  "derived": "11 parts, mostly Markdown (647 files); code in TypeScript (89), JavaScript (10), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.",
   "doors": [
     {
-      "builds": [
-        "src/cli.ts",
-        "src/index.ts",
-        "src/mcp/server.ts"
-      ],
       "checks": [
         "src/"
       ],
@@ -211,7 +247,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 51
+          "files": 52
         }
       ],
       "runs": [
@@ -232,11 +268,6 @@
       "untracked": "dist/, which is not tracked"
     },
     {
-      "builds": [
-        "src/cli.ts",
-        "src/index.ts",
-        "src/mcp/server.ts"
-      ],
       "checks": [
         "src/"
       ],
@@ -261,7 +292,7 @@
         {
           "boundary": "test",
           "depth": 0,
-          "files": 51
+          "files": 52
         }
       ],
       "runs": [
@@ -271,7 +302,7 @@
         "test/"
       ],
       "runsCount": 4,
-      "runsMore": 51,
+      "runsMore": 52,
       "sends": [
         "uploads dist-tarballs/* and files named at run time to the release",
         "publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false)"
@@ -439,7 +470,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-13T21:35:16.480Z",
+  "generatedAt": "2026-12-17T01:16:45.594Z",
   "limits": [
     "2 imports could not be resolved: `src/cli.ts` imports a path built at run time; `src/mcp/server.ts` imports `zod`, which is not declared.",
     "3 writes and 15 reads use paths built at run time and are not named here.",
@@ -467,16 +498,16 @@
   "readers": [],
   "repo": "mcp-tool-shop-org/repo-knowledge",
   "sequences": [],
-  "startDoor": ".github/workflows/ci.yml",
+  "startDoor": "package.json#rk",
   "startHere": [
-    ".github/workflows/ci.yml",
-    "src/index.ts",
+    "src/cli.ts",
     "src/sync/publish.ts",
     "src/db/init.ts"
   ],
+  "startReason": "This path follows rk (a command people run) from its entry, since CI runs only tests, scripts that import no code here and checks.",
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 58,
+  "testFiles": 59,
   "testedBy": {
     "scripts": 0,
     "src": 51

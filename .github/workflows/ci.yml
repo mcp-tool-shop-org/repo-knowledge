@@ -9,7 +9,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
-      - 'tsup.config.ts'
+      - 'tsdown.config.ts'
       - 'scripts/postbuild.js'
       - 'vitest.config.ts'
       - 'eslint.config.js'
@@ -53,12 +53,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The toolchain runs on Node 22 in every cell: tsdown requires Node
+      # >=22.18 and Atlas >=22. The matrix version is the runtime the tests
+      # run on, set up after the build.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 22
           cache: npm
 
-      # Atlas requires Node 22 or later, so the check runs on the 22 cell only.
+      # The committed map is the same in every cell; check it once.
       - name: Atlas check
         if: matrix.node-version == 22
         run: npx --yes @dogfood-lab/atlas@1.28.0 check
@@ -78,8 +81,18 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm run lint
+      # Runtime under test. better-sqlite3 is a native addon compiled for the
+      # Node that installed it, so it is rebuilt for this one.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.node-version != 22
+        with:
+          node-version: ${{ matrix.node-version }}
+      - if: matrix.node-version != 22
+        run: npm rebuild better-sqlite3
+      # dist/ is built above. --ignore-scripts skips pretest's rebuild, so the
+      # tests run those bundles on the matrix runtime.
       - id: tests
-        run: npm test -- --coverage.enabled=${{ env.COVERAGE_LEG == 'true' }} --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=lcov --reporter=default --reporter=junit --outputFile.junit=junit.xml
+        run: npm test --ignore-scripts -- --coverage.enabled=${{ env.COVERAGE_LEG == 'true' }} --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=lcov --reporter=default --reporter=junit --outputFile.junit=junit.xml
 
       # The codecov job below uploads what these two steps save; this job
       # never holds an OIDC token. Coverage is saved when the tests passed,

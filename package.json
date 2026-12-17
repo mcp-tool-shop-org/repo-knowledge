@@ -28,8 +28,8 @@
     "SECURITY.md"
   ],
   "scripts": {
-    "build": "tsup && node scripts/postbuild.js",
-    "dev": "tsup --watch",
+    "build": "tsdown && node scripts/postbuild.js",
+    "dev": "tsdown --watch",
     "pretest": "npm run build",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -54,7 +54,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.1.0",
     "fast-check": "^4.11.0",
-    "tsup": "^8.0.0",
+    "tsdown": "^0.23.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.0.0",
     "vitest": "^4.1.12"
