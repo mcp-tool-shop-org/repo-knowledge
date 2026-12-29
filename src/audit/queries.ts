@@ -2,6 +2,7 @@
  * Audit query layer — structured queries over the audit evidence.
  */
 import { getDb } from '../db/init.js';
+import { queryAll, queryOne } from '../db/row-decoders.js';
 
 // ─── Return type interfaces ──────────────────────────────────────────────────
 
@@ -182,67 +183,68 @@ export interface RunComparison {
  */
 export function getLatestAudit(repoId: number | bigint): AuditRun | null {
   const db = getDb();
-  const run = db.prepare(`
+  const run = queryOne<AuditRun>(db, `
     SELECT ar.*, r.slug
     FROM audit_runs ar
     JOIN repos r ON r.id = ar.repo_id
     WHERE ar.repo_id = ?
     ORDER BY ar.started_at DESC, ar.id DESC LIMIT 1
-  `).get(repoId) as AuditRun | undefined;
+  `, [repoId]);
 
   if (!run) return null;
 
-  run.controls = db.prepare(`
+  run.controls = queryAll<AuditControlResult>(db, `
     SELECT cr.*, ac.title AS control_title, ac.domain, ac.severity AS control_severity
     FROM audit_control_results cr
     JOIN audit_controls ac ON ac.id = cr.control_id
     WHERE cr.audit_run_id = ?
     ORDER BY ac.domain, ac.id
-  `).all(run.id) as AuditControlResult[];
+  `, [run.id]);
 
-  run.findings = db.prepare(`
+  run.findings = queryAll<AuditFinding>(db, `
     SELECT * FROM audit_findings
     WHERE audit_run_id = ?
     ORDER BY
       CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END,
       created_at DESC
-  `).all(run.id) as AuditFinding[];
+  `, [run.id]);
 
-  run.metrics = db.prepare('SELECT * FROM audit_metrics WHERE audit_run_id = ?').get(run.id) as AuditMetricsRow | undefined ?? null;
-  run.artifacts = db.prepare('SELECT * FROM audit_artifacts WHERE audit_run_id = ?').all(run.id) as AuditArtifact[];
+  run.metrics = queryOne<AuditMetricsRow>(db, 'SELECT * FROM audit_metrics WHERE audit_run_id = ?', [run.id]) ?? null;
+  run.artifacts = queryAll<AuditArtifact>(db, 'SELECT * FROM audit_artifacts WHERE audit_run_id = ?', [run.id]);
 
   return run;
 }
 
-/**
- * Get audit posture for a repo (summary view for rk show).
- */
 export function getAuditPosture(repoId: number | bigint): AuditPosture | null {
   const db = getDb();
-  const run = db.prepare(`
+  const run = queryOne<{
+    id: number; overall_status: string; overall_posture: string; summary: string | null;
+    blocking_release: number; started_at: string; completed_at: string | null;
+    commit_sha: string | null; scope_level: string;
+  }>(db, `
     SELECT id, overall_status, overall_posture, summary, blocking_release,
            started_at, completed_at, commit_sha, scope_level
     FROM audit_runs WHERE repo_id = ?
     ORDER BY started_at DESC, id DESC LIMIT 1
-  `).get(repoId) as { id: number; overall_status: string; overall_posture: string; summary: string | null; blocking_release: number; started_at: string; completed_at: string | null; commit_sha: string | null; scope_level: string } | undefined;
+  `, [repoId]);
 
   if (!run) return null;
 
-  const findingSummary = db.prepare(`
+  const findingSummary = queryAll<{ severity: string; count: number }>(db, `
     SELECT severity, COUNT(*) as count
     FROM audit_findings
     WHERE audit_run_id = ? AND status = 'open'
     GROUP BY severity
-  `).all(run.id) as { severity: string; count: number }[];
+  `, [run.id]);
 
-  const failedDomains = (db.prepare(`
+  const failedDomains = queryAll<{ domain: string }>(db, `
     SELECT DISTINCT ac.domain
     FROM audit_control_results cr
     JOIN audit_controls ac ON ac.id = cr.control_id
     WHERE cr.audit_run_id = ? AND cr.result = 'fail'
-  `).all(run.id) as { domain: string }[]).map(r => r.domain);
+  `, [run.id]).map(r => r.domain);
 
-  const metrics = db.prepare('SELECT * FROM audit_metrics WHERE audit_run_id = ?').get(run.id) as AuditMetricsRow | undefined;
+  const metrics = queryOne<AuditMetricsRow>(db, 'SELECT * FROM audit_metrics WHERE audit_run_id = ?', [run.id]);
 
   return {
     last_audited: run.started_at,
@@ -265,7 +267,7 @@ export function getAuditPosture(repoId: number | bigint): AuditPosture | null {
  */
 export function getPortfolioPosture(): PortfolioEntry[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<PortfolioEntry>(db, `
     SELECT r.slug, r.status, r.category,
            t.primary_language, t.app_shape,
            ar.overall_posture, ar.overall_status, ar.blocking_release,
@@ -284,7 +286,7 @@ export function getPortfolioPosture(): PortfolioEntry[] {
         WHEN 'healthy' THEN 2 ELSE 3
       END,
       r.slug
-  `).all() as PortfolioEntry[];
+  `);
 }
 
 export interface AuditStatusRow {
@@ -325,7 +327,7 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): AuditStatus
   const db = getDb();
 
   if (filters.posture) {
-    return db.prepare(`
+    return queryAll<AuditStatusRow>(db, `
       SELECT r.slug, ar.overall_posture, ar.overall_status, ar.started_at,
              am.critical_count, am.high_count, am.pass_rate
       FROM repos r
@@ -335,32 +337,32 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): AuditStatus
       LEFT JOIN audit_metrics am ON am.audit_run_id = ar.id
       WHERE ar.overall_posture = ?
       ORDER BY r.slug
-    `).all(filters.posture) as AuditStatusRow[];
+    `, [filters.posture]);
   }
 
   if (filters.unaudited) {
-    return db.prepare(`
+    return queryAll<AuditStatusRow>(db, `
       SELECT r.slug, r.status, t.primary_language, t.app_shape
       FROM repos r
       LEFT JOIN repo_tech t ON t.repo_id = r.id
       WHERE NOT EXISTS (SELECT 1 FROM audit_runs ar WHERE ar.repo_id = r.id)
       AND COALESCE(r.archived, 0) = 0
       ORDER BY r.slug
-    `).all() as AuditStatusRow[];
+    `);
   }
 
   if (filters.has_critical) {
-    return db.prepare(`
+    return queryAll<AuditStatusRow>(db, `
       SELECT DISTINCT r.slug, af.title, af.description, af.remediation
       FROM audit_findings af
       JOIN repos r ON r.id = af.repo_id
       WHERE af.severity = 'critical' AND af.status = 'open'
       ORDER BY r.slug, af.created_at DESC
-    `).all() as AuditStatusRow[];
+    `);
   }
 
   if (filters.failed_control) {
-    return db.prepare(`
+    return queryAll<AuditStatusRow>(db, `
       SELECT r.slug, cr.result, cr.notes, cr.measured_value
       FROM audit_control_results cr
       JOIN audit_runs ar ON ar.id = cr.audit_run_id
@@ -368,11 +370,11 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): AuditStatus
       WHERE cr.control_id = ? AND cr.result = 'fail'
       AND ar.id = (SELECT id FROM audit_runs WHERE repo_id = r.id ORDER BY started_at DESC, id DESC LIMIT 1)
       ORDER BY r.slug
-    `).all(filters.failed_control) as AuditStatusRow[];
+    `, [filters.failed_control]);
   }
 
   if (filters.domain_failing) {
-    return db.prepare(`
+    return queryAll<AuditStatusRow>(db, `
       SELECT DISTINCT r.slug, ac.id AS control_id, ac.title, cr.result, cr.notes
       FROM audit_control_results cr
       JOIN audit_controls ac ON ac.id = cr.control_id
@@ -381,7 +383,7 @@ export function findByAuditStatus(filters: AuditStatusFilters = {}): AuditStatus
       WHERE ac.domain = ? AND cr.result = 'fail'
       AND ar.id = (SELECT id FROM audit_runs WHERE repo_id = r.id ORDER BY started_at DESC, id DESC LIMIT 1)
       ORDER BY r.slug, ac.id
-    `).all(filters.domain_failing) as AuditStatusRow[];
+    `, [filters.domain_failing]);
   }
 
   return [];
@@ -413,7 +415,7 @@ export function getOpenFindings(filters: FindingSeverityFilter = {}): AuditFindi
   // bound severity to position 1 and limit to position 2 by accident).
   params.push(limit);
 
-  return db.prepare(`
+  return queryAll<AuditFinding>(db, `
     SELECT af.*, r.slug
     FROM audit_findings af
     JOIN repos r ON r.id = af.repo_id
@@ -422,21 +424,18 @@ export function getOpenFindings(filters: FindingSeverityFilter = {}): AuditFindi
       CASE af.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END,
       af.created_at DESC
     LIMIT ?
-  `).all(...params) as AuditFinding[];
+  `, params);
 }
 
-/**
- * Get exceptions for a repo.
- */
 export function getExceptions(repoId: number | bigint): AuditExceptionRow[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<AuditExceptionRow>(db, `
     SELECT ae.*, ac.title AS control_title
     FROM audit_exceptions ae
     LEFT JOIN audit_controls ac ON ac.id = ae.control_id
     WHERE ae.repo_id = ?
     ORDER BY ae.created_at DESC
-  `).all(repoId) as AuditExceptionRow[];
+  `, [repoId]);
 }
 
 /**
@@ -455,8 +454,8 @@ export function getExceptions(repoId: number | bigint): AuditExceptionRow[] {
 export function compareRuns(runId1: number | bigint, runId2: number | bigint): RunComparison | null {
   const db = getDb();
 
-  const metrics1 = db.prepare('SELECT * FROM audit_metrics WHERE audit_run_id = ?').get(runId1) as AuditMetricsRow | undefined;
-  const metrics2 = db.prepare('SELECT * FROM audit_metrics WHERE audit_run_id = ?').get(runId2) as AuditMetricsRow | undefined;
+  const metrics1 = queryOne<AuditMetricsRow>(db, 'SELECT * FROM audit_metrics WHERE audit_run_id = ?', [runId1]);
+  const metrics2 = queryOne<AuditMetricsRow>(db, 'SELECT * FROM audit_metrics WHERE audit_run_id = ?', [runId2]);
 
   if (!metrics1 || !metrics2) return null;
 

@@ -23,3 +23,34 @@
   --sl-color-accent-high: #064e3b;
   --sl-color-text-accent: #065f46;
 }
+
+/* Light-mode WCAG 1.4.11 non-text border contrast (>= 3:1 against white) */
+@media (min-width: 50rem) {
+  :root[data-theme="light"] site-search button[data-open-modal] {
+    border-color: #71717a;
+  }
+}
+
+:root[data-theme="light"] #starlight__search {
+  --pagefind-ui-border: #71717a;
+}
+
+/* Keyboard-focusable scrollable handbook tables (WCAG 2.1.1 / 2.4.7) */
+.sl-markdown-content .st-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-block: 1rem;
+  border-radius: 0.25rem;
+}
+
+.sl-markdown-content .st-table-wrap > table:not(:where(.not-content *)) {
+  display: table;
+  overflow: visible;
+  width: 100%;
+  margin-block: 0;
+}
+
+.sl-markdown-content .st-table-wrap:focus-visible {
+  outline: 2px solid var(--sl-color-accent-high);
+  outline-offset: 2px;
+}

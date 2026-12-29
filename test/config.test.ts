@@ -50,6 +50,25 @@ describe('resolveConfig', () => {
     expect(config.dbPath).toMatch(/^[A-Z]:|^\//); // absolute
     expect(config.dbPath).toContain('test.db');
   });
+
+  it('layers RK_DB_PATH between rk.config.json and explicit overrides (214a284f)', () => {
+    const prev = process.env.RK_DB_PATH;
+    try {
+      writeFileSync(join(tmpDir, 'rk.config.json'), JSON.stringify({
+        dbPath: './from-file.db',
+      }));
+      process.env.RK_DB_PATH = './from-env.db';
+
+      const fromEnv = resolveConfig();
+      expect(fromEnv.dbPath).toContain('from-env.db');
+
+      const fromOverride = resolveConfig({ dbPath: './from-override.db' });
+      expect(fromOverride.dbPath).toContain('from-override.db');
+    } finally {
+      if (prev === undefined) delete process.env.RK_DB_PATH;
+      else process.env.RK_DB_PATH = prev;
+    }
+  });
 });
 
 describe('malformed rk.config.json handling (db-A-007)', () => {

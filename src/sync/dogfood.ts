@@ -10,6 +10,8 @@
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 import { upsertFact, getRepoIdBySlug, getDb } from '../db/init.js';
+import { queryAll } from '../db/row-decoders.js';
+import { execFileAsync, mapWithConcurrency, DEFAULT_SYNC_CONCURRENCY } from './concurrency.js';
 import { syncSwarmControlPlane, type SwarmSyncResult } from './swarm.js';
 
 const DEFAULT_INDEX_URL =
@@ -225,13 +227,17 @@ export async function syncDogfood(
   let factsUpserted = 0;
   let repoCount = 0;
 
-  // Load enforcement for every repo up-front (it can hit the network on
-  // the remote path). The per-repo transaction below does pure SQLite
-  // writes so we don't hold a write lock while awaiting fetches.
+  // Load enforcement for every indexed repo with bounded concurrency outside
+  // SQLite transactions so network fetches never hold write locks or run serially.
+  const knownRepos = Object.keys(index).filter((repo) => !!getRepoIdBySlug(repo));
   const enforcementByRepo = new Map<string, string>();
-  for (const repo of Object.keys(index)) {
-    if (!getRepoIdBySlug(repo)) continue;
-    enforcementByRepo.set(repo, await loadEnforcement(repo, options));
+  const enforcementPairs = await mapWithConcurrency(
+    knownRepos,
+    DEFAULT_SYNC_CONCURRENCY,
+    async (repo) => [repo, await loadEnforcement(repo, options)] as const,
+  );
+  for (const [repo, mode] of enforcementPairs) {
+    enforcementByRepo.set(repo, mode);
   }
 
   const db = getDb();
@@ -401,7 +407,6 @@ async function loadIntelligenceExport(options: DogfoodSyncOptions): Promise<Inte
     // warn to stderr — the migration window from dogfood-labs to
     // testing-os is now load-bearing, and silent fallback masks the
     // need for callers to update their checkouts.
-    const { execFileSync } = await import('child_process');
     const candidates: { cliPath: string; isLegacy: boolean }[] = [
       { cliPath: 'packages/findings/cli.js', isLegacy: false }, // dogfood-lab/testing-os
       { cliPath: 'tools/findings/cli.js', isLegacy: true },     // mcp-tool-shop-org/dogfood-labs (legacy)
@@ -415,14 +420,9 @@ async function loadIntelligenceExport(options: DogfoodSyncOptions): Promise<Inte
         );
       }
       try {
-        const output = execFileSync('node', [cliPath, 'sync-export', '--json'], {
+        const { stdout: output } = await execFileAsync('node', [cliPath, 'sync-export', '--json'], {
           cwd: options.localPath,
-          encoding: 'utf-8',
           timeout: 30000,
-          // Capture the child's stderr instead of inheriting it — a crashing
-          // exporter would otherwise dump its full stack trace into our
-          // output before we get to print the one-line skip message.
-          stdio: ['ignore', 'pipe', 'pipe'],
         });
         return JSON.parse(output);
       } catch (e: unknown) {
@@ -461,7 +461,7 @@ async function syncIntelligence(options: DogfoodSyncOptions): Promise<Intelligen
 
 function writeIntelligence(exp: IntelligenceExport): IntelligenceSyncResult {
   let factsUpserted = 0;
-  const rows = getDb().prepare('SELECT slug, id FROM repos').all() as { slug: string; id: number }[];
+  const rows = queryAll<{ slug: string; id: number }>(getDb(), 'SELECT slug, id FROM repos');
   const ids = new Map(rows.map(row => [row.slug, row.id]));
   const contributors = new Set<number>();
   const findings = new Map<string, Set<number>>();

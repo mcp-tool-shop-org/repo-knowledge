@@ -41,6 +41,7 @@ import {
   insertDbHealthRun,
   LIFECYCLE_STATUSES,
 } from '../db/init.js';
+import { queryAll, queryCount, queryOne } from '../db/row-decoders.js';
 
 export interface FsckCheck {
   count: number;
@@ -100,9 +101,11 @@ const REPO_CHILD_TABLES = [
 
 function tableExists(table: string): boolean {
   const db = getDb();
-  const row = db.prepare(
-    "SELECT name FROM sqlite_master WHERE type='table' AND name = ?"
-  ).get(table) as { name: string } | undefined;
+  const row = queryOne<{ name: string }>(
+    db,
+    "SELECT name FROM sqlite_master WHERE type='table' AND name = ?",
+    [table],
+  );
   return !!row;
 }
 
@@ -112,21 +115,20 @@ function checkOrphanRows(): FsckCheck {
   const samples: string[] = [];
   for (const table of REPO_CHILD_TABLES) {
     if (!tableExists(table)) continue;
-    const row = db.prepare(`
+    const c = queryCount(db, `
       SELECT COUNT(*) AS c FROM ${table}
        WHERE repo_id IS NOT NULL
          AND repo_id NOT IN (SELECT id FROM repos)
-    `).get() as { c: number };
-    if (row.c > 0) {
-      total += row.c;
+    `);
+    if (c > 0) {
+      total += c;
       if (samples.length < MAX_SAMPLES) {
-        // Surface a handful of offender ids for the renderer.
-        const ids = (db.prepare(`
+        const ids = queryAll<{ repo_id: number }>(db, `
           SELECT repo_id FROM ${table}
            WHERE repo_id IS NOT NULL
              AND repo_id NOT IN (SELECT id FROM repos)
            LIMIT ?
-        `).all(MAX_SAMPLES - samples.length) as { repo_id: number }[])
+        `, [MAX_SAMPLES - samples.length])
           .map(r => `${table}(repo_id=${r.repo_id})`);
         samples.push(...ids);
       }
@@ -144,14 +146,14 @@ function checkBrokenRelationships(): FsckCheck {
     return { count: 0, samples: [], description: 'repo_relationships table not present' };
   }
   const db = getDb();
-  const rows = db.prepare(`
+  const rows = queryAll<{ id: number; from_repo_id: number | null; to_repo_id: number | null; relation_type: string }>(db, `
     SELECT id, from_repo_id, to_repo_id, relation_type
       FROM repo_relationships
      WHERE from_repo_id IS NULL
         OR to_repo_id   IS NULL
         OR from_repo_id NOT IN (SELECT id FROM repos)
         OR to_repo_id   NOT IN (SELECT id FROM repos)
-  `).all() as { id: number; from_repo_id: number | null; to_repo_id: number | null; relation_type: string }[];
+  `);
 
   return {
     count: rows.length,
@@ -163,20 +165,17 @@ function checkBrokenRelationships(): FsckCheck {
 }
 
 function checkNullLocalPathActive(): FsckCheck {
-  // Pre-migration-006 schemas might not have lifecycle_status — but the
-  // migration ladder is unconditional in openDb, so by the time fsck
-  // runs the column exists. Still defensive: probe the column list.
   const db = getDb();
-  const cols = db.prepare("PRAGMA table_info(repos)").all() as { name: string }[];
+  const cols = queryAll<{ name: string }>(db, 'PRAGMA table_info(repos)');
   if (!cols.some(c => c.name === 'lifecycle_status')) {
     return { count: 0, samples: [], description: 'repos.lifecycle_status column not present' };
   }
-  const rows = db.prepare(`
+  const rows = queryAll<{ slug: string }>(db, `
     SELECT slug FROM repos
      WHERE lifecycle_status = 'active'
        AND local_path IS NULL
      ORDER BY slug
-  `).all() as { slug: string }[];
+  `);
   return {
     count: rows.length,
     samples: rows.slice(0, MAX_SAMPLES).map(r => r.slug),
@@ -186,12 +185,12 @@ function checkNullLocalPathActive(): FsckCheck {
 
 function checkStaleLocalPath(): FsckCheck {
   const db = getDb();
-  const rows = db.prepare(`
+  const rows = queryAll<{ slug: string; local_path: string }>(db, `
     SELECT slug, local_path FROM repos
      WHERE local_path IS NOT NULL
        AND local_path != ''
      ORDER BY slug
-  `).all() as { slug: string; local_path: string }[];
+  `);
 
   const stale: { slug: string; local_path: string }[] = [];
   const skipped: { slug: string; local_path: string }[] = [];
@@ -226,37 +225,26 @@ function checkFtsRowCountMismatch(): FsckCheck {
     return { count: 0, samples: [], description: 'repo_search FTS virtual table not present' };
   }
   const db = getDb();
-  const fts = (db.prepare('SELECT COUNT(*) AS c FROM repo_search').get() as { c: number }).c;
-  // The FTS index mirrors three sources (per src/search/fts.ts
-  // rebuildIndex): repos with description/purpose, repo_docs with
-  // content, repo_notes. We must compute the SAME sum or the check
-  // false-positives.
-  //
-  // hg-A-003: rebuildIndex INNER JOINs repo_docs / repo_notes against
-  // repos, so an orphan doc/note (repo_id with no parent repo) is NOT
-  // indexed. Counting those orphans here produced a spurious FTS
-  // mismatch WARN. Mirror rebuildIndex exactly: INNER JOIN repos for
-  // docs + notes. (The repos predicate already matches
-  // [description, purpose].filter(Boolean) — non-empty either field.)
-  const repoSources = (db.prepare(`
+  const fts = queryCount(db, 'SELECT COUNT(*) AS c FROM repo_search');
+  const repoSources = queryCount(db, `
     SELECT COUNT(*) AS c FROM repos
      WHERE (description IS NOT NULL AND description != '')
         OR (purpose IS NOT NULL AND purpose != '')
-  `).get() as { c: number }).c;
+  `);
   const docSources = tableExists('repo_docs')
-    ? (db.prepare(`
+    ? queryCount(db, `
         SELECT COUNT(*) AS c
           FROM repo_docs d
           JOIN repos r ON r.id = d.repo_id
          WHERE d.content IS NOT NULL
-      `).get() as { c: number }).c
+      `)
     : 0;
   const noteSources = tableExists('repo_notes')
-    ? (db.prepare(`
+    ? queryCount(db, `
         SELECT COUNT(*) AS c
           FROM repo_notes n
           JOIN repos r ON r.id = n.repo_id
-      `).get() as { c: number }).c
+      `)
     : 0;
   const expected = repoSources + docSources + noteSources;
   const diff = Math.abs(fts - expected);
@@ -269,18 +257,17 @@ function checkFtsRowCountMismatch(): FsckCheck {
 
 function checkInvalidLifecycleStatus(): FsckCheck {
   const db = getDb();
-  const cols = db.prepare("PRAGMA table_info(repos)").all() as { name: string }[];
+  const cols = queryAll<{ name: string }>(db, 'PRAGMA table_info(repos)');
   if (!cols.some(c => c.name === 'lifecycle_status')) {
     return { count: 0, samples: [], description: 'repos.lifecycle_status column not present' };
   }
-  // Build a parameterized NOT IN list of the valid enum values.
   const placeholders = LIFECYCLE_STATUSES.map(() => '?').join(',');
-  const rows = db.prepare(`
+  const rows = queryAll<{ slug: string; lifecycle_status: string }>(db, `
     SELECT slug, lifecycle_status FROM repos
      WHERE lifecycle_status IS NOT NULL
        AND lifecycle_status NOT IN (${placeholders})
      ORDER BY slug
-  `).all(...LIFECYCLE_STATUSES) as { slug: string; lifecycle_status: string }[];
+  `, [...LIFECYCLE_STATUSES]);
 
   return {
     count: rows.length,
@@ -294,15 +281,12 @@ function checkIncompleteSyncRuns(): FsckCheck {
     return { count: 0, samples: [], description: 'sync_runs table not present' };
   }
   const db = getDb();
-  // 24h ago threshold — anything still NULL finished_at past that is
-  // stale (the sync crashed without completing the row). SQLite
-  // datetime('now', '-1 day') gives the comparison string.
-  const rows = db.prepare(`
+  const rows = queryAll<{ id: number; started_at: string }>(db, `
     SELECT id, started_at FROM sync_runs
      WHERE finished_at IS NULL
        AND started_at < datetime('now', '-1 day')
      ORDER BY started_at ASC
-  `).all() as { id: number; started_at: string }[];
+  `);
 
   return {
     count: rows.length,
@@ -331,9 +315,9 @@ export function runFsck(opts: FsckOptions = {}): FsckReport {
   const db = getDb();
   const strict = !!opts.strict;
 
-  const repoCount = (db.prepare('SELECT COUNT(*) AS c FROM repos').get() as { c: number }).c;
+  const repoCount = queryCount(db, 'SELECT COUNT(*) AS c FROM repos');
   const ftsCount = tableExists('repo_search')
-    ? (db.prepare('SELECT COUNT(*) AS c FROM repo_search').get() as { c: number }).c
+    ? queryCount(db, 'SELECT COUNT(*) AS c FROM repo_search')
     : 0;
 
   const checks = {
@@ -356,10 +340,11 @@ export function runFsck(opts: FsckOptions = {}): FsckReport {
     checks.incomplete_sync_runs.count > 0;
   const exit_code = strict && anyDirty ? 1 : 0;
 
-  const run_at = (db.prepare("SELECT datetime('now') AS now").get() as { now: string }).now;
-  const schema_version = (db.prepare(
-    "SELECT value FROM meta WHERE key = 'schema_version'"
-  ).get() as { value: string } | undefined)?.value ?? 'unknown';
+  const run_at = queryOne<{ now: string }>(db, "SELECT datetime('now') AS now")!.now;
+  const schema_version = queryOne<{ value: string }>(
+    db,
+    "SELECT value FROM meta WHERE key = 'schema_version'",
+  )?.value ?? 'unknown';
 
   // Persist the audit-trail row.
   //

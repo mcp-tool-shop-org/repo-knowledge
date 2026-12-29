@@ -45,6 +45,8 @@ repos
 | `shares_domain_with` | Same problem domain |
 | `shares_package_with` | Shared npm/pip package |
 | `companion_to` | Designed to work together |
+| `wraps` | Wraps or adapts another repo |
+| `collaborated_in_mission` | Co-evolved during a shared mission |
 
 ## Configuration
 
@@ -77,7 +79,7 @@ The audit import contract expects a directory with these files:
 }
 ```
 
-### `controls.json` (required)
+### `controls.json` (optional)
 
 ```json
 [
@@ -157,15 +159,23 @@ Use `rk audit controls --domain <domain>` to see all controls for a domain.
 
 ## Error shape
 
-All errors from the programmatic API follow a structured shape:
+Structured errors from the programmatic API use `RepoKnowledgeError` (also exported as `RkError` from `@mcptoolshop/repo-knowledge`):
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `code` | string | Machine-readable error code |
 | `message` | string | Human-readable error message |
 | `hint` | string? | Suggested fix or next step |
-| `cause` | string? | Underlying cause |
+| `cause` | unknown? | Underlying cause |
 | `retryable` | boolean | Whether the operation can be retried |
+
+## Environment variables
+
+| Variable | Effect |
+|----------|--------|
+| `RK_DB_PATH` | Overrides `dbPath` from `rk.config.json` (overridden by explicit programmatic overrides) |
+| `RK_NO_MIGRATION_BACKUP` | Set to `1` to disable automatic pre-migration database backups |
+| `RK_RIG_ID` | Default rig identifier for `rk init-rig`, `rk verify-local`, and `rk health` |
 
 ## Configuration resolution
 
@@ -173,6 +183,7 @@ The config is resolved in this order (later sources override earlier ones):
 
 1. **Defaults** -- `data/knowledge.db` in CWD, no owners, local dirs = `["."]`
 2. **`rk.config.json`** in CWD -- merged over defaults
-3. **CLI flags** -- `--owners`, `--local`, etc. override for that command
+3. **Environment** -- `RK_DB_PATH` overrides `dbPath`
+4. **CLI flags / explicit overrides** -- `--owners`, `--local`, etc. override for that command
 
 Relative paths in config are resolved from the current working directory.

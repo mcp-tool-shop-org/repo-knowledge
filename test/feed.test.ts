@@ -5,12 +5,12 @@
  * barrel. This file owns buildFeed(+kevList) + renderFeedText, including
  * the action_sha_rewritten FeedEvent path. DB-read only.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
-  openDb, closeDb,
+  openDb, closeDb, getDb,
   upsertRepo, upsertRig,
   appendDepAuditHistory,
   upsertWorkflowAction,
@@ -167,6 +167,40 @@ describe('buildFeed', () => {
     expect(events.some(e => e.kind === 'action_sha_rewritten')).toBe(false);
     const kinds = new Set(events.map(e => e.kind));
     expect(kinds.has('action_unpinned_new')).toBe(false);
+  });
+
+  it('executes O(1) SQLite queries regardless of portfolio size (cde8f789)', () => {
+    upsertRig({ rig_id: 'rig-A' });
+    for (let i = 0; i < 25; i++) {
+      const repoId = upsertRepo({ owner: 'bulk', name: `repo-${i}` }) as number;
+      appendDepAuditHistory({
+        repo_id: repoId,
+        severity_critical: i % 2, severity_high: 1,
+        severity_moderate: 0, severity_low: 0,
+        tool: 'npm_audit',
+      });
+      upsertWorkflowAction({
+        repo_id: repoId,
+        workflow_file: '.github/workflows/ci.yml',
+        action_ref: 'actions/checkout',
+        pinned_version: 'main',
+        pin_quality: 'branch',
+      });
+      setRepoCiStatus(repoId, { status: 'failing' });
+      setRepoToolchainPin(repoId, { node: '22.12.0' });
+      upsertObservedToolchain({
+        repo_id: repoId, rig_id: 'rig-A', tool: 'node', observed_version: '20.0.0',
+      });
+    }
+
+    const prepareSpy = vi.spyOn(getDb(), 'prepare');
+    const events = buildFeed();
+    // 4 bulk queries (dep audit history, branch actions, failing CI, observed toolchain)
+    expect(prepareSpy.mock.calls.length).toBeLessThanOrEqual(5);
+    expect(events.filter(e => e.kind === 'action_unpinned_new')).toHaveLength(25);
+    expect(events.filter(e => e.kind === 'ci_streak_broken')).toHaveLength(25);
+    expect(events.filter(e => e.kind === 'toolchain_drift_new')).toHaveLength(25);
+    prepareSpy.mockRestore();
   });
 });
 

@@ -1,10 +1,10 @@
 /**
  * Local repo scanner — reads package files, README, docs to extract knowledge.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
-import { join, basename } from 'path';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'fs';
+import { join, basename, relative, isAbsolute } from 'path';
 import { createHash } from 'crypto';
-import { execSync } from 'child_process';
+import { execFileAsync, mapWithConcurrency, DEFAULT_SYNC_CONCURRENCY } from './concurrency.js';
 import {
   getDb, upsertRepo, upsertTech, upsertFact, upsertDoc,
 } from '../db/init.js';
@@ -57,28 +57,63 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function tryReadJson(path: string): unknown | null {
-  try { return JSON.parse(readFileSync(path, 'utf-8')); } catch { return null; }
-}
-
-function tryReadText(path: string, maxBytes: number = 200_000): string | null {
-  try {
-    const stat = statSync(path);
-    if (stat.size > maxBytes) return null;
-    return readFileSync(path, 'utf-8');
-  } catch { return null; }
+function isCanonicalInside(realRoot: string, realTarget: string): boolean {
+  const root = process.platform === 'win32' ? realRoot.toLowerCase() : realRoot;
+  const target = process.platform === 'win32' ? realTarget.toLowerCase() : realTarget;
+  const rel = relative(root, target);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
 /**
- * Detect the git remote URL to match with GitHub repos.
+ * Resolve `targetPath` via `realpathSync` and confirm it stays inside
+ * `realRepoRoot`. Returns null on missing files, broken symlinks, or
+ * symlinks escaping the repository root.
  */
-function getGitRemote(repoPath: string): string | null {
+function resolveContainedPath(realRepoRoot: string, targetPath: string): string | null {
   try {
-    const result = execSync('git remote get-url origin', {
-      cwd: repoPath, encoding: 'utf-8', timeout: 5000
-    }).trim();
-    return result;
-  } catch { return null; }
+    const realTarget = realpathSync(targetPath);
+    if (!isCanonicalInside(realRepoRoot, realTarget)) return null;
+    return realTarget;
+  } catch {
+    return null;
+  }
+}
+
+function tryReadJson(path: string, realRepoRoot?: string): unknown | null {
+  try {
+    const target = realRepoRoot ? resolveContainedPath(realRepoRoot, path) : path;
+    if (!target) return null;
+    return JSON.parse(readFileSync(target, 'utf-8'));
+  } catch {
+    return null;
+  }
+}
+
+function tryReadText(path: string, maxBytes: number = 200_000, realRepoRoot?: string): string | null {
+  try {
+    const target = realRepoRoot ? resolveContainedPath(realRepoRoot, path) : path;
+    if (!target) return null;
+    const stat = statSync(target);
+    if (!stat.isFile() || stat.size > maxBytes) return null;
+    return readFileSync(target, 'utf-8');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Detect the git remote URL asynchronously via execFile (non-blocking, no shell).
+ */
+async function getGitRemote(repoPath: string): Promise<string | null> {
+  try {
+    const { stdout } = await execFileAsync('git', ['remote', 'get-url', 'origin'], {
+      cwd: repoPath,
+      timeout: 5000,
+    });
+    return stdout.trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -103,12 +138,12 @@ function parseRemote(url: string | null): { owner: string; name: string } | null
 /**
  * Scan a single local repo directory and extract knowledge.
  */
-export function scanLocalRepo(repoPath: string): ScannedRepo {
+export async function scanLocalRepo(repoPath: string): Promise<ScannedRepo> {
   if (!existsSync(repoPath)) {
     throw new Error(`Path not found: ${repoPath}`);
   }
 
-  const remote = getGitRemote(repoPath);
+  const remote = await getGitRemote(repoPath);
   const parsed = parseRemote(remote);
   const repoName = parsed?.name || basename(repoPath);
   const repoOwner = parsed?.owner || 'local';
@@ -120,9 +155,6 @@ export function scanLocalRepo(repoPath: string): ScannedRepo {
     owner: repoOwner,
     name: repoName,
     local_path: repoPath,
-    // F-DB-014 paired check: only synthesize a github_url when parseRemote
-    // actually matched. A bare `remote?.includes('github.com')` substring
-    // check accepts look-alikes like `notgithub.com` and emits a bogus URL.
     github_url: parsed ? `https://github.com/${parsed.owner}/${parsed.name}` : null,
     tech,
     docs,
@@ -130,9 +162,11 @@ export function scanLocalRepo(repoPath: string): ScannedRepo {
 }
 
 /**
- * Detect tech stack from manifest files.
+ * Detect tech stack from manifest files. Enforces symlink containment within
+ * the repository root.
  */
 export function detectTech(repoPath: string): TechProfile {
+  const realRepoRoot = existsSync(repoPath) ? realpathSync(repoPath) : repoPath;
   const tech: TechProfile = {
     primary_language: null,
     languages: {},
@@ -145,7 +179,7 @@ export function detectTech(repoPath: string): TechProfile {
   };
 
   // ── Node.js ──────────────────────────────────
-  const rawPkg = tryReadJson(join(repoPath, 'package.json'));
+  const rawPkg = tryReadJson(join(repoPath, 'package.json'), realRepoRoot);
   const pkg = isRecord(rawPkg) ? rawPkg : null;
   if (pkg) {
     tech.package_manager = existsSync(join(repoPath, 'pnpm-lock.yaml')) ? 'pnpm'
@@ -217,7 +251,7 @@ export function detectTech(repoPath: string): TechProfile {
   }
 
   // ── Rust / Cargo ──────────────────────────────
-  const cargoToml = tryReadText(join(repoPath, 'Cargo.toml'));
+  const cargoToml = tryReadText(join(repoPath, 'Cargo.toml'), 200_000, realRepoRoot);
   if (cargoToml) {
     tech.languages.Rust = true;
     if (!tech.primary_language || !pkg) tech.primary_language = 'Rust';
@@ -235,9 +269,9 @@ export function detectTech(repoPath: string): TechProfile {
   }
 
   // ── Python ────────────────────────────────────
-  const pyproject = tryReadText(join(repoPath, 'pyproject.toml'));
-  const setupPy = existsSync(join(repoPath, 'setup.py'));
-  const requirementsTxt = existsSync(join(repoPath, 'requirements.txt'));
+  const pyproject = tryReadText(join(repoPath, 'pyproject.toml'), 200_000, realRepoRoot);
+  const setupPy = resolveContainedPath(realRepoRoot, join(repoPath, 'setup.py')) !== null;
+  const requirementsTxt = resolveContainedPath(realRepoRoot, join(repoPath, 'requirements.txt')) !== null;
   if (pyproject || setupPy || requirementsTxt) {
     tech.languages.Python = true;
     if (!tech.primary_language) tech.primary_language = 'Python';
@@ -262,7 +296,7 @@ export function detectTech(repoPath: string): TechProfile {
     tech.runtime = tech.runtime || 'dotnet';
     tech.package_manager = tech.package_manager || 'nuget';
 
-    const content = tryReadText(csproj);
+    const content = tryReadText(csproj, 200_000, realRepoRoot);
     if (content?.includes('WinUI')) tech.frameworks.push('winui');
     if (content?.includes('Maui')) tech.frameworks.push('maui');
     if (content?.includes('Avalonia')) tech.frameworks.push('avalonia');
@@ -303,9 +337,11 @@ function findFile(dir: string, pattern: string, maxDepth: number = 2): string | 
 }
 
 /**
- * Index documentation files from a repo.
+ * Index documentation files from a repo. Symlinks that escape the repository
+ * root are skipped so local scans never ingest external host files.
  */
 export function indexDocs(repoPath: string): DocEntry[] {
+  const realRepoRoot = existsSync(repoPath) ? realpathSync(repoPath) : repoPath;
   const docs: DocEntry[] = [];
   const docFiles: { file: string; type: string }[] = [
     { file: 'README.md', type: 'readme' },
@@ -320,7 +356,7 @@ export function indexDocs(repoPath: string): DocEntry[] {
 
   for (const { file, type } of docFiles) {
     const fullPath = join(repoPath, file);
-    const content = tryReadText(fullPath);
+    const content = tryReadText(fullPath, 200_000, realRepoRoot);
     if (content) {
       docs.push({
         path: file,
@@ -332,13 +368,13 @@ export function indexDocs(repoPath: string): DocEntry[] {
     }
   }
 
-  // Also check docs/ directory
-  const docsDir = join(repoPath, 'docs');
-  if (existsSync(docsDir)) {
+  // Also check docs/ directory (must stay contained inside repo root)
+  const docsDir = resolveContainedPath(realRepoRoot, join(repoPath, 'docs'));
+  if (docsDir) {
     try {
       for (const entry of readdirSync(docsDir, { withFileTypes: true })) {
-        if (entry.isFile() && entry.name.endsWith('.md')) {
-          const content = tryReadText(join(docsDir, entry.name));
+        if ((entry.isFile() || entry.isSymbolicLink()) && entry.name.endsWith('.md')) {
+          const content = tryReadText(join(docsDir, entry.name), 200_000, realRepoRoot);
           if (content) {
             docs.push({
               path: `docs/${entry.name}`,
@@ -359,8 +395,8 @@ export function indexDocs(repoPath: string): DocEntry[] {
 /**
  * Scan a local repo and ingest everything into the database.
  */
-export function ingestLocalRepo(repoPath: string): IngestResult {
-  const scanned = scanLocalRepo(repoPath);
+export async function ingestLocalRepo(repoPath: string): Promise<IngestResult> {
+  const scanned = await scanLocalRepo(repoPath);
 
   return getDb().transaction(() => {
     // Upsert repo (merge with existing GitHub data if present)
@@ -428,88 +464,64 @@ export interface ScanDirectoryOptions {
   /**
    * Maximum recursion depth. 0 = legacy single-level (immediate
    * children of parentDir only); 1 = one nested level; default 4
-   * covers the common F:/AI workspace tree without pathology.
+   * covers the common workspace tree without pathology.
    */
   maxDepth?: number;
+  /** Bounded worker concurrency for scanning discovered repos (default 4). */
+  concurrency?: number;
 }
 
-/**
- * Scan all directories under a parent that look like git repos.
- *
- * FT-5: recurses to `maxDepth` levels (default 4). Any subdirectory
- * containing a `.git` directory is treated as a repo candidate and
- * ingested; the scanner does NOT descend INTO a repo's children (an
- * outer wrapper repo's vendored sub-repos are intentionally not
- * double-counted — the wrapper is the unit of knowledge).
- *
- * Skips the LOCAL_SCAN_DENYLIST + any dot-prefixed directory.
- */
-export function scanDirectory(
+export async function scanDirectory(
   parentDir: string,
   opts: ScanDirectoryOptions = {}
-): ScanResult {
+): Promise<ScanResult> {
   const maxDepth = Math.max(0, opts.maxDepth ?? 0);
+  const concurrency = opts.concurrency ?? DEFAULT_SYNC_CONCURRENCY;
   const results: ScanResult = { scanned: 0, skipped: 0, errors: [] };
+  const discovered: Array<{ name: string; repoPath: string }> = [];
 
   function walk(dir: string, depth: number): void {
-    // readdirSync overload disambiguation: `{ withFileTypes: true }`
-    // yields Dirent[], but the inferred return type can collapse to a
-    // wider Buffer-variant when we keep `let` typing — declare the
-    // narrowed shape explicitly.
     let entries: import('node:fs').Dirent[];
     try {
       entries = readdirSync(dir, { withFileTypes: true }) as import('node:fs').Dirent[];
     } catch (e: unknown) {
-      // Best-effort: a permission error or vanished directory is
-      // recorded but doesn't halt the walk.
       results.errors.push(`${dir}: ${(e as Error).message}`);
       return;
     }
 
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
-      // Dot-prefixed: covers .git, .next, .astro, .venv, etc.
       if (entry.name.startsWith('.')) continue;
-      // Literal denylist for non-dot build/dep dirs.
       if (LOCAL_SCAN_DENYLIST.has(entry.name)) continue;
 
       const repoPath = join(dir, entry.name);
       const isGit = existsSync(join(repoPath, '.git'));
 
       if (isGit) {
-        try {
-          ingestLocalRepo(repoPath);
-          results.scanned++;
-          // mcp-PH-001 (escaped sibling): scanDirectory is reached via
-          // fullSync -> here on the MCP sync_repos path, where stdout is the
-          // JSON-RPC frame channel. Progress dots are diagnostic, not the
-          // command result, so they go to STDERR — matching the rest of the
-          // channel-discipline fix in sync/index.ts + github.ts.
-          process.stderr.write('.');
-        } catch (e: unknown) {
-          results.errors.push(`${entry.name}: ${(e as Error).message}`);
-        }
-        // Intentional: do NOT recurse INTO a git repo. A repo's children
-        // are part of that repo's tree (or vendored sub-repos that the
-        // wrapper has chosen to embed). Double-counting them blows up
-        // the scan count and yields confusing duplicate rows.
+        discovered.push({ name: entry.name, repoPath });
         continue;
       }
 
-      // Non-repo directory — recurse if we still have depth budget.
       if (depth < maxDepth) {
         walk(repoPath, depth + 1);
       } else {
-        // We chose not to descend further; count as skipped so the
-        // operator sees the scan's reach.
         results.skipped++;
       }
     }
   }
 
   walk(parentDir, 0);
-  // mcp-PH-001: the trailing progress newline is diagnostic — stderr, not the
-  // stdout JSON-RPC/--json channel.
+
+  await mapWithConcurrency(discovered, concurrency, async ({ name, repoPath }) => {
+    try {
+      await ingestLocalRepo(repoPath);
+      results.scanned++;
+      process.stderr.write('.');
+    } catch (e: unknown) {
+      results.errors.push(`${name}: ${(e as Error).message}`);
+    }
+  });
+
   process.stderr.write('\n');
 
   return results;

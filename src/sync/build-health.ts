@@ -13,15 +13,16 @@
  * Tidelift 2024: 62% of OSS maintainers are overwhelmed by dep
  * notifications — a noisy partial result beats a crashed sync.
  */
-import { execFileSync } from 'child_process';
 import { needsShellFor } from './exec-bin.js';
+import { execFileAsync, mapWithConcurrency, DEFAULT_SYNC_CONCURRENCY } from './concurrency.js';
 import { readFileSync, readdirSync, existsSync, statSync } from 'fs';
 import { join } from 'path';
 // SYNC-PH-03: shared transient-retry helper lives in publish.ts (the other
 // network-worker module) so both sites use ONE retry policy.
 import { isGitHubSegment } from './github.js';
-import { withTransientRetrySync, type RetrySyncOptions } from './publish.js';
+import { withTransientRetry, type RetryOptions } from './publish.js';
 import {
+  getDb,
   appendDepAuditHistory,
   upsertWorkflowAction,
   upsertWorkflowPermissions,
@@ -110,10 +111,27 @@ export interface ObservedToolchainEntry {
  * npm audit exits non-zero when findings exist; we read stdout from
  * err.stdout because execFileSync attaches it to the thrown error.
  */
-export function syncNpmAudit(
+/**
+ * Shared cross-repo cache for workflow action SHA resolution and immutable
+ * publisher probes. Stores in-flight promises so concurrent portfolio scans
+ * deduplicate duplicate GitHub API lookups automatically.
+ */
+export interface WorkflowActionCache {
+  shas: Map<string, Promise<string | null>>;
+  publishers: Map<string, Promise<boolean | null>>;
+}
+
+export function createWorkflowActionCache(): WorkflowActionCache {
+  return {
+    shas: new Map(),
+    publishers: new Map(),
+  };
+}
+
+export async function syncNpmAudit(
   localPath: string,
   opts?: { omitDev?: boolean }
-): NpmAuditResult | null {
+): Promise<NpmAuditResult | null> {
   if (!localPath || !existsSync(localPath)) {
     console.error(`syncNpmAudit: local_path missing or not on disk: ${localPath}`);
     return null;
@@ -128,18 +146,17 @@ export function syncNpmAudit(
   if (omitDev) args.push('--omit=dev');
 
   let raw: string;
+  let exitedNonZero = false;
   try {
-    raw = execFileSync('npm', args, {
+    const out = await execFileAsync('npm', args, {
       cwd: localPath,
-      encoding: 'utf-8',
       maxBuffer: 25 * 1024 * 1024,
       timeout: 60000,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      // Windows: npm is a `.cmd` shim, unspawnable without a shell (see
-      // exec-bin.ts). Static args here — no injection surface.
       shell: needsShellFor('npm'),
     });
+    raw = out.stdout;
   } catch (e: unknown) {
+    exitedNonZero = true;
     // npm audit exits 1 when findings exist — stdout still carries
     // the JSON payload. Extract it from the error envelope.
     const err = e as { stdout?: string | Buffer; message?: string };
@@ -153,8 +170,12 @@ export function syncNpmAudit(
   }
 
   if (!raw.trim()) {
+    if (exitedNonZero) {
+      console.error('syncNpmAudit: npm audit exited non-zero with empty stdout');
+      return null;
+    }
     // npm with no findings sometimes prints nothing on stdout in --omit=dev
-    // mode if no devDependencies are present at all. Treat as clean.
+    // mode if no devDependencies are present at all (exit 0). Treat as clean.
     return {
       critical: 0, high: 0, moderate: 0, low: 0,
       critical_cve_ids: [], high_cve_ids: [],
@@ -177,8 +198,41 @@ export function syncNpmAudit(
   }
 
   const payload = parsed as Record<string, unknown>;
-  const meta = (payload.metadata ?? {}) as Record<string, unknown>;
-  const vulnerabilities = (meta.vulnerabilities ?? {}) as Record<string, unknown>;
+
+  // Reject npm audit JSON error envelopes (e.g. ENOLOCK, E404, EAI_AGAIN).
+  // Recording missing counts as 0 vulnerabilities would silently mask failed scans.
+  if ('error' in payload && payload.error != null) {
+    const errVal = payload.error;
+    let detail: string;
+    if (typeof errVal === 'string') {
+      detail = errVal;
+    } else if (typeof errVal === 'object' && !Array.isArray(errVal)) {
+      const obj = errVal as Record<string, unknown>;
+      const code = typeof obj.code === 'string' ? obj.code : 'UNKNOWN';
+      const msg = typeof obj.summary === 'string'
+        ? obj.summary
+        : typeof obj.message === 'string'
+          ? obj.message
+          : JSON.stringify(obj);
+      detail = `${code}: ${msg}`;
+    } else {
+      detail = String(errVal);
+    }
+    console.error(`syncNpmAudit: npm audit returned error envelope (${detail})`);
+    return null;
+  }
+
+  const rawMeta = payload.metadata;
+  if (!rawMeta || typeof rawMeta !== 'object' || Array.isArray(rawMeta)) {
+    console.error('syncNpmAudit: missing metadata object in npm audit payload');
+    return null;
+  }
+  const rawVulns = (rawMeta as Record<string, unknown>).vulnerabilities;
+  if (!rawVulns || typeof rawVulns !== 'object' || Array.isArray(rawVulns)) {
+    console.error('syncNpmAudit: missing metadata.vulnerabilities object in npm audit payload');
+    return null;
+  }
+  const vulnerabilities = rawVulns as Record<string, unknown>;
 
   const critical = numberOr0(vulnerabilities.critical);
   const high = numberOr0(vulnerabilities.high);
@@ -273,10 +327,10 @@ function extractAdvisoryId(entry: unknown): string | null {
  * this flips the risk for mutable-semver pins. immutable_publisher
  * captures the probe result.
  */
-export function scanWorkflowActions(
+export async function scanWorkflowActions(
   localPath: string,
-  opts?: { resolveShas?: boolean }
-): WorkflowActionRef[] {
+  opts?: { resolveShas?: boolean; cache?: WorkflowActionCache; concurrency?: number }
+): Promise<WorkflowActionRef[]> {
   if (!localPath || !existsSync(localPath)) return [];
   const workflowsDir = join(localPath, '.github', 'workflows');
   if (!existsSync(workflowsDir)) return [];
@@ -289,10 +343,8 @@ export function scanWorkflowActions(
   }
 
   const refs: WorkflowActionRef[] = [];
-  const shas = new Map<string, string | null>();
-  const publishers = new Map<string, boolean | null>();
-  // RegExp captures: ws         uses           owner/name     @ref
-  // Tolerates leading dash, indentation, single/double-quoted ref.
+  const pendingLookups: Array<{ entry: WorkflowActionRef; repo: string; ver: string }> = [];
+  const cache = opts?.cache ?? createWorkflowActionCache();
   const usesRe = /^\s*-?\s*uses:\s*["']?([^\s"'@]+)@([^\s"'#]+)["']?/gm;
 
   for (const f of files) {
@@ -315,11 +367,7 @@ export function scanWorkflowActions(
       matchedInFile++;
       const ref = match[1];
       const ver = match[2];
-      // Skip local actions (./.github/actions/foo) — they're vendored
-      // and have no upstream pin to grade.
       if (ref.startsWith('./') || ref.startsWith('../')) continue;
-      // Skip docker:// refs and reusable workflow refs that don't
-      // have a clean owner/name shape (the @ is path-relative).
       if (!ref.includes('/')) continue;
 
       const quality = classifyPinQuality(ver);
@@ -333,36 +381,51 @@ export function scanWorkflowActions(
       };
       if (resolvedSha) entry.resolved_sha = resolvedSha;
 
-      // Best-effort SHA resolution via gh api. Per CISA: we want to
-      // know the SHA the tag CURRENTLY resolves to so we can detect
-      // future rewrites.
       const [owner, name] = ref.split('/');
       if (opts?.resolveShas && !resolvedSha && owner && name &&
           ref.split('/').every(isGitHubSegment) && ver.split('/').every(isGitHubSegment)) {
-        const repo = owner + '/' + name;
-        const key = repo + '@' + ver;
-        if (!shas.has(key)) shas.set(key, resolveActionSha(repo, encodeURIComponent(ver)));
-        const sha = shas.get(key);
-        if (sha) entry.resolved_sha = sha;
-        if (!publishers.has(repo)) publishers.set(repo, probeImmutablePublisher(repo));
-        const immutable = publishers.get(repo);
-        if (immutable != null) entry.immutable_publisher = immutable;
+        pendingLookups.push({ entry, repo: owner + '/' + name, ver });
       }
 
       refs.push(entry);
     }
 
-    // SYNC-PH-07: observability marker for the hand-rolled regex parse. If the
-    // file mentions `uses:` more times than our structured matcher captured,
-    // some refs used a YAML form the regex couldn't structure (exotic quoting,
-    // block scalars, anchors). We don't add a YAML dependency this wave — we
-    // just make the silent mis-parse VISIBLE on stderr so it can be triaged.
     const usesMentions = (content.match(/^\s*-?\s*uses:/gm) ?? []).length;
     if (usesMentions > matchedInFile) {
       console.error(
         `[build-health] ${rel}: partially parsed — ${usesMentions} \`uses:\` line(s) present but only ${matchedInFile} structured by the regex; some action pins may be unrecorded`,
       );
     }
+  }
+
+  if (pendingLookups.length > 0) {
+    const getSha = (repo: string, ver: string): Promise<string | null> => {
+      const key = `${repo}@${ver}`;
+      let promise = cache.shas.get(key);
+      if (!promise) {
+        promise = resolveActionSha(repo, encodeURIComponent(ver));
+        cache.shas.set(key, promise);
+      }
+      return promise;
+    };
+    const getPublisher = (repo: string): Promise<boolean | null> => {
+      let promise = cache.publishers.get(repo);
+      if (!promise) {
+        promise = probeImmutablePublisher(repo);
+        cache.publishers.set(repo, promise);
+      }
+      return promise;
+    };
+
+    await mapWithConcurrency(
+      pendingLookups,
+      opts?.concurrency ?? DEFAULT_SYNC_CONCURRENCY,
+      async ({ entry, repo, ver }) => {
+        const [sha, immutable] = await Promise.all([getSha(repo, ver), getPublisher(repo)]);
+        if (sha) entry.resolved_sha = sha;
+        if (immutable != null) entry.immutable_publisher = immutable;
+      },
+    );
   }
 
   return refs;
@@ -388,18 +451,14 @@ function classifyPinQuality(ref: string): PinQuality {
  * repos/<owner>/<repo>/commits/<ref> --jq .sha`. Returns null on any
  * failure (gh missing, auth absent, ref not found). Best-effort only.
  */
-function resolveActionSha(actionRef: string, ref: string): string | null {
-  // Normalise — gh api wants the path component, not the full URL.
-  // actions/checkout + v4 → repos/actions/checkout/commits/v4
+async function resolveActionSha(actionRef: string, ref: string): Promise<string | null> {
   try {
-    const raw = execFileSync(
+    const { stdout: raw } = await execFileAsync(
       'gh',
       ['api', `repos/${actionRef}/commits/${ref}`, '--jq', '.sha'],
       {
-        encoding: 'utf-8',
         timeout: 15000,
         maxBuffer: 1 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'pipe'],
       }
     );
     const sha = raw.trim();
@@ -409,27 +468,14 @@ function resolveActionSha(actionRef: string, ref: string): string | null {
   }
 }
 
-/**
- * Best-effort probe for whether the action's publisher has Immutable
- * Releases enabled. Per GitHub Immutable Actions (2025): the
- * `immutable` field on a release toggles tag-rewrite protection at
- * the publisher level — when true, vN.M.P tags become equivalent to
- * SHA pins.
- *
- * The probe uses `gh api repos/<owner>/<name>/releases/latest --jq
- * .immutable`. Returns null on any failure (gh missing, no releases,
- * field absent on older GH versions).
- */
-function probeImmutablePublisher(actionRef: string): boolean | null {
+async function probeImmutablePublisher(actionRef: string): Promise<boolean | null> {
   try {
-    const raw = execFileSync(
+    const { stdout: raw } = await execFileAsync(
       'gh',
       ['api', `repos/${actionRef}/releases/latest`, '--jq', '.immutable'],
       {
-        encoding: 'utf-8',
         timeout: 15000,
         maxBuffer: 1 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'pipe'],
       }
     );
     const v = raw.trim();
@@ -469,41 +515,36 @@ function probeImmutablePublisher(actionRef: string): boolean | null {
  * response, it shouldn't be a page" — hence consecutive_failures, not
  * single-red alerting.
  */
-export function syncCiStatus(
+export async function syncCiStatus(
   owner: string,
   repo: string,
-  opts?: { retry?: RetrySyncOptions }
-): CiStatusResult {
+  opts?: { retry?: RetryOptions }
+): Promise<CiStatusResult> {
   if (!owner || !repo || !isGitHubSegment(owner) || !isGitHubSegment(repo)) return { status: 'unknown' };
 
   let raw: string;
   try {
-    // SYNC-PH-03: retry the gh call on TRANSIENT signals (429/503/ETIMEDOUT/
-    // ECONNRESET) so a single network blip doesn't read as "no CI signal." A
-    // non-transient failure (gh missing, auth error, ref not found) is NOT
-    // retried — it re-throws and is caught below into the existing 'unknown'.
-    const outcome = withTransientRetrySync(
-      () => execFileSync(
-        'gh',
-        [
-          'run', 'list',
-          '--repo', `${owner}/${repo}`,
-          '--branch', 'main',
-          '--limit', '10',
-          '--json', 'conclusion,startedAt,url,headBranch,status',
-        ],
-        {
-          encoding: 'utf-8',
-          timeout: 30000,
-          maxBuffer: 2 * 1024 * 1024,
-          stdio: ['ignore', 'pipe', 'pipe'],
-        }
-      ),
+    const outcome = await withTransientRetry(
+      async () => {
+        const out = await execFileAsync(
+          'gh',
+          [
+            'run', 'list',
+            '--repo', `${owner}/${repo}`,
+            '--branch', 'main',
+            '--limit', '10',
+            '--json', 'conclusion,startedAt,url,headBranch,status',
+          ],
+          {
+            timeout: 30000,
+            maxBuffer: 2 * 1024 * 1024,
+          }
+        );
+        return out.stdout;
+      },
       opts?.retry,
     );
     if (!outcome.ok) {
-      // Transient-after-retries: report it DISTINCTLY (transient:true) so the
-      // caller can tell "flaky network" from a clean 'unknown'.
       console.error(
         `syncCiStatus: gh run list ${owner}/${repo}: transient failure after ${outcome.attempts} attempts: ${outcome.lastError}`
       );
@@ -713,35 +754,30 @@ export function scanWorkflowPermissions(localPath: string): WorkflowPermissionsS
  * versions based on cwd. The other CLIs follow the same cwd contract
  * for consistency.
  */
-export function observeToolchain(
+export async function observeToolchain(
   localPath: string,
   _rigId: string
-): ObservedToolchainEntry[] {
+): Promise<ObservedToolchainEntry[]> {
   if (!localPath || !existsSync(localPath)) return [];
+
+  const [node, tsc, pyPrimary, rust] = await Promise.all([
+    runVersion('node', ['--version'], localPath),
+    runVersion('npx', ['--no-install', 'tsc', '--version'], localPath),
+    runVersion('python', ['--version'], localPath),
+    runVersion('rustc', ['--version'], localPath),
+  ]);
+  const py = pyPrimary ?? await runVersion('python3', ['--version'], localPath);
+
   const entries: ObservedToolchainEntry[] = [];
-
-  // node — universal in the JS portfolio. `node --version` outputs vX.Y.Z.
-  const node = runVersion('node', ['--version'], localPath);
   if (node) entries.push({ tool: 'node', observed_version: stripV(node) });
-
-  // typescript — typically per-project via npx tsc.
-  const tsc = runVersion('npx', ['--no-install', 'tsc', '--version'], localPath);
   if (tsc) {
-    // tsc prints "Version 5.9.3" — strip the prefix.
     const m = tsc.match(/(\d+\.\d+\.\d+)/);
     if (m) entries.push({ tool: 'typescript', observed_version: m[1] });
   }
-
-  // python — both windows + unix paths look at python first then python3.
-  const py = runVersion('python', ['--version'], localPath) ||
-             runVersion('python3', ['--version'], localPath);
   if (py) {
     const m = py.match(/(\d+\.\d+\.\d+)/);
     if (m) entries.push({ tool: 'python', observed_version: m[1] });
   }
-
-  // rust — rustc --version → rustc 1.78.0 (...).
-  const rust = runVersion('rustc', ['--version'], localPath);
   if (rust) {
     const m = rust.match(/(\d+\.\d+\.\d+)/);
     if (m) entries.push({ tool: 'rust', observed_version: m[1] });
@@ -750,19 +786,15 @@ export function observeToolchain(
   return entries;
 }
 
-function runVersion(cmd: string, args: string[], cwd: string): string | null {
+async function runVersion(cmd: string, args: string[], cwd: string): Promise<string | null> {
   try {
-    const raw = execFileSync(cmd, args, {
+    const { stdout: raw } = await execFileAsync(cmd, args, {
       cwd,
-      encoding: 'utf-8',
       timeout: 10000,
       maxBuffer: 256 * 1024,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      // Windows: npx (and other shim CLIs) need a shell; node/python/rustc
-      // resolve directly and stay no-shell. Args are static — no injection.
       shell: needsShellFor(cmd),
     });
-    return raw.trim();
+    return raw.trim() || null;
   } catch {
     return null;
   }
@@ -805,116 +837,162 @@ export interface RepoForBuildHealth {
 export async function syncBuildHealthForRepo(
   repo_id: number,
   repo: RepoForBuildHealth,
-  opts?: { rigId?: string; omitDev?: boolean; resolveShas?: boolean }
+  opts?: { rigId?: string; omitDev?: boolean; resolveShas?: boolean; actionCache?: WorkflowActionCache }
 ): Promise<SyncBuildHealthSummary> {
   const updated: string[] = [];
   const errors: string[] = [];
   const localPath = repo.local_path ?? null;
 
-  // 1. npm audit + history snapshot (per Pu 2026 / Latendresse 2022)
-  if (localPath) {
+  // Phase 1: run all external subprocess/network/filesystem scans concurrently
+  // OUTSIDE SQLite transactions so database locks are never held across awaits.
+  const [auditResult, actionsResult, permsResult, ciResult, toolchainResult] = await Promise.all([
+    localPath
+      ? syncNpmAudit(localPath, { omitDev: opts?.omitDev })
+          .then((value) => ({ ok: true as const, value }))
+          .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
+      : Promise.resolve({ ok: true as const, value: null }),
+    localPath
+      ? scanWorkflowActions(localPath, { resolveShas: opts?.resolveShas, cache: opts?.actionCache })
+          .then((value) => ({ ok: true as const, value }))
+          .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
+      : Promise.resolve({ ok: true as const, value: [] as WorkflowActionRef[] }),
+    localPath
+      ? Promise.resolve()
+          .then(() => ({ ok: true as const, value: scanWorkflowPermissions(localPath) }))
+          .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
+      : Promise.resolve({ ok: true as const, value: [] as WorkflowPermissionsScan[] }),
+    repo.owner && repo.name
+      ? syncCiStatus(repo.owner, repo.name)
+          .then((value) => ({ ok: true as const, value }))
+          .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
+      : Promise.resolve({ ok: true as const, value: null }),
+    localPath && opts?.rigId
+      ? observeToolchain(localPath, opts.rigId)
+          .then((value) => ({ ok: true as const, value }))
+          .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
+      : Promise.resolve({ ok: true as const, value: [] as ObservedToolchainEntry[] }),
+  ]);
+
+  const db = getDb();
+
+  // Phase 2: persist each stage in a short synchronous SQLite transaction while
+  // preserving per-stage error isolation.
+
+  // 1. npm audit + history snapshot
+  if (!auditResult.ok) {
+    errors.push(`dep_audit: ${auditResult.error}`);
+  } else if (auditResult.value) {
+    const audit = auditResult.value;
     try {
-      const audit = syncNpmAudit(localPath, { omitDev: opts?.omitDev });
-      if (audit) {
-        appendDepAuditHistory({
-          repo_id,
-          severity_critical: audit.critical,
-          severity_high: audit.high,
-          severity_moderate: audit.moderate,
-          severity_low: audit.low,
-          critical_cve_ids: audit.critical_cve_ids,
-          high_cve_ids: audit.high_cve_ids,
-          audit_omit_dev: audit.audit_omit_dev,
-          tool: 'npm_audit',
-        });
-        updated.push('dep_audit');
-      }
+      appendDepAuditHistory({
+        repo_id,
+        severity_critical: audit.critical,
+        severity_high: audit.high,
+        severity_moderate: audit.moderate,
+        severity_low: audit.low,
+        critical_cve_ids: audit.critical_cve_ids,
+        high_cve_ids: audit.high_cve_ids,
+        audit_omit_dev: audit.audit_omit_dev,
+        tool: 'npm_audit',
+      });
+      updated.push('dep_audit');
     } catch (e: unknown) {
       errors.push(`dep_audit: ${(e as Error)?.message ?? String(e)}`);
     }
   }
 
-  // 2. workflow actions scan (per CISA Mar 2025 / OpenSSF 2024 / Alvarez 2025)
-  if (localPath) {
+  // 2. workflow actions
+  if (!actionsResult.ok) {
+    errors.push(`workflow_actions: ${actionsResult.error}`);
+  } else if (actionsResult.value.length > 0) {
+    const actions = actionsResult.value;
     try {
-      const actions = scanWorkflowActions(localPath, { resolveShas: opts?.resolveShas });
-      for (const a of actions) {
-        upsertWorkflowAction({
-          repo_id,
-          workflow_file: a.workflow_file,
-          action_ref: a.action_ref,
-          pinned_version: a.pinned_version,
-          resolved_sha: a.resolved_sha,
-          pin_quality: a.pin_quality,
-          immutable_publisher: a.immutable_publisher,
-        });
-      }
-      if (actions.length > 0) updated.push(`workflow_actions(${actions.length})`);
+      db.transaction(() => {
+        for (const a of actions) {
+          upsertWorkflowAction({
+            repo_id,
+            workflow_file: a.workflow_file,
+            action_ref: a.action_ref,
+            pinned_version: a.pinned_version,
+            resolved_sha: a.resolved_sha,
+            pin_quality: a.pin_quality,
+            immutable_publisher: a.immutable_publisher,
+          });
+        }
+      })();
+      updated.push(`workflow_actions(${actions.length})`);
     } catch (e: unknown) {
       errors.push(`workflow_actions: ${(e as Error)?.message ?? String(e)}`);
     }
   }
 
-  // 3. workflow permissions (per Beyer 2016 SRE Workbook)
-  if (localPath) {
+  // 3. workflow permissions
+  if (!permsResult.ok) {
+    errors.push(`workflow_permissions: ${permsResult.error}`);
+  } else if (permsResult.value.length > 0) {
+    const perms = permsResult.value;
     try {
-      const perms = scanWorkflowPermissions(localPath);
-      for (const p of perms) {
-        upsertWorkflowPermissions({
-          repo_id,
-          workflow_file: p.workflow_file,
-          permissions_json: p.permissions_json,
-        });
-      }
-      if (perms.length > 0) updated.push(`workflow_permissions(${perms.length})`);
+      db.transaction(() => {
+        for (const p of perms) {
+          upsertWorkflowPermissions({
+            repo_id,
+            workflow_file: p.workflow_file,
+            permissions_json: p.permissions_json,
+          });
+        }
+      })();
+      updated.push(`workflow_permissions(${perms.length})`);
     } catch (e: unknown) {
       errors.push(`workflow_permissions: ${(e as Error)?.message ?? String(e)}`);
     }
   }
 
-  // 4. CI status (per Memon 2017 / Rehman 2023 / DORA 2024)
-  if (repo.owner && repo.name) {
+  // 4. CI status + facts
+  if (!ciResult.ok) {
+    errors.push(`ci_status: ${ciResult.error}`);
+  } else if (ciResult.value) {
+    const ci = ciResult.value;
     try {
-      const ci = syncCiStatus(repo.owner, repo.name);
-      setRepoCiStatus(repo_id, {
-        status: ci.status,
-        run_at: ci.run_at ?? null,
-        url: ci.url ?? null,
-      });
-      // SYNC-PH-02: setRepoCiStatus only persists status/run_at/url — the
-      // computed pass_rate_last_10 / consecutive_failures / runs_in_last_30d
-      // metrics (the actual EVIDENCE behind the status, per DORA 2024 +
-      // Memon 2017) were dropped. Stamp them as repo_facts so `rk show` and
-      // the audit trail carry the signal, not just the bare verdict. Guarded
-      // on !== undefined because an 'unknown' / 'no_workflow' result omits them.
-      if (ci.pass_rate_last_10 !== undefined) {
-        upsertFact(repo_id, 'ci', 'pass_rate_last_10', String(ci.pass_rate_last_10), 'detected', 'gh_run_list');
-      }
-      if (ci.consecutive_failures !== undefined) {
-        upsertFact(repo_id, 'ci', 'consecutive_failures', String(ci.consecutive_failures), 'detected', 'gh_run_list');
-      }
-      if (ci.runs_in_last_30d !== undefined) {
-        upsertFact(repo_id, 'ci', 'runs_in_last_30d', String(ci.runs_in_last_30d), 'detected', 'gh_run_list');
-      }
+      db.transaction(() => {
+        setRepoCiStatus(repo_id, {
+          status: ci.status,
+          run_at: ci.run_at ?? null,
+          url: ci.url ?? null,
+        });
+        if (ci.pass_rate_last_10 !== undefined) {
+          upsertFact(repo_id, 'ci', 'pass_rate_last_10', String(ci.pass_rate_last_10), 'detected', 'gh_run_list');
+        }
+        if (ci.consecutive_failures !== undefined) {
+          upsertFact(repo_id, 'ci', 'consecutive_failures', String(ci.consecutive_failures), 'detected', 'gh_run_list');
+        }
+        if (ci.runs_in_last_30d !== undefined) {
+          upsertFact(repo_id, 'ci', 'runs_in_last_30d', String(ci.runs_in_last_30d), 'detected', 'gh_run_list');
+        }
+      })();
       updated.push(`ci_status(${ci.status})`);
     } catch (e: unknown) {
       errors.push(`ci_status: ${(e as Error)?.message ?? String(e)}`);
     }
   }
 
-  // 5. observed toolchain per (repo, rig) (per JetBrains 2025)
-  if (localPath && opts?.rigId) {
+  // 5. observed toolchain
+  if (!toolchainResult.ok) {
+    errors.push(`toolchain: ${toolchainResult.error}`);
+  } else if (toolchainResult.value.length > 0 && opts?.rigId) {
+    const observed = toolchainResult.value;
+    const rigId = opts.rigId;
     try {
-      const observed = observeToolchain(localPath, opts.rigId);
-      for (const o of observed) {
-        upsertObservedToolchain({
-          repo_id,
-          rig_id: opts.rigId,
-          tool: o.tool,
-          observed_version: o.observed_version,
-        });
-      }
-      if (observed.length > 0) updated.push(`toolchain(${observed.length})`);
+      db.transaction(() => {
+        for (const o of observed) {
+          upsertObservedToolchain({
+            repo_id,
+            rig_id: rigId,
+            tool: o.tool,
+            observed_version: o.observed_version,
+          });
+        }
+      })();
+      updated.push(`toolchain(${observed.length})`);
     } catch (e: unknown) {
       errors.push(`toolchain: ${(e as Error)?.message ?? String(e)}`);
     }

@@ -10,7 +10,7 @@ The `main` branch is the release branch. All changes should follow these rules:
 - **Direct push:** Allowed for maintainers (single-maintainer project)
 - **Force push:** Never force-push to `main`
 - **Release flow:** Version bump in `package.json` → commit → push → `npm publish`
-- **CI matrix:** tests run on Node 20 + 22 on `ubuntu-latest`; the build, typecheck and lint run on Node 22 in both cells, because tsdown requires Node >=22.18. Building from source needs Node 22.18+; running the published package still needs only Node 20+.
+- **CI matrix:** build, typecheck, lint, and tests run on Node 22 + 24 on `ubuntu-latest` (`engines.node` is `>=22.12`).
 - **Dependency audit:** `npm audit --audit-level=moderate` runs in CI (non-blocking)
 
 If CI fails on push, fix immediately before any further work.
@@ -80,12 +80,12 @@ Migrations run automatically when `openDb()` is called (on any CLI command or MC
 If a migration fails:
 
 1. Check the `meta` table: `sqlite3 data/knowledge.db "SELECT * FROM meta WHERE key = 'schema_version';"`
-2. Review the migration files in `src/db/migrations/`
+2. Review the migration SQL files in `src/db/` (`migration-*.sql`)
 3. If stuck, delete the database and re-sync (see Recovery above)
 
 ## MCP Server
 
-The MCP server communicates over stdio. Configure it in your MCP client:
+The MCP server communicates over stdio and reads `rk.config.json` (plus `RK_DB_PATH`, `RK_NO_MIGRATION_BACKUP`, and `RK_RIG_ID` environment variables). Configure it in your MCP client:
 
 **claude_desktop_config.json:**
 ```json

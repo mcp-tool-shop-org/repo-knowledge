@@ -33,8 +33,8 @@ afterEach(() => {
 });
 
 describe('local sync via ingestLocalRepo (F-TS-008)', () => {
-  it('inserts repo + tech + docs from sample-repo fixture', () => {
-    const result = ingestLocalRepo(FIXTURE_REPO);
+  it('inserts repo + tech + docs from sample-repo fixture', async () => {
+    const result = await ingestLocalRepo(FIXTURE_REPO);
 
     expect(result.repoId).toBeGreaterThan(0);
     expect(result.docs).toBeGreaterThanOrEqual(1); // README.md at minimum
@@ -56,8 +56,8 @@ describe('local sync via ingestLocalRepo (F-TS-008)', () => {
     expect(docs.some(d => d.path === 'README.md')).toBe(true);
   });
 
-  it('language/framework facts are inserted from package.json', () => {
-    const result = ingestLocalRepo(FIXTURE_REPO);
+  it('language/framework facts are inserted from package.json', async () => {
+    const result = await ingestLocalRepo(FIXTURE_REPO);
 
     // package_manager fact must exist
     const facts = getDb().prepare(
@@ -70,10 +70,10 @@ describe('local sync via ingestLocalRepo (F-TS-008)', () => {
 });
 
 describe('scanDirectory traversal', () => {
-  it('skips non-git directories under the parent', () => {
+  it('skips non-git directories under the parent', async () => {
     // tmpDir contains nothing but test.db; scanDirectory should produce 0
     // scanned entries (no .git subdirs).
-    const result = scanDirectory(tmpDir);
+    const result = await scanDirectory(tmpDir);
     expect(result.scanned).toBe(0);
   });
 });
@@ -125,8 +125,8 @@ describe('fullSync orchestrator', () => {
   });
 });
 
-it('rolls back an entire local scan if a document fails', () => {
+it('rolls back an entire local scan if a document fails', async () => {
   getDb().exec("CREATE TRIGGER reject_doc BEFORE INSERT ON repo_docs BEGIN SELECT RAISE(ABORT, 'reject doc'); END");
-  expect(() => ingestLocalRepo(FIXTURE_REPO)).toThrow('reject doc');
+  await expect(ingestLocalRepo(FIXTURE_REPO)).rejects.toThrow('reject doc');
   expect(getDb().prepare('SELECT * FROM repos').all()).toHaveLength(0);
 });

@@ -1,7 +1,7 @@
 /**
  * GitHub sync — pulls repo metadata, topics, releases, and languages via gh CLI.
  */
-import { execFileSync } from 'child_process';
+import { execFileAsync, mapWithConcurrency, DEFAULT_SYNC_CONCURRENCY } from './concurrency.js';
 import {
   upsertRepo, upsertRelease, setTopics, upsertFact, getDb,
   // FT-5: listing-absence → lifecycle_status='archived' + warning note.
@@ -10,6 +10,7 @@ import {
   // helper so the lifecycle column + deprecated_at are bumped in one place.
   archiveRepoBySlug, upsertNote,
 } from '../db/init.js';
+import { queryAll } from '../db/row-decoders.js';
 
 /**
  * Validate a GitHub owner or repository name shape.
@@ -64,16 +65,8 @@ export interface GitHubSyncOptions {
   limit?: number;
   includeReleases?: boolean;
   includeForks?: boolean;
-  /**
-   * sync-A-006 (deepened): when true, previously-active repos absent from
-   * this sync's `gh repo list` are soft-archived (lifecycle_status='archived').
-   * DEFAULT false — a routine `rk sync` only DETECTS and reports vanished
-   * candidates; it never mutates lifecycle state on listing-absence alone.
-   * Absence is an ambiguous signal (deleted / renamed / transferred / private-
-   * but-invisible-to-an-under-scoped-token), so the destructive-leaning
-   * archival is opt-in. The operator passing this flag asserts a complete,
-   * fully-scoped view of the owner.
-   */
+  /** Bounded worker concurrency for owner/release fetches (default 4). */
+  concurrency?: number;
   pruneVanished?: boolean;
 }
 
@@ -101,7 +94,7 @@ export interface ReleaseInfo {
 /**
  * Fetch all repos for an owner (org or user) from GitHub.
  */
-export function fetchGitHubRepos(owner: string, opts: GitHubSyncOptions = {}): GitHubRepo[] {
+export async function fetchGitHubRepos(owner: string, opts: GitHubSyncOptions = {}): Promise<GitHubRepo[]> {
   const limit = opts.limit || 200;
 
   // GraphQL quoting doesn't work reliably on Windows; go straight to the simpler approach
@@ -136,7 +129,7 @@ interface GhRepoJson {
   pushedAt?: string;
 }
 
-function fetchGitHubReposSimple(owner: string, limit: number): GitHubRepo[] {
+async function fetchGitHubReposSimple(owner: string, limit: number): Promise<GitHubRepo[]> {
   validateGhIdentifier(owner, 'owner');
 
   const args = [
@@ -147,11 +140,11 @@ function fetchGitHubReposSimple(owner: string, limit: number): GitHubRepo[] {
 
   let result: string;
   try {
-    result = execFileSync('gh', args, {
-      encoding: 'utf-8',
+    const out = await execFileAsync('gh', args, {
       maxBuffer: 10 * 1024 * 1024,
       timeout: 60000,
     });
+    result = out.stdout;
   } catch (e: unknown) {
     console.error(`Failed to fetch repos for ${owner}: ${(e as Error).message}`);
     return [];
@@ -207,7 +200,7 @@ function fetchGitHubReposSimple(owner: string, limit: number): GitHubRepo[] {
  * single malformed JSON line doesn't drop the entire release history.
  * The outer catch now warns to stderr instead of silently returning [].
  */
-export function fetchReleases(owner: string, name: string): ReleaseInfo[] {
+export async function fetchReleases(owner: string, name: string): Promise<ReleaseInfo[]> {
   try {
     validateGhIdentifier(owner, 'owner');
     validateGhIdentifier(name, 'name');
@@ -217,8 +210,7 @@ export function fetchReleases(owner: string, name: string): ReleaseInfo[] {
       'api', apiPath,
       '--jq', '.[] | {tag_name, name, body, prerelease, published_at}',
     ];
-    const result = execFileSync('gh', args, {
-      encoding: 'utf-8',
+    const { stdout: result } = await execFileAsync('gh', args, {
       maxBuffer: 5 * 1024 * 1024,
       timeout: 30000,
     });
@@ -282,17 +274,12 @@ interface PriorActiveRepo {
  */
 function snapshotActiveSlugsByOwner(owner: string): Map<string, PriorActiveRepo> {
   const db = getDb();
-  // Guard against fixtures that lack the lifecycle_status column (e.g.
-  // pre-migration-006 schemas in tests). We probe for the column and
-  // fall back to status='active' when missing. The COALESCE keeps the
-  // post-migration path identical: lifecycle_status='active' selects
-  // exactly the same rows.
-  const cols = db.prepare("PRAGMA table_info(repos)").all() as { name: string }[];
+  const cols = queryAll<{ name: string }>(db, 'PRAGMA table_info(repos)');
   const hasLifecycle = cols.some(c => c.name === 'lifecycle_status');
   const sql = hasLifecycle
     ? `SELECT id, slug, visibility FROM repos WHERE owner = ? AND coalesce(lifecycle_status, 'active') = 'active'`
     : `SELECT id, slug, visibility FROM repos WHERE owner = ? AND coalesce(status, 'active') = 'active'`;
-  const rows = db.prepare(sql).all(owner) as { id: number; slug: string; visibility: string | null }[];
+  const rows = queryAll<{ id: number; slug: string; visibility: string | null }>(db, sql, [owner]);
   const m = new Map<string, PriorActiveRepo>();
   for (const r of rows) m.set(r.slug.toLowerCase(), { id: r.id, slug: r.slug, visibility: r.visibility });
   return m;
@@ -357,59 +344,51 @@ function archiveVanishedRepo(slug: string, repoId: number, owner: string, name: 
  * Under --prune-vanished, a row recorded as private is still never archived
  * (defense-in-depth), and the warning note states only the observed fact.
  */
-export function syncGitHub(owners: string[], opts: GitHubSyncOptions = {}): GitHubSyncResult {
+export async function syncGitHub(owners: string[], opts: GitHubSyncOptions = {}): Promise<GitHubSyncResult> {
   const results: GitHubSyncResult = { synced: 0, skipped: 0, errors: [], vanished: [] };
+  const concurrency = opts.concurrency ?? DEFAULT_SYNC_CONCURRENCY;
 
-  for (const owner of owners) {
-    // mcp-PH-001: progress/diagnostic output goes to STDERR. Under the MCP
-    // StdioServer transport STDOUT carries the JSON-RPC frames, and `--json`
-    // CLI consumers pipe STDOUT to jq — the "Syncing X...", per-repo sync
-    // dots, and vanished/archived notices below are all progress about the
-    // sync, not its result, so they must never touch STDOUT.
+  // Fetch owner listings with bounded concurrency outside SQLite transactions.
+  const ownerPayloads = await mapWithConcurrency(owners, concurrency, async (owner) => {
     console.error(`Syncing ${owner}...`);
-    // FT-5: snapshot BEFORE we fetch so we know what was active going
-    // in. Whatever's not in the fetch results is a vanished candidate.
     const priorActive = snapshotActiveSlugsByOwner(owner);
+    const repos = await fetchGitHubRepos(owner, opts);
+    return { owner, priorActive, repos };
+  });
 
-    const repos = fetchGitHubRepos(owner, opts);
+  const effectiveLimit = opts.limit || 200;
+
+  for (const { owner, priorActive, repos } of ownerPayloads) {
     const seenSlugs = new Set<string>();
-
-    // SYNC-PH-04: a listing whose length exactly hits the effective limit is
-    // LIKELY TRUNCATED — `gh repo list` returns at most --limit rows and gives
-    // no "there are more" signal. A truncated page can't be distinguished from
-    // a complete one, so a repo that simply fell past the cutoff would look
-    // "vanished" and, under --prune-vanished, get wrongly archived. We mirror
-    // the same effective limit fetchGitHubRepos uses (opts.limit || 200).
-    const effectiveLimit = opts.limit || 200;
     const listingTruncated = repos.length >= effectiveLimit;
 
+    // Partition forks vs repos to ingest; fetch releases concurrently outside
+    // SQLite write locks when includeReleases is enabled.
+    const toIngest: GitHubRepo[] = [];
     for (const repo of repos) {
+      if (repo.is_fork && !opts.includeForks) {
+        results.skipped++;
+      } else {
+        toIngest.push(repo);
+      }
+    }
+
+    const releasesList: ReleaseInfo[][] = opts.includeReleases
+      ? await mapWithConcurrency(toIngest, concurrency, (repo) => fetchReleases(repo.owner, repo.name))
+      : toIngest.map(() => []);
+
+    for (let i = 0; i < toIngest.length; i++) {
+      const repo = toIngest[i];
+      const releases = releasesList[i];
       try {
-        if (repo.is_fork && !opts.includeForks) {
-          results.skipped++;
-          continue;
-        }
-
-        // F-DB-011: wrap the per-repo write block in a transaction so
-        // a partial failure (e.g. a single topic violating a constraint)
-        // does not leave half-written state. Also yields 10-100x bulk
-        // insert speedup on large topic / release lists.
-        //
-        // Releases are fetched OUTSIDE the transaction because they hit
-        // the network; we don't want network latency to hold a write
-        // lock open on the SQLite file.
-        const releases = opts.includeReleases ? fetchReleases(repo.owner, repo.name) : [];
-
         const db = getDb();
         const tx = db.transaction(() => {
           const repoId = upsertRepo(repo);
 
-          // Topics
           if (repo.topics?.length) {
             setTopics(repoId, repo.topics, 'github');
           }
 
-          // Language facts
           if (repo.primary_language) {
             upsertFact(repoId, 'language', 'primary', repo.primary_language, 'detected');
           }
@@ -419,19 +398,14 @@ export function syncGitHub(owners: string[], opts: GitHubSyncOptions = {}): GitH
             }
           }
 
-          // Releases (optional, slower — fetched above outside the tx).
           for (const rel of releases) {
             upsertRelease(repoId, rel);
           }
         });
         tx();
 
-        // sync-A-004: store the lowercased slug so the vanished diff
-        // below is case-insensitive (GitHub identity is).
         seenSlugs.add(`${repo.owner}/${repo.name}`.toLowerCase());
         results.synced++;
-        // mcp-PH-001: sync dots are progress — write them to STDERR so they
-        // don't interleave with the JSON-RPC frame channel on STDOUT.
         process.stderr.write('.');
       } catch (e: unknown) {
         results.errors.push(`${repo.owner}/${repo.name}: ${(e as Error).message}`);
@@ -439,11 +413,6 @@ export function syncGitHub(owners: string[], opts: GitHubSyncOptions = {}): GitH
     }
     console.error();
 
-    // SYNC-PH-04: when the listing is likely truncated, suppress the prune
-    // step for THIS owner. We still DETECT and report vanished candidates
-    // (they may be genuinely gone), but we never archive on a page we can't
-    // prove is complete — a repo past the --limit cutoff is absent for the
-    // same reason a deleted one is. Warn the operator to raise --limit first.
     const pruneForOwner = (opts.pruneVanished ?? false) && !listingTruncated;
     if (opts.pruneVanished && listingTruncated) {
       console.error(
@@ -453,38 +422,16 @@ export function syncGitHub(owners: string[], opts: GitHubSyncOptions = {}): GitH
       );
     }
 
-    // FT-5: vanished-repo DETECTION. Only runs when this owner-fetch
-    // produced at least one result — empty fetch = ambient failure, not
-    // signal. Archival is opt-in (see below).
     if (repos.length > 0) {
       for (const [lowerSlug, prior] of priorActive.entries()) {
-        // sync-A-004: case-insensitive membership — the seenSlugs set is
-        // already lowercased, and so is `lowerSlug`.
         if (seenSlugs.has(lowerSlug)) continue;
-
-        // The slug was active before this sync but not in this sync's GitHub
-        // listing — a vanished candidate. Record it regardless of whether we
-        // archive, so the caller can surface "what disappeared."
         results.vanished.push(prior.slug);
 
-        // sync-A-006 (deepened): archival is OPT-IN. Listing-absence is an
-        // ambiguous signal — a private repo invisible to an under-scoped
-        // token is absent for the same reason a deleted one is. The visibility
-        // column is NOT a reliable discriminator (local-scanned repos default
-        // to 'public'), so a routine `rk sync` must NOT mutate lifecycle state
-        // here. Only archive when the operator explicitly opted in via
-        // --prune-vanished, asserting a complete, fully-scoped view.
-        //
-        // SYNC-PH-04: pruneForOwner folds in the truncation guard — a
-        // truncated listing disables archival for this owner even under the
-        // flag (the warning above already told the operator to raise --limit).
         if (!pruneForOwner) {
           console.error(`  vanished (absent from gh listing, NOT archived — pass --prune-vanished to archive): ${prior.slug}`);
           continue;
         }
 
-        // Opt-in archival. Keep the visibility guard as defense-in-depth: if a
-        // row WAS github-confirmed private, never archive it even under the flag.
         if (prior.visibility === 'private') {
           console.error(`  kept (recorded private, absent from listing): ${prior.slug}`);
           continue;

@@ -38,9 +38,9 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 1,
+      "added": 11,
       "assigned": 0,
-      "changed": 29,
+      "changed": 58,
       "moved": 0,
       "parts": 5,
       "removed": 0,
@@ -48,87 +48,54 @@
     },
     "items": [
       {
+        "kind": "landing",
+        "sentence": ".github/workflows/ci.yml is now also read by test/docs-parity.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "test/docs-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/release.yml is now also read by test/docs-parity.test.ts.",
+        "subjects": [
+          ".github/workflows/release.yml",
+          "test/docs-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "HANDBOOK.md is now read by test/docs-parity.test.ts.",
+        "subjects": [
+          "HANDBOOK.md",
+          "test/docs-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 15 more new writers and readers of places.",
+        "subjects": []
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-17; 1 file added and 29 changed content.",
+        "sentence": "11 files added and 58 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "58373e11cc83e8afe7177a0350b58647fb177424",
-      "generatedAt": "2026-12-17T01:16:45.594Z"
+      "commit": "3583669c2ad5845470e5c38a2032af414ff8322d",
+      "generatedAt": "2026-12-29T18:10:59.691Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
-  "changesTogether": [
-    {
-      "a": "src/mcp/server.ts",
-      "b": "test/mcp-server.test.ts",
-      "either": 7,
-      "partLabels": [
-        "src",
-        "test"
-      ],
-      "parts": [
-        "src",
-        "test"
-      ],
-      "relation": "b-imports-a",
-      "shared": 5
-    },
-    {
-      "a": "src/db/init.ts",
-      "b": "src/mcp/server.ts",
-      "either": 8,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 5
-    },
-    {
-      "a": "src/db/init.ts",
-      "b": "test/mcp-server.test.ts",
-      "either": 7,
-      "partLabels": [
-        "src",
-        "test"
-      ],
-      "parts": [
-        "src",
-        "test"
-      ],
-      "relation": "b-imports-a",
-      "shared": 4
-    },
-    {
-      "a": "src/cli.ts",
-      "b": "src/db/init.ts",
-      "either": 12,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 6
-    }
-  ],
+  "changesTogether": [],
   "changesTogetherNote": [
-    "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
-    "Window: 180 days; a pair counts from 3 shared commits, since 1 source file reaches 10 revisions; the floor rises to 10 when 25 do."
+    "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "3583669c2ad5845470e5c38a2032af414ff8322d",
+  "commit": "f015fac66476e53708787bbfdf5aa26aca105be2",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly Markdown (647 files); code in TypeScript (89), JavaScript (11), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.",
+  "derived": "11 parts, mostly Markdown (647 files); code in TypeScript (98), JavaScript (11), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.",
   "doors": [
     {
       "checks": [
@@ -150,12 +117,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 37
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 52
+          "files": 57
         }
       ],
       "runs": [
@@ -195,12 +162,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 37
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 52
+          "files": 57
         }
       ],
       "runs": [
@@ -210,7 +177,7 @@
         "test/"
       ],
       "runsCount": 4,
-      "runsMore": 52,
+      "runsMore": 57,
       "sends": [
         "uploads dist-tarballs/* and files named at run time to the release",
         "publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false)"
@@ -235,7 +202,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 7
         }
       ],
       "runs": [
@@ -291,7 +258,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 35
         }
       ],
       "runs": [
@@ -314,15 +281,14 @@
       "landings": [],
       "name": "rk",
       "programs": [
-        "gh",
-        "git"
+        "gh"
       ],
       "pushes": false,
       "reach": [
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 36
         }
       ],
       "runs": [
@@ -378,14 +344,13 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T18:10:59.691Z",
+  "generatedAt": "2026-12-29T23:24:09.242Z",
   "limits": [
-    "2 imports could not be resolved: `src/cli.ts` imports a path built at run time; `src/mcp/server.ts` imports `zod`, which is not declared.",
-    "3 writes and 15 reads use paths built at run time and are not named here.",
+    "1 import could not be resolved: `src/cli.ts` imports a path built at run time.",
+    "1 write and 17 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",
-    "2 writes and 76 reads go to a path their caller passes, not to this repository.",
+    "6 writes and 55 reads go to a path their caller passes, not to this repository.",
     "4 writes and 14 reads go to the directory the command is run in (CHANGELOG.md, CONTRIBUTING.md, LICENSE and 6 more places), not to this repository.",
-    "1 command is built at run time and not followed.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
@@ -409,20 +374,19 @@
   "startDoor": "package.json#rk",
   "startHere": [
     "src/cli.ts",
-    "src/sync/publish.ts",
-    "src/sync/github.ts",
-    "src/db/init.ts"
+    "src/db/init.ts",
+    "src/db/enums.ts"
   ],
   "startReason": "This path follows rk (a command people run) from its entry, since CI runs only tests, scripts that import no code here and checks.",
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 59,
+  "testFiles": 64,
   "testedBy": {
     "scripts": 0,
-    "src": 51
+    "src": 56
   },
   "testedCodeParts": 2,
-  "unnamedWrites": 3,
+  "unnamedWrites": 1,
   "unread": [
     {
       "place": "AUDIT-WORKLIST.md",

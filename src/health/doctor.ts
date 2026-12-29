@@ -16,6 +16,7 @@ import {
   listObservedToolchain,
   getToolchainDrift,
 } from '../db/init.js';
+import { queryOne } from '../db/row-decoders.js';
 import type {
   DepAuditStateRow,
   DepAuditHistoryRow,
@@ -57,11 +58,7 @@ export interface RepoDoctorReport {
  */
 export function buildRepoDoctor(slug: string): RepoDoctorReport | null {
   const db = getDb();
-  const repo = db.prepare(`
-    SELECT id, slug, lifecycle_status, last_ci_status, last_ci_run_at, last_ci_url, toolchain_pin
-    FROM repos
-    WHERE slug = ?
-  `).get(slug) as {
+  const repo = queryOne<{
     id: number;
     slug: string;
     lifecycle_status: string | null;
@@ -69,7 +66,11 @@ export function buildRepoDoctor(slug: string): RepoDoctorReport | null {
     last_ci_run_at: string | null;
     last_ci_url: string | null;
     toolchain_pin: string | null;
-  } | undefined;
+  }>(db, `
+    SELECT id, slug, lifecycle_status, last_ci_status, last_ci_run_at, last_ci_url, toolchain_pin
+    FROM repos
+    WHERE slug = ?
+  `, [slug]);
 
   if (!repo) return null;
 

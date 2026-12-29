@@ -20,6 +20,7 @@ import Database from 'better-sqlite3';
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { upsertFact, getRepoIdBySlug, getDb } from '../db/init.js';
+import { queryAll, queryCount } from '../db/row-decoders.js';
 
 const SOURCE_PATH = 'dogfood-labs/swarms/control-plane.db';
 
@@ -77,13 +78,14 @@ export function syncSwarmControlPlane(localPath: string): SwarmSyncResult | null
     // We add `id` as a secondary key: created_at ASC, id ASC means the
     // greatest id among same-timestamp runs is iterated LAST and wins the
     // Map overwrite — a stable, reproducible choice.
-    const allRuns = swarmDb.prepare(
+    const allRuns = queryAll<SwarmRun>(
+      swarmDb,
       'SELECT id, repo, status, commit_sha, created_at FROM runs ORDER BY created_at ASC, id ASC',
-    ).all() as SwarmRun[];
+    );
     const latestByRepo = new Map<string, SwarmRun>();
     for (const run of allRuns) latestByRepo.set(run.repo, run);
 
-    const findingsForRun = swarmDb.prepare(`
+    const findingsForRun = swarmDb.prepare<[string], SwarmFinding>(`
       SELECT finding_id, severity, category, file_path, line_number,
              description, recommendation, status
       FROM findings WHERE run_id = ?
@@ -103,7 +105,7 @@ export function syncSwarmControlPlane(localPath: string): SwarmSyncResult | null
         continue;
       }
 
-      const findings = findingsForRun.all(run.id) as SwarmFinding[];
+      const findings = findingsForRun.all(run.id);
 
       // SYNC-PH-05 (Stage-C verify): fold per-run deltas into LOCAL vars inside
       // the tx and only add them to the outer counters AFTER tx() commits —
@@ -112,14 +114,11 @@ export function syncSwarmControlPlane(localPath: string): SwarmSyncResult | null
       // on a rollback. Mirrors the dogfood.ts fold-only-on-commit pattern.
       const tx = db.transaction((): { facts: number; findings: number; open: number } => {
         let localFacts = 0;
-        // SYNC-PH-05: capture the pre-DELETE finding-fact count so we can log
-        // a one-line delta — a DELETE-then-reinsert with no delta record
-        // leaves the operator blind to whether a re-audit shrank, grew, or
-        // churned the finding set. We count BEFORE the DELETE; the post count
-        // is the number of findings we actually upsert below.
-        const priorFindingCount = (db.prepare(
+        const priorFindingCount = queryCount(
+          db,
           "SELECT COUNT(*) AS n FROM repo_facts WHERE repo_id = ? AND fact_type = 'dogfood.swarm.finding'",
-        ).get(repoId) as { n: number }).n;
+          [repoId],
+        );
 
         // Replace, don't accumulate: a re-audit produces a new run with new
         // finding ids, and stale facts from the previous run would otherwise

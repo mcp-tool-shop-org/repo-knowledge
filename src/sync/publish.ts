@@ -9,8 +9,8 @@
  * broken channel killing everything.
  */
 import { validateGhIdentifier, isGitHubSegment } from './github.js';
-import { execFileSync } from 'child_process';
-import { upsertPublishedVersion } from '../db/init.js';
+import { execFileAsync } from './concurrency.js';
+import { getDb, upsertPublishedVersion } from '../db/init.js';
 
 export interface PublishedVersionRecord {
   channel: string;
@@ -74,51 +74,6 @@ export interface RetryOptions {
 }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise(res => setTimeout(res, ms));
-
-export interface RetrySyncOptions {
-  attempts?: number;
-  baseDelayMs?: number;
-  /**
-   * Park the synchronous worker between attempts without spinning.
-   */
-  sleep?: (ms: number) => void;
-}
-
-const defaultSyncSleep = (ms: number): void => {
-  if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-};
-
-/**
- * Synchronous sibling of withTransientRetry for the execFileSync-based workers
- * (syncCiStatus, syncNpmAudit, …) that can't go async without changing their
- * call signature. Same transient-only retry contract.
- */
-export function withTransientRetrySync<T>(
-  fn: () => T,
-  opts: RetrySyncOptions = {},
-): RetryResult<T> {
-  const maxAttempts = Math.max(1, opts.attempts ?? 3);
-  const baseDelay = opts.baseDelayMs ?? 250;
-  const sleep = opts.sleep ?? defaultSyncSleep;
-
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const value = fn();
-      return { ok: true, value, transient: false, attempts: attempt };
-    } catch (e: unknown) {
-      lastError = e;
-      if (!isTransientError(e)) throw e;
-      if (attempt < maxAttempts) sleep(baseDelay * 2 ** (attempt - 1));
-    }
-  }
-  return {
-    ok: false,
-    transient: true,
-    attempts: maxAttempts,
-    lastError: (lastError as Error)?.message ?? String(lastError),
-  };
-}
 
 /**
  * Run `fn` with transient-only retry. A non-transient throw (404, parse error,
@@ -466,7 +421,7 @@ export async function syncPyPIVersion(
  * Network-graceful: missing gh CLI, network failure, non-JSON response,
  * or shape drift all yield [] with a stderr log.
  */
-export function syncGitHubReleases(owner: string, repo: string): PublishedVersionRecord[] {
+export async function syncGitHubReleases(owner: string, repo: string): Promise<PublishedVersionRecord[]> {
   try {
     validateGhIdentifier(owner, 'owner');
     validateGhIdentifier(repo, 'name');
@@ -478,16 +433,16 @@ export function syncGitHubReleases(owner: string, repo: string): PublishedVersio
 
   let raw: string;
   try {
-    raw = execFileSync('gh', [
+    const out = await execFileAsync('gh', [
       'release', 'list',
       '--repo', `${owner}/${repo}`,
       '--limit', '100',
       '--json', 'tagName,publishedAt,name',
     ], {
-      encoding: 'utf-8',
       maxBuffer: 5 * 1024 * 1024,
       timeout: 30000,
     });
+    raw = out.stdout;
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
     console.error(`syncGitHubReleases: failed to fetch ${owner}/${repo}: ${msg}`);
@@ -566,56 +521,73 @@ export async function syncPublishStateForRepo(
   repo: RepoBindingRow
 ): Promise<PublishSyncSummary> {
   const errors: string[] = [];
-  let updated = 0;
+  const collected: Array<{ record: PublishedVersionRecord; channelLabel: string }> = [];
 
-  const apply = (record: PublishedVersionRecord, channelLabel: string): void => {
-    try {
-      upsertPublishedVersion({
-        repo_id,
-        channel: record.channel,
-        version: record.version,
-        published_at: record.published_at,
-        source: record.source,
-      });
-      updated++;
-    } catch (e: unknown) {
-      const msg = (e as Error)?.message ?? String(e);
-      errors.push(`${channelLabel} upsert ${record.version}: ${msg}`);
-    }
-  };
+  // Fetch all bound channels concurrently outside any SQLite transaction.
+  const tasks: Array<Promise<void>> = [];
 
-  // npm
   if (repo.npm_package_name) {
-    try {
-      const npmRecords = await syncNpmVersion(repo.npm_package_name);
-      for (const r of npmRecords) apply(r, 'npm');
-    } catch (e: unknown) {
-      const msg = (e as Error)?.message ?? String(e);
-      errors.push(`npm sync threw: ${msg}`);
-    }
+    const npmName = repo.npm_package_name;
+    tasks.push(
+      syncNpmVersion(npmName)
+        .then((npmRecords) => {
+          for (const record of npmRecords) collected.push({ record, channelLabel: 'npm' });
+        })
+        .catch((e: unknown) => {
+          errors.push(`npm sync threw: ${(e as Error)?.message ?? String(e)}`);
+        }),
+    );
   }
 
-  // PyPI
   if (repo.pypi_package_name) {
-    try {
-      const pypiRecords = await syncPyPIVersion(repo.pypi_package_name);
-      for (const r of pypiRecords) apply(r, 'pypi');
-    } catch (e: unknown) {
-      const msg = (e as Error)?.message ?? String(e);
-      errors.push(`pypi sync threw: ${msg}`);
-    }
+    const pypiName = repo.pypi_package_name;
+    tasks.push(
+      syncPyPIVersion(pypiName)
+        .then((pypiRecords) => {
+          for (const record of pypiRecords) collected.push({ record, channelLabel: 'pypi' });
+        })
+        .catch((e: unknown) => {
+          errors.push(`pypi sync threw: ${(e as Error)?.message ?? String(e)}`);
+        }),
+    );
   }
 
-  // GitHub Releases — always attempted when we have owner+name. Even
-  // repos that publish to npm/pypi often cut a parallel GitHub release.
   if (repo.owner && repo.name) {
-    try {
-      const ghRecords = syncGitHubReleases(repo.owner, repo.name);
-      for (const r of ghRecords) apply(r, 'github_release');
-    } catch (e: unknown) {
-      const msg = (e as Error)?.message ?? String(e);
-      errors.push(`github_release sync threw: ${msg}`);
-    }
+    const owner = repo.owner;
+    const name = repo.name;
+    tasks.push(
+      syncGitHubReleases(owner, name)
+        .then((ghRecords) => {
+          for (const record of ghRecords) collected.push({ record, channelLabel: 'github_release' });
+        })
+        .catch((e: unknown) => {
+          errors.push(`github_release sync threw: ${(e as Error)?.message ?? String(e)}`);
+        }),
+    );
+  }
+
+  await Promise.all(tasks);
+
+  let updated = 0;
+  if (collected.length > 0) {
+    const db = getDb();
+    const tx = db.transaction(() => {
+      for (const { record, channelLabel } of collected) {
+        try {
+          upsertPublishedVersion({
+            repo_id,
+            channel: record.channel,
+            version: record.version,
+            published_at: record.published_at,
+            source: record.source,
+          });
+          updated++;
+        } catch (e: unknown) {
+          errors.push(`${channelLabel} upsert ${record.version}: ${(e as Error)?.message ?? String(e)}`);
+        }
+      }
+    });
+    tx();
   }
 
   return { updated, errors };

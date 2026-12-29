@@ -18,7 +18,8 @@ import {
   upsertRepo, upsertNote, upsertPublishedVersion,
   appendDepAuditHistory,
 } from '../src/db/init.js';
-import { getRepoDiff } from '../src/health/diff.js';
+import { getRepoDiff, renderRepoDiffText } from '../src/health/diff.js';
+import { RepoKnowledgeError } from '../src/errors.js';
 
 let tmpDir: string;
 let repoId: number;
@@ -235,5 +236,38 @@ describe('getRepoDiff — untracked sources footer', () => {
     expect(names).toContain('repo_relationships');
     // The repo-level fields lookup includes 'repos.*' phrasing.
     expect(names.some(n => n.includes('repos'))).toBe(true);
+  });
+});
+
+describe('getRepoDiff — ISO-8601 normalization & invalid date rejection (5f007801)', () => {
+  it('normalizes ISO-8601 timestamps with T and Z for both since and until', () => {
+    const db = getDb();
+    db.prepare(`
+      INSERT INTO repo_notes (repo_id, note_type, title, content, source, created_at, updated_at)
+      VALUES (?, 'thesis', 'iso-window-note', 'body', 'manual', '2026-06-15 12:30:00', '2026-06-15 12:30:00')
+    `).run(repoId);
+
+    const r = getRepoDiff(SLUG, {
+      since: '2026-06-15T12:00:00Z',
+      until: '2026-06-15T13:00:00Z',
+    })!;
+    expect(r.since).toBe('2026-06-15 12:00:00');
+    expect(r.until).toBe('2026-06-15 13:00:00');
+    expect(r.notes_added.map(n => n.title)).toContain('iso-window-note');
+
+    const text = renderRepoDiffText(r);
+    expect(text).toContain('iso-window-note');
+    expect(text).toContain('2026-06-15 12:00:00');
+  });
+
+  it('throws RepoKnowledgeError(INVALID_DATE) on invalid since or until', () => {
+    expect(() => getRepoDiff(SLUG, { since: 'not-a-date' })).toThrow(RepoKnowledgeError);
+    try {
+      getRepoDiff(SLUG, { since: 'not-a-date' });
+    } catch (err) {
+      expect((err as RepoKnowledgeError).code).toBe('INVALID_DATE');
+    }
+
+    expect(() => getRepoDiff(SLUG, { until: '2026-99-99' })).toThrow(RepoKnowledgeError);
   });
 });

@@ -13,6 +13,7 @@ import { scanDirectory } from './local.js';
 import type { ScanResult } from './local.js';
 import { openDb, getDb, getStats, insertSyncRun, completeSyncRun } from '../db/init.js';
 import type { DbStats } from '../db/init.js';
+import { queryCount } from '../db/row-decoders.js';
 import { resolveConfig } from '../config.js';
 
 // FT-2: re-export the publish-state sync entry point so callers (CLI,
@@ -38,6 +39,7 @@ export type {
 export {
   syncNpmAudit,
   scanWorkflowActions,
+  createWorkflowActionCache,
   syncCiStatus,
   scanWorkflowPermissions,
   observeToolchain,
@@ -46,6 +48,7 @@ export {
 export type {
   NpmAuditResult,
   WorkflowActionRef,
+  WorkflowActionCache,
   CiStatusResult,
   WorkflowPermissionsScan,
   ObservedToolchainEntry,
@@ -119,7 +122,7 @@ export async function fullSync(config: SyncConfig = {}): Promise<FullSyncResult>
     // console.error (stderr); a human running `rk sync` still sees stderr
     // in their terminal, and `--json` consumers piping stdout to jq stay clean.
     console.error('=== GitHub Sync ===');
-    const ghResult = syncGitHub(owners, {
+    const ghResult = await syncGitHub(owners, {
       includeReleases: config.includeReleases ?? false,
       includeForks: config.includeForks ?? false,
       pruneVanished: config.pruneVanished ?? false,
@@ -150,7 +153,7 @@ export async function fullSync(config: SyncConfig = {}): Promise<FullSyncResult>
     const localDepth = config.localDepth ?? 4;
     for (const dir of localDirs) {
       console.error(`Scanning ${dir}...`);
-      const result = scanDirectory(dir, { maxDepth: localDepth });
+      const result = await scanDirectory(dir, { maxDepth: localDepth });
       localTotal.scanned += result.scanned;
       localTotal.skipped += result.skipped;
       localTotal.errors.push(...result.errors);
@@ -162,8 +165,7 @@ export async function fullSync(config: SyncConfig = {}): Promise<FullSyncResult>
     }
 
     // Migration 005 maintains all three indexed sources as they change.
-    const { indexed } = getDb().prepare('SELECT count(*) AS indexed FROM repo_search')
-      .get() as { indexed: number };
+    const indexed = queryCount(getDb(), 'SELECT count(*) AS indexed FROM repo_search');
 
     console.error('\n=== Stats ===');
     const stats = getStats();

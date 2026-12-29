@@ -9,7 +9,7 @@ function entry(name: string, source: string, onlyBundle: string[] = []): UserCon
     entry: { [name]: source },
     format: 'esm',
     platform: 'node',
-    target: 'node20',
+    target: 'node22',
     sourcemap: true,
     dts: true,
     // .js / .d.ts rather than the node-platform default .mjs / .d.mts:
@@ -25,8 +25,5 @@ function entry(name: string, source: string, onlyBundle: string[] = []): UserCon
 export default defineConfig([
   entry('index', 'src/index.ts'),
   entry('cli', 'src/cli.ts'),
-  // src/mcp/server.ts imports zod, which arrives through
-  // @modelcontextprotocol/sdk rather than as a declared dependency, so it is
-  // bundled here, as tsup also did.
-  entry('mcp/server', 'src/mcp/server.ts', ['zod']),
+  entry('mcp/server', 'src/mcp/server.ts'),
 ]);

@@ -56,7 +56,7 @@ The MCP server reads `rk.config.json` from the working directory at startup. Ens
 | `add_repo_note` | Add a typed knowledge note to a repo |
 | `add_relationship` | Record a relationship between two repos |
 | `knowledge_stats` | Database statistics |
-| `sync_repos` | Trigger a full sync cycle |
+| `sync_repos` | Trigger a full sync cycle (GitHub sync + configured `localDirs` scan; caller-supplied `local_dirs` is CLI-only) |
 | `sync_dogfood` | Sync remote testing-os evidence into repo facts. Local checkout sync is CLI-only. |
 
 ## Audit tools
@@ -95,7 +95,7 @@ DB-only reads. These tools do not hit registries or refresh over the network; th
 |------|-------------|
 | `archive_repo` | Mark a repo archived. Preserves notes and findings; optional reason is recorded as a warning note |
 | `delete_repo` | Hard-delete a repo and related rows (FK cascade). Irreversible; `confirm` must be `true` |
-| `repo_versions` | List published versions already in the DB (npm / pypi / github-release). Read-only — no registry refresh |
+| `repo_versions` | List published versions already in the DB (`npm` / `pypi` / `github_release` / `vsce`). Read-only — no registry refresh |
 
 ## Dogfood and audit-drill tools
 

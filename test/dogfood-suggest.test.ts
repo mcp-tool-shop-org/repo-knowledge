@@ -10,11 +10,11 @@
  * This file owns the module exports: suggestByRepo, suggestBySurface
  * (+escapeLike), the recommendations bucket, and unparseable-JSON skip.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { openDb, closeDb, upsertRepo, getRepoIdBySlug, upsertFact } from '../src/db/init.js';
+import { openDb, closeDb, getDb, upsertRepo, getRepoIdBySlug, upsertFact } from '../src/db/init.js';
 import { suggestByRepo, suggestBySurface } from '../src/sync/dogfood-suggest.js';
 
 let tmpDir: string;
@@ -256,5 +256,21 @@ describe('suggestBySurface (+escapeLike)', () => {
 
     const result = suggestBySurface('mcp-server');
     expect(result.findings.map((f) => f.finding_id)).toEqual(['F-GOOD']);
+  });
+
+  it('uses constant bulk SQLite queries instead of N+1 per-repo lookups (cde8f789)', () => {
+    for (let i = 0; i < 25; i++) {
+      const id = seedRepo(`acme/bulk-${i}`);
+      seedSurfaces(id, 'cli,mcp');
+      seedFinding(id, `F-BULK-${i}`);
+      seedPattern(id, `P-BULK-${i}`);
+    }
+
+    const prepareSpy = vi.spyOn(getDb(), 'prepare');
+    const result = suggestBySurface('cli');
+    expect(prepareSpy.mock.calls.length).toBeLessThanOrEqual(3);
+    expect(result.findings).toHaveLength(25);
+    expect(result.patterns).toHaveLength(25);
+    prepareSpy.mockRestore();
   });
 });

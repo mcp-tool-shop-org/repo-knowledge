@@ -5,6 +5,31 @@ import Database from 'better-sqlite3';
 import type { Database as DatabaseType } from 'better-sqlite3';
 import { readFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
+import {
+  NOTE_TYPES, RELATION_TYPES, REPO_STATUSES, REPO_CATEGORIES,
+  LIFECYCLE_STATUSES, PUBLISHER_METHODS, PUBLISHED_VERSION_CHANNELS,
+  CI_STATUSES, PIN_QUALITIES,
+  type NoteType, type RelationType, type RepoStatus, type RepoCategory,
+  type LifecycleStatus, type PublisherMethod, type PublishedVersionChannel,
+  type CiStatus, type PinQuality,
+} from './enums.js';
+import {
+  decodeRepoRow, queryAll, queryCount, queryOne, REPO_ROW_COLUMNS,
+  type RepoRow,
+} from './row-decoders.js';
+
+export {
+  NOTE_TYPES, RELATION_TYPES, REPO_STATUSES, REPO_CATEGORIES,
+  LIFECYCLE_STATUSES, PUBLISHER_METHODS, PUBLISHED_VERSION_CHANNELS,
+  CI_STATUSES, PIN_QUALITIES,
+  decodeRepoRow, REPO_ROW_COLUMNS,
+};
+export const DB_RELATION_TYPES = RELATION_TYPES;
+export type {
+  NoteType, RelationType, RepoStatus, RepoCategory,
+  LifecycleStatus, PublisherMethod, PublishedVersionChannel,
+  CiStatus, PinQuality, RepoRow,
+};
 
 // Resolve a SQL asset by name across all bundled layouts. import.meta.dirname
 // varies by entry point:
@@ -78,7 +103,7 @@ export const CURRENT_SCHEMA_VERSION = 11;
 function stripAppliedAddColumns(db: DatabaseType, sql: string): string {
   const columnsOf = (table: string): Set<string> => {
     try {
-      const rows = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+      const rows = queryAll<{ name: string }>(db, `PRAGMA table_info(${table})`);
       return new Set(rows.map(r => r.name));
     } catch {
       return new Set();
@@ -269,425 +294,285 @@ export function openDb(dbPath: string): DatabaseType {
   // exists and the distinction is lost.
   const fileExistedAtEntry = existsSync(dbPath);
 
-  _db = new Database(dbPath);
-  _dbPath = dbPath;
-  _db.pragma('journal_mode = WAL');
-  _db.pragma('foreign_keys = ON');
-  // PH-DB-003: without an explicit busy_timeout better-sqlite3 installs a
-  // 0ms busy handler, so a concurrent writer (rk CLI + the MCP server
-  // sharing one DB) throws SQLITE_BUSY *instantly* on a locked WAL. Give
-  // SQLite a 5s window to wait-and-retry internally before surfacing the
-  // lock to the caller (retry-and-report rather than fail-fast).
-  _db.pragma('busy_timeout = 5000');
+  // Stage the entire initialization (pragmas, forward-compat guard, schema,
+  // pre-migration snapshot, and migrations 002-011) on a local handle and
+  // publish the module singleton ONLY after every step succeeds. Any throw
+  // closes the local handle cleanly so no poisoned singleton is ever cached.
+  const db = new Database(dbPath);
+  try {
+    db.pragma('journal_mode = WAL');
+    db.pragma('foreign_keys = ON');
+    // PH-DB-003: without an explicit busy_timeout better-sqlite3 installs a
+    // 0ms busy handler, so a concurrent writer (rk CLI + the MCP server
+    // sharing one DB) throws SQLITE_BUSY *instantly* on a locked WAL. Give
+    // SQLite a 5s window to wait-and-retry internally before surfacing the
+    // lock to the caller (retry-and-report rather than fail-fast).
+    db.pragma('busy_timeout = 5000');
 
-  // PH-DB-001: forward-compat guard. The migration ladder below only
-  // *lower-bound* gates (if version < N). A DB written by a NEWER rk build
-  // (schema_version > CURRENT_SCHEMA_VERSION) would otherwise be opened and
-  // silently treated as current — running this older code against a schema
-  // shape it doesn't understand. Refuse loudly so the operator upgrades rk
-  // instead of corrupting a forward-migrated DB. The meta table only exists
-  // once schema.sql has been applied, so guard the read on its presence
-  // (a brand-new file has no meta row yet and is handled by the fresh-DB
-  // path below).
-  const hasMeta = _db.prepare(
-    "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'"
-  ).get();
-  if (hasMeta) {
-    const onDisk = (_db.prepare(
-      "SELECT value FROM meta WHERE key = 'schema_version'"
-    ).get() as { value: string } | undefined)?.value;
-    if (onDisk !== undefined && parseInt(onDisk, 10) > CURRENT_SCHEMA_VERSION) {
-      // Reset the singleton before throwing so the module is not left in a
-      // half-open state — otherwise a retry would hit the `if (_db)`
-      // early-return above and silently hand back the newer-schema DB we
-      // just refused.
-      _db.close();
-      _db = null;
-      _dbPath = null;
-      throw new Error(
-        `Database schema_version ${onDisk} is newer than this rk build ` +
-        `(head ${CURRENT_SCHEMA_VERSION}). Upgrade rk before opening.`
+    // PH-DB-001: forward-compat guard.
+    const hasMeta = queryOne<{ name: string }>(
+      db,
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'"
+    );
+    if (hasMeta) {
+      const onDisk = queryOne<{ value: string }>(
+        db,
+        "SELECT value FROM meta WHERE key = 'schema_version'"
+      )?.value;
+      if (onDisk !== undefined && parseInt(onDisk, 10) > CURRENT_SCHEMA_VERSION) {
+        throw new Error(
+          `Database schema_version ${onDisk} is newer than this rk build ` +
+          `(head ${CURRENT_SCHEMA_VERSION}). Upgrade rk before opening.`
+        );
+      }
+    }
+
+    // Check if schema exists
+    const hasRepos = queryOne<{ name: string }>(
+      db,
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='repos'"
+    );
+
+    if (!hasRepos) {
+      const schema = readFileSync(SCHEMA_PATH, 'utf-8');
+      db.exec(schema);
+      console.error('Database initialized with schema v1');
+    }
+
+    // PR-002: migration safety net.
+    const readSchemaVersion = (): number =>
+      parseInt(
+        queryOne<{ value: string }>(db, "SELECT value FROM meta WHERE key = 'schema_version'")?.value || '1',
+        10
+      );
+
+    const preMigrationVersion = readSchemaVersion();
+    if (
+      fileExistedAtEntry &&
+      preMigrationVersion < CURRENT_SCHEMA_VERSION &&
+      !process.env.RK_NO_MIGRATION_BACKUP
+    ) {
+      const snapshotPath = snapshotPreMigration(db, dbPath, preMigrationVersion);
+      console.error(
+        `Pre-migration snapshot written to ${snapshotPath} ` +
+        `(schema v${preMigrationVersion} → v${CURRENT_SCHEMA_VERSION})`
       );
     }
-  }
 
-  // Check if schema exists
-  const hasRepos = _db.prepare(
-    "SELECT name FROM sqlite_master WHERE type='table' AND name='repos'"
-  ).get();
-
-  if (!hasRepos) {
-    const schema = readFileSync(SCHEMA_PATH, 'utf-8');
-    _db.exec(schema);
-    // PH-DB-002: init/migration progress goes to STDERR. STDOUT is the
-    // MCP JSON-RPC frame channel and the CLI --json payload channel;
-    // infrastructure breadcrumbs there corrupt both. A human still sees
-    // stderr in their terminal. Mirrors config.ts's stderr advisory tone.
-    console.error('Database initialized with schema v1');
-  }
-
-  // PR-002: migration safety net. BEFORE the migration ladder mutates the
-  // schema in place, take a synchronous byte-for-byte snapshot of the
-  // pre-migration DB — but ONLY when all three conditions hold:
-  //   (a) the DB FILE already existed at openDb entry (a fresh DB has no
-  //       data to protect — captured as fileExistedAtEntry BEFORE
-  //       `new Database`);
-  //   (b) the on-disk schema_version is BELOW head, i.e. there are
-  //       migrations to run (nothing to protect against if already at head);
-  //   (c) RK_NO_MIGRATION_BACKUP is unset — an escape hatch for ephemeral
-  //       and test DBs that never want the snapshot overhead.
-  // The snapshot path is logged to STDERR (PH-DB-002: migration-progress
-  // channel — STDOUT stays clean for MCP JSON-RPC / CLI --json).
-  const preMigrationVersion = parseInt(
-    (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1',
-    10
-  );
-  if (
-    fileExistedAtEntry &&
-    preMigrationVersion < CURRENT_SCHEMA_VERSION &&
-    !process.env.RK_NO_MIGRATION_BACKUP
-  ) {
-    const snapshotPath = snapshotPreMigration(_db, dbPath, preMigrationVersion);
-    console.error(
-      `Pre-migration snapshot written to ${snapshotPath} ` +
-      `(schema v${preMigrationVersion} → v${CURRENT_SCHEMA_VERSION})`
-    );
-  }
-
-  // Run migrations — each block compares the current schema_version and
-  // applies the migration in a single exec() so multi-statement DDL
-  // (triggers with embedded semicolons, CHECK constraints, etc.) is not
-  // truncated by naive split-on-semicolon parsing.
-  const version = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version) < 2) {
-    const migration = readFileSync(MIGRATION_002, 'utf-8');
-    execMigrationIdempotent(_db, migration, '002 (audit evidence layer)');
-    console.error('Applied migration 002: audit evidence layer');
-  }
-
-  const version2 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version2) < 3) {
-    const migration = readFileSync(MIGRATION_003, 'utf-8');
-    execMigrationIdempotent(_db, migration, '003 (metrics v2)');
-    console.error('Applied migration 003: metrics v2');
-  }
-
-  const version3 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version3) < 4) {
-    const migration = readFileSync(MIGRATION_004, 'utf-8');
-    execMigrationIdempotent(_db, migration, '004 (findings idempotency)');
-    console.error('Applied migration 004: findings idempotency (UNIQUE constraint + dedup)');
-  }
-
-  // Migration 005 — FTS5 incremental triggers. This is additive over the
-  // v4 head and intentionally does NOT bump schema_version (the
-  // migration-sequence test pins head at '4'; the triggers are an
-  // idempotent FTS-maintenance layer rather than a structural change).
-  //
-  // Guard against partial-schema fixtures: only apply if the source
-  // tables (repos, repo_notes, repo_docs) and the FTS virtual table all
-  // exist — a hand-written v1 schema test fixture may have only `repos`,
-  // in which case the triggers would fail to attach. The FTS virtual
-  // table is created by schema.sql, so this guard primarily protects
-  // tests that build minimal schemas by hand.
-  const requiredTables = ['repos', 'repo_notes', 'repo_docs', 'repo_search'];
-  const presentTables = (_db.prepare(
-    "SELECT name FROM sqlite_master WHERE type IN ('table', 'virtual') OR (type='table' AND name IN ('repo_search'))"
-  ).all() as { name: string }[]).map(r => r.name);
-  const presentSet = new Set(presentTables);
-  const allPresent = requiredTables.every(t => presentSet.has(t));
-  if (allPresent) {
-    const migration = readFileSync(MIGRATION_005, 'utf-8');
-    const oldTrigger = _db.prepare(
-      "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_repo_search_repos_update'"
-    ).get() as { sql: string } | undefined;
-    // Replace the legacy unfiltered trigger atomically on existing stores.
-    const upgrade = oldTrigger?.sql.includes('AFTER UPDATE ON repos')
-      ? 'DROP TRIGGER IF EXISTS trg_repo_search_repos_update;\n' : '';
-    execMigrationIdempotent(_db, upgrade + migration, '005 (FTS5 triggers)');
-    // Quiet — migration 005 is additive and runs every openDb until
-    // CREATE TRIGGER IF NOT EXISTS becomes a no-op.
-  }
-
-  // Migration 006 — lifecycle status + cross-rig paths. Gated on
-  // schema_version: only runs if current version < 6. The migration is
-  // additive (ALTER TABLE ADD COLUMN, CREATE TABLE/INDEX IF NOT EXISTS)
-  // and bumps schema_version to '6' at the end.
-  const version5 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version5) < 6) {
-    const migration = readFileSync(MIGRATION_006, 'utf-8');
-    execMigrationIdempotent(_db, migration, '006 (lifecycle + cross-rig paths)');
-
-    // Backfill replaced_by_repo_id from existing 'supersedes'
-    // relationships. Guarded on repo_relationships existing — minimal
-    // v1 schema fixtures (e.g. migration-sequence test) may not have
-    // it. The spec is: for each repo_relationships row with
-    // relation_type='supersedes' (from A → B), set the source repo
-    // A's replaced_by_repo_id to the target repo B's id.
-    const hasRelTable = _db.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='repo_relationships'"
-    ).get();
-    if (hasRelTable) {
-      _db.prepare(`
-        UPDATE repos
-           SET replaced_by_repo_id = (
-             SELECT rr.to_repo_id
-             FROM repo_relationships rr
-             WHERE rr.from_repo_id = repos.id
-               AND rr.relation_type = 'supersedes'
-             LIMIT 1
-           )
-         WHERE replaced_by_repo_id IS NULL
-           AND EXISTS (
-             SELECT 1 FROM repo_relationships rr
-             WHERE rr.from_repo_id = repos.id
-               AND rr.relation_type = 'supersedes'
-           )
-      `).run();
+    // Run migrations 002-004
+    if (readSchemaVersion() < 2) {
+      const migration = readFileSync(MIGRATION_002, 'utf-8');
+      execMigrationIdempotent(db, migration, '002 (audit evidence layer)');
+      console.error('Applied migration 002: audit evidence layer');
     }
 
-    console.error('Applied migration 006: lifecycle status + cross-rig paths');
-  }
+    if (readSchemaVersion() < 3) {
+      const migration = readFileSync(MIGRATION_003, 'utf-8');
+      execMigrationIdempotent(db, migration, '003 (metrics v2)');
+      console.error('Applied migration 003: metrics v2');
+    }
 
-  // Migration 007 — publish state (npm/pypi package bindings + version
-  // registry). Gated on schema_version: only runs if current version < 7.
-  // Additive (ALTER TABLE ADD COLUMN, CREATE TABLE/INDEX IF NOT EXISTS)
-  // and bumps schema_version to '7' at the end.
-  const version6 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version6) < 7) {
-    const migration = readFileSync(MIGRATION_007, 'utf-8');
-    execMigrationIdempotent(_db, migration, '007 (publish state)');
-    console.error('Applied migration 007: publish state (package bindings + version registry)');
-  }
+    if (readSchemaVersion() < 4) {
+      const migration = readFileSync(MIGRATION_004, 'utf-8');
+      execMigrationIdempotent(db, migration, '004 (findings idempotency)');
+      console.error('Applied migration 004: findings idempotency (UNIQUE constraint + dedup)');
+    }
 
-  // Migration 008 — build/dep/CI health (FT-3). Gated on schema_version:
-  // only runs if current version < 8. Additive (ALTER TABLE ADD COLUMN,
-  // CREATE TABLE/INDEX IF NOT EXISTS) and bumps schema_version to '8' at
-  // the end.
-  const version7 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version7) < 8) {
-    const migration = readFileSync(MIGRATION_008, 'utf-8');
-    execMigrationIdempotent(_db, migration, '008 (build/dep/CI health)');
-    console.error('Applied migration 008: build/dep/CI health (toolchain + audit state + workflow actions)');
-  }
+    // Migration 005 — FTS5 incremental triggers (additive, idempotent).
+    const requiredTables = ['repos', 'repo_notes', 'repo_docs', 'repo_search'];
+    const presentTables = queryAll<{ name: string }>(
+      db,
+      "SELECT name FROM sqlite_master WHERE type IN ('table', 'virtual') OR (type='table' AND name IN ('repo_search'))"
+    ).map(r => r.name);
+    const presentSet = new Set(presentTables);
+    const allPresent = requiredTables.every(t => presentSet.has(t));
+    if (allPresent) {
+      const migration = readFileSync(MIGRATION_005, 'utf-8');
+      const oldInsertTrigger = queryOne<{ sql: string }>(
+        db,
+        "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_repo_search_repos_insert'"
+      );
+      const oldUpdateTrigger = queryOne<{ sql: string }>(
+        db,
+        "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_repo_search_repos_update'"
+      );
+      const insertNeedsUpgrade = !!oldInsertTrigger && !oldInsertTrigger.sql.includes("!= ''");
+      const updateNeedsUpgrade = !!oldUpdateTrigger && (
+        oldUpdateTrigger.sql.includes('AFTER UPDATE ON repos') ||
+        !oldUpdateTrigger.sql.includes("!= ''")
+      );
+      const upgradeStmts: string[] = [];
+      if (insertNeedsUpgrade) upgradeStmts.push('DROP TRIGGER IF EXISTS trg_repo_search_repos_insert;');
+      if (updateNeedsUpgrade) upgradeStmts.push('DROP TRIGGER IF EXISTS trg_repo_search_repos_update;');
+      const pruneBlankStmts = (insertNeedsUpgrade || updateNeedsUpgrade)
+        ? `\nDELETE FROM repo_search\n WHERE source_type = 'repo'\n   AND slug IN (\n     SELECT slug FROM repos\n      WHERE (description IS NULL OR description = '')\n        AND (purpose IS NULL OR purpose = '')\n   );\n`
+        : '';
+      const prefix = upgradeStmts.length > 0 ? upgradeStmts.join('\n') + '\n' : '';
+      execMigrationIdempotent(db, prefix + migration + pruneBlankStmts, '005 (FTS5 triggers)');
+    }
 
-  // Migration 009 — build/dep/CI health extensions (FT-3.5). Gated on
-  // schema_version: only runs if current version < 9. Additive (ALTER
-  // TABLE ADD COLUMN, CREATE TABLE/INDEX IF NOT EXISTS) and bumps
-  // schema_version to '9' at the end.
-  //
-  // Adds: CVE-id columns + audit_omit_dev to repo_dep_audit_state;
-  // repo_dep_audit_history snapshot table; SHA + pin-quality columns
-  // to repo_workflow_actions; repo_workflow_permissions table for
-  // GITHUB_TOKEN scoping; repo_observed_toolchain table for declared-vs-
-  // observed drift detection per (repo, rig).
-  //
-  // Every column/table is sourced to specific research findings — see
-  // the SQL header and the helpers below for citations.
-  const version8 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version8) < 9) {
-    const migration = readFileSync(MIGRATION_009, 'utf-8');
-    execMigrationIdempotent(_db, migration, '009 (build health extensions)');
-    console.error('Applied migration 009: build health extensions (CVE IDs + history + pin quality + workflow permissions + observed toolchain)');
-  }
+    // Migration 006 — lifecycle status + cross-rig paths.
+    if (readSchemaVersion() < 6) {
+      const migration = readFileSync(MIGRATION_006, 'utf-8');
+      execMigrationIdempotent(db, migration, '006 (lifecycle + cross-rig paths)');
 
-  // Migration 010 — operational hygiene run tables (FT-4). Gated on
-  // schema_version: only runs if current version < 10. Additive
-  // (CREATE TABLE / CREATE INDEX IF NOT EXISTS for the two new tables)
-  // and bumps schema_version to '10' at the end.
-  //
-  // Adds: db_health_runs (audit trail of `rk fsck` invocations) +
-  // sync_runs (observability for `rk sync` invocations — closes the
-  // silent-failure regression that originated FT-4).
-  const version9 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version9) < 10) {
-    const migration = readFileSync(MIGRATION_010, 'utf-8');
-    execMigrationIdempotent(_db, migration, '010 (operational runs)');
-    console.error('Applied migration 010: operational runs (db_health_runs + sync_runs)');
-  }
-
-  // Migration 011 — cross-tool vocabulary (FT-5). Gated on schema_version:
-  // only runs if current version < 11. Uses execMigrationStrict, which
-  // wraps the CHECK-constraint extension (SQLite's "create new table →
-  // INSERT...SELECT → DROP → RENAME" pattern) in a SINGLE transaction so
-  // it either fully applies or fully rolls back — the DROP→RENAME window
-  // can never strand the DB with no repo_relationships table (db-A-001).
-  // A pre-fix binary could still have left such a stranded state on disk;
-  // the recovery branch below detects and repairs it.
-  //
-  // Adds: two new relation_type values ('wraps',
-  // 'collaborated_in_mission') extending the migration-001 CHECK enum;
-  // repos.forge_vault_path column for game repos that point at their
-  // forge-vault wing.
-  //
-  // Defensive guards:
-  //   * check the cross_tool_vocab_added meta marker before running the
-  //     SQL so a manual operator backfill that bumped schema_version
-  //     directly without running the SQL doesn't double-apply.
-  //   * detect minimal-v1 schema fixtures that lack repo_relationships
-  //     (e.g. migration-sequence test). We apply only the additive
-  //     forge_vault_path ADD COLUMN + version bump in that case; the
-  //     CHECK-extension is a no-op when the table itself doesn't exist
-  //     yet. Note on the fresh-DB path (db-A-002): a brand-new openDb
-  //     loads schema.sql, which DOES already ship the extended 8-value
-  //     relation_type enum and the forge_vault_path column directly, but
-  //     schema.sql intentionally seeds schema_version='1' (NOT 11) so the
-  //     table-creating migrations 002-010 still run on a fresh DB. That
-  //     means migration-011 still runs on every fresh DB and re-creates
-  //     repo_relationships even though schema.sql already shipped the new
-  //     enum. Because the recreate is now transactional (db-A-001) this
-  //     is durable; it can also be safely skipped when the table already
-  //     accepts the extended enum (see the enum-probe below).
-  //   * CRASH RECOVERY (db-A-001): if a prior run died mid-recreate it
-  //     could leave repo_relationships_new present while repo_relationships
-  //     is gone. execMigrationStrict now wraps the recreate in a
-  //     transaction so this can no longer happen on a forward run, but a
-  //     DB written by an OLDER (pre-fix) binary could already be in that
-  //     state. We detect it explicitly and restore the stranded
-  //     _new table rather than silently stamping version=11 with the
-  //     relationships gone.
-  const version10 = (_db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value || '1';
-  if (parseInt(version10) < 11) {
-    const marker = _db.prepare("SELECT value FROM meta WHERE key = 'cross_tool_vocab_added'").get() as { value: string } | undefined;
-    if (!marker) {
-      const hasRelTable = _db.prepare(
+      const hasRelTable = queryOne<{ name: string }>(
+        db,
         "SELECT name FROM sqlite_master WHERE type='table' AND name='repo_relationships'"
-      ).get();
-      const hasStrandedNew = _db.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='repo_relationships_new'"
-      ).get();
+      );
+      if (hasRelTable) {
+        db.prepare(`
+          UPDATE repos
+             SET replaced_by_repo_id = (
+               SELECT rr.to_repo_id
+               FROM repo_relationships rr
+               WHERE rr.from_repo_id = repos.id
+                 AND rr.relation_type = 'supersedes'
+               LIMIT 1
+             )
+           WHERE replaced_by_repo_id IS NULL
+             AND EXISTS (
+               SELECT 1 FROM repo_relationships rr
+               WHERE rr.from_repo_id = repos.id
+                 AND rr.relation_type = 'supersedes'
+             )
+        `).run();
+      }
 
-      if (!hasRelTable && hasStrandedNew) {
-        // Crash recovery: a pre-fix binary died after DROP but before
-        // RENAME, stranding repo_relationships_new with the data inside
-        // it. Complete the swap (rename _new into place, re-create its
-        // indexes, finish the additive forge_vault_path column, and stamp
-        // the version) inside one transaction so the table is restored
-        // with the extended enum and its rows intact. Never stamp
-        // version=11 with the relationships table missing.
-        // Capture into a local const so TS keeps the non-null narrowing
-        // inside the transaction closure (module-level _db widens to null
-        // across the closure boundary).
-        const db = _db;
-        db.pragma('foreign_keys = OFF');
-        try {
-          const tx = db.transaction(() => {
-            db.exec('ALTER TABLE repo_relationships_new RENAME TO repo_relationships');
-            db.exec('CREATE INDEX IF NOT EXISTS idx_rel_from ON repo_relationships(from_repo_id)');
-            db.exec('CREATE INDEX IF NOT EXISTS idx_rel_to ON repo_relationships(to_repo_id)');
-            db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_rel_unique ON repo_relationships(from_repo_id, relation_type, to_repo_id)');
-            // The forge_vault_path ADD COLUMN may or may not have landed
-            // before the crash — tolerate duplicate-column on re-add.
-            try {
-              db.exec('ALTER TABLE repos ADD COLUMN forge_vault_path TEXT');
-            } catch (e: unknown) {
-              const msg = (e as Error)?.message ?? String(e);
-              if (!msg.includes('duplicate column name')) throw e;
-            }
-            db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
-            db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('cross_tool_vocab_added', datetime('now'))").run();
-            // PH-DB-004: leave a durable breadcrumb IN THE SAME transaction
-            // so a recovery is auditable after the fact (rk can surface "this
-            // DB was repaired from a stranded _new table at <time>"). Writing
-            // it inside the tx ties the breadcrumb to the restore atomically —
-            // if the restore rolls back, so does the breadcrumb.
-            db.prepare(
-              "INSERT OR REPLACE INTO meta(key, value) VALUES ('migration_011_recovery', datetime('now') || ' restored from stranded _new')"
-            ).run();
-          });
-          tx();
-        } finally {
-          db.pragma('foreign_keys = ON');
-        }
-        // PH-DB-002/004: recovery breadcrumb on STDERR (infrastructure
-        // progress, not a command result) — keeps STDOUT clean for the MCP
-        // JSON-RPC stream and CLI --json output.
-        console.error('Recovered migration 011: restored stranded repo_relationships_new from an interrupted recreate');
-      } else if (!hasRelTable && !hasStrandedNew) {
-        // Distinguish two cases that both lack repo_relationships:
-        //   (a) a legitimate minimal-v1 fixture that NEVER had the table
-        //       (the migration-sequence test builds a DB with only `meta`
-        //       + `repos`) — we only owe the additive forge_vault_path
-        //       column + version bump.
-        //   (b) a corrupt/half-migrated DB where repo_relationships was
-        //       dropped and NOT replaced — refuse to stamp 11 and fail
-        //       loudly (db-A-001).
-        // Discriminator: schema.sql creates repo_relationships ALONGSIDE
-        // a family of sibling tables (repo_tech, repo_docs, repo_notes,
-        // ...) that NO migration creates. A DB that went through schema.sql
-        // therefore has those siblings; a hand-built minimal-v1 fixture
-        // does not. So if repo_relationships is gone while a schema.sql
-        // sibling like repo_tech is present, the table was destroyed
-        // post-creation — corruption. If repo_tech is also absent, this is
-        // a minimal fixture that legitimately never had repo_relationships.
-        const hasSchemaSibling = _db.prepare(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name='repo_tech'"
-        ).get();
-        if (hasSchemaSibling) {
-          throw new Error(
-            'Migration 011 (cross-tool vocabulary): repo_relationships is missing on a DB built ' +
-            'from schema.sql (repo_tech sibling present) and no repo_relationships_new exists to ' +
-            'recover from. Refusing to stamp schema_version=11 with the relationships table gone — ' +
-            'this DB is corrupt and needs manual restore from backup.'
-          );
-        }
-        // Minimal-fixture path: no repo_relationships to extend, so
-        // only the additive forge_vault_path column + version bump are
-        // possible here. ADD COLUMN may collide with a pre-existing
-        // column from a partial run; tolerate the duplicate.
-        try {
-          _db.exec("ALTER TABLE repos ADD COLUMN forge_vault_path TEXT");
-        } catch (e: unknown) {
-          const msg = (e as Error)?.message ?? String(e);
-          if (!msg.includes('duplicate column name')) {
-            throw new Error(`Migration 011 (cross-tool vocabulary, minimal fixture path) failed: ${msg}`, { cause: e });
-          }
-        }
-        _db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
-        _db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('cross_tool_vocab_added', datetime('now'))").run();
-        console.error('Applied migration 011: cross-tool vocabulary (minimal-fixture path — forge_vault_path only)');
-      } else {
-        // The table exists. Probe its CREATE SQL: if the CHECK already
-        // lists the extended enum (e.g. a fresh DB built from the current
-        // schema.sql, which ships the 8-value enum), skip the destructive
-        // DROP→RECREATE entirely — we only owe the additive
-        // forge_vault_path column + version stamp. This avoids needlessly
-        // rebuilding repo_relationships on every fresh openDb (db-A-002).
-        const relSql = (_db.prepare(
-          "SELECT sql FROM sqlite_master WHERE type='table' AND name='repo_relationships'"
-        ).get() as { sql: string } | undefined)?.sql ?? '';
-        const enumAlreadyExtended =
-          relSql.includes("'wraps'") && relSql.includes("'collaborated_in_mission'");
+      console.error('Applied migration 006: lifecycle status + cross-rig paths');
+    }
 
-        if (enumAlreadyExtended) {
-          // Additive-only path: extend the schema bookkeeping without
-          // touching the already-correct relationships table.
+    // Migration 007 — publish state.
+    if (readSchemaVersion() < 7) {
+      const migration = readFileSync(MIGRATION_007, 'utf-8');
+      execMigrationIdempotent(db, migration, '007 (publish state)');
+      console.error('Applied migration 007: publish state (package bindings + version registry)');
+    }
+
+    // Migration 008 — build/dep/CI health (FT-3).
+    if (readSchemaVersion() < 8) {
+      const migration = readFileSync(MIGRATION_008, 'utf-8');
+      execMigrationIdempotent(db, migration, '008 (build/dep/CI health)');
+      console.error('Applied migration 008: build/dep/CI health (toolchain + audit state + workflow actions)');
+    }
+
+    // Migration 009 — build/dep/CI health extensions (FT-3.5).
+    if (readSchemaVersion() < 9) {
+      const migration = readFileSync(MIGRATION_009, 'utf-8');
+      execMigrationIdempotent(db, migration, '009 (build health extensions)');
+      console.error('Applied migration 009: build health extensions (CVE IDs + history + pin quality + workflow permissions + observed toolchain)');
+    }
+
+    // Migration 010 — operational hygiene run tables (FT-4).
+    if (readSchemaVersion() < 10) {
+      const migration = readFileSync(MIGRATION_010, 'utf-8');
+      execMigrationIdempotent(db, migration, '010 (operational runs)');
+      console.error('Applied migration 010: operational runs (db_health_runs + sync_runs)');
+    }
+
+    // Migration 011 — cross-tool vocabulary (FT-5).
+    if (readSchemaVersion() < 11) {
+      const marker = queryOne<{ value: string }>(
+        db,
+        "SELECT value FROM meta WHERE key = 'cross_tool_vocab_added'"
+      );
+      if (!marker) {
+        const hasRelTable = queryOne<{ name: string }>(
+          db,
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='repo_relationships'"
+        );
+        const hasStrandedNew = queryOne<{ name: string }>(
+          db,
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='repo_relationships_new'"
+        );
+
+        if (!hasRelTable && hasStrandedNew) {
+          db.pragma('foreign_keys = OFF');
           try {
-            _db.exec("ALTER TABLE repos ADD COLUMN forge_vault_path TEXT");
+            const tx = db.transaction(() => {
+              db.exec('ALTER TABLE repo_relationships_new RENAME TO repo_relationships');
+              db.exec('CREATE INDEX IF NOT EXISTS idx_rel_from ON repo_relationships(from_repo_id)');
+              db.exec('CREATE INDEX IF NOT EXISTS idx_rel_to ON repo_relationships(to_repo_id)');
+              db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_rel_unique ON repo_relationships(from_repo_id, relation_type, to_repo_id)');
+              try {
+                db.exec('ALTER TABLE repos ADD COLUMN forge_vault_path TEXT');
+              } catch (e: unknown) {
+                const msg = (e as Error)?.message ?? String(e);
+                if (!msg.includes('duplicate column name')) throw e;
+              }
+              db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
+              db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('cross_tool_vocab_added', datetime('now'))").run();
+              db.prepare(
+                "INSERT OR REPLACE INTO meta(key, value) VALUES ('migration_011_recovery', datetime('now') || ' restored from stranded _new')"
+              ).run();
+            });
+            tx();
+          } finally {
+            db.pragma('foreign_keys = ON');
+          }
+          console.error('Recovered migration 011: restored stranded repo_relationships_new from an interrupted recreate');
+        } else if (!hasRelTable && !hasStrandedNew) {
+          const hasSchemaSibling = queryOne<{ name: string }>(
+            db,
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='repo_tech'"
+          );
+          if (hasSchemaSibling) {
+            throw new Error(
+              'Migration 011 (cross-tool vocabulary): repo_relationships is missing on a DB built ' +
+              'from schema.sql (repo_tech sibling present) and no repo_relationships_new exists to ' +
+              'recover from. Refusing to stamp schema_version=11 with the relationships table gone — ' +
+              'this DB is corrupt and needs manual restore from backup.'
+            );
+          }
+          try {
+            db.exec("ALTER TABLE repos ADD COLUMN forge_vault_path TEXT");
           } catch (e: unknown) {
             const msg = (e as Error)?.message ?? String(e);
             if (!msg.includes('duplicate column name')) {
-              throw new Error(`Migration 011 (cross-tool vocabulary, enum-already-extended path) failed: ${msg}`, { cause: e });
+              throw new Error(`Migration 011 (cross-tool vocabulary, minimal fixture path) failed: ${msg}`, { cause: e });
             }
           }
-          _db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
-          _db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('cross_tool_vocab_added', datetime('now'))").run();
-          console.error('Applied migration 011: cross-tool vocabulary (enum already extended — forge_vault_path only)');
+          db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
+          db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('cross_tool_vocab_added', datetime('now'))").run();
+          console.error('Applied migration 011: cross-tool vocabulary (minimal-fixture path — forge_vault_path only)');
         } else {
-          const migration = readFileSync(MIGRATION_011, 'utf-8');
-          execMigrationStrict(_db, migration, '011 (cross-tool vocabulary)');
-          console.error('Applied migration 011: cross-tool vocabulary (relation types + forge_vault_path)');
-        }
-      }
-    } else {
-      // Meta marker present but version not yet stamped — bump version
-      // and move on. This handles a hypothetical race where the SQL
-      // partially ran (marker inserted before the version stamp).
-      _db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
-    }
-  }
+          const relSql = queryOne<{ sql: string }>(
+            db,
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='repo_relationships'"
+          )?.sql ?? '';
+          const enumAlreadyExtended =
+            relSql.includes("'wraps'") && relSql.includes("'collaborated_in_mission'");
 
-  return _db;
+          if (enumAlreadyExtended) {
+            try {
+              db.exec("ALTER TABLE repos ADD COLUMN forge_vault_path TEXT");
+            } catch (e: unknown) {
+              const msg = (e as Error)?.message ?? String(e);
+              if (!msg.includes('duplicate column name')) {
+                throw new Error(`Migration 011 (cross-tool vocabulary, enum-already-extended path) failed: ${msg}`, { cause: e });
+              }
+            }
+            db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
+            db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('cross_tool_vocab_added', datetime('now'))").run();
+            console.error('Applied migration 011: cross-tool vocabulary (enum already extended — forge_vault_path only)');
+          } else {
+            const migration = readFileSync(MIGRATION_011, 'utf-8');
+            execMigrationStrict(db, migration, '011 (cross-tool vocabulary)');
+            console.error('Applied migration 011: cross-tool vocabulary (relation types + forge_vault_path)');
+          }
+        }
+      } else {
+        db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '11')").run();
+      }
+    }
+
+    _db = db;
+    _dbPath = dbPath;
+    return _db;
+  } catch (err) {
+    try { db.close(); } catch { /* best-effort */ }
+    throw err;
+  }
 }
 
 /**
@@ -742,7 +627,7 @@ export function upsertRepo(data: RepoData): number | bigint {
   const db = getDb();
   const slug = `${data.owner}/${data.name}`;
 
-  const existing = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
+  const existing = queryOne<{ id: number }>(db, 'SELECT id FROM repos WHERE slug = ?', [slug]);
 
   if (existing) {
     db.prepare(`
@@ -894,9 +779,11 @@ export function upsertDoc(
   checksum: string
 ): number | bigint {
   const db = getDb();
-  const existing = db.prepare(
-    'SELECT id, checksum FROM repo_docs WHERE repo_id = ? AND path = ?'
-  ).get(repoId, path) as { id: number; checksum: string } | undefined;
+  const existing = queryOne<{ id: number; checksum: string }>(
+    db,
+    'SELECT id, checksum FROM repo_docs WHERE repo_id = ? AND path = ?',
+    [repoId, path]
+  );
 
   if (existing && existing.checksum === checksum) return existing.id; // unchanged
 
@@ -924,9 +811,11 @@ export function upsertNote(
   source: string = 'manual'
 ): number | bigint {
   const db = getDb();
-  const existing = db.prepare(
-    'SELECT id FROM repo_notes WHERE repo_id = ? AND note_type = ? AND title = ?'
-  ).get(repoId, noteType, title) as { id: number } | undefined;
+  const existing = queryOne<{ id: number }>(
+    db,
+    'SELECT id FROM repo_notes WHERE repo_id = ? AND note_type = ? AND title = ?',
+    [repoId, noteType, title]
+  );
 
   if (existing) {
     db.prepare(`
@@ -984,42 +873,15 @@ export function upsertRelease(repoId: number | bigint, data: ReleaseData): void 
   `).run(repoId, data.tag, data.title, data.body, data.prerelease ? 1 : 0, data.published_at);
 }
 
-/**
- * Closed set of valid repo_relationships.relation_type values — the
- * DB-layer mirror of the repo_relationships CHECK constraint (schema.sql
- * + migration-011). src/index.ts re-exports its own RELATION_TYPES tuple
- * for the CLI/MCP enum; this lives in the DB layer (no circular import on
- * index.ts) so addRelationship can validate before the INSERT.
- *
- * Keep in lockstep with the CHECK constraint and src/index.ts's
- * RELATION_TYPES — relation-types.test.ts pins that they agree.
- */
-export const DB_RELATION_TYPES = [
-  'depends_on', 'related_to', 'supersedes',
-  'shares_domain_with', 'shares_package_with', 'companion_to',
-  // FT-5: cross-tool vocabulary
-  'wraps', 'collaborated_in_mission',
-] as const;
-export type DbRelationType = typeof DB_RELATION_TYPES[number];
-
 export function addRelationship(
   fromRepoId: number | bigint,
   relationType: string,
   toRepoId: number | bigint,
   note: string | null = null
 ): void {
-  // ts-A-003: validate relation_type BEFORE the INSERT. The previous code
-  // relied on `INSERT OR IGNORE` plus a comment claiming the IGNORE only
-  // applied to UNIQUE-constraint violations while CHECK violations still
-  // threw. That was FALSE — SQLite's OR IGNORE clause silently DROPS rows
-  // that fail ANY constraint, including the relation_type CHECK. An
-  // invalid relation_type therefore vanished with no error and no row
-  // written. We now reject out-of-enum values loudly; OR IGNORE remains
-  // ONLY to dedup the (from, relation_type, to) UNIQUE index for valid
-  // values.
-  if (!(DB_RELATION_TYPES as readonly string[]).includes(relationType)) {
+  if (!(RELATION_TYPES as readonly string[]).includes(relationType)) {
     throw new Error(
-      `Invalid relation_type: ${JSON.stringify(relationType)} — must be one of ${DB_RELATION_TYPES.join(', ')}`
+      `Invalid relation_type: ${JSON.stringify(relationType)} — must be one of ${RELATION_TYPES.join(', ')}`
     );
   }
   const db = getDb();
@@ -1031,38 +893,34 @@ export function addRelationship(
 
 // ─── Query helpers ───────────────────────────────────────────────────────────
 
-export interface RepoRow {
-  id: number;
-  owner: string;
-  name: string;
-  slug: string;
-  github_url: string | null;
-  local_path: string | null;
-  description: string | null;
-  purpose: string | null;
-  category: string | null;
-  status: string | null;
-  stage: string | null;
-  visibility: string | null;
-  archived: number | null;
-  default_branch: string | null;
-  stars: number | null;
-  forks: number | null;
-  open_issues: number | null;
-  license: string | null;
-  created_at: string | null;
-  updated_at: string | null;
-  pushed_at: string | null;
-  synced_at: string | null;
-  forge_vault_path?: string | null;
-  lifecycle_status?: string | null;
-  deprecated_at?: string | null;
-  replaced_by?: string | null;
-  npm_package_name?: string | null;
-  pypi_package_name?: string | null;
-  publisher_method?: string | null;
-  ci_status?: string | null;
-  toolchain_pin_quality?: string | null;
+export type RepoLookupResult =
+  | { status: 'found'; repo: RepoRow }
+  | { status: 'ambiguous'; matches: RepoRow[] }
+  | { status: 'not_found' };
+
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/**
+ * Single DB-layer repository resolver shared by CLI commands and MCP tools.
+ * Exact slug match wins; otherwise runs an ordered, LIKE-escaped partial
+ * match against `slug` and exact match against `name`.
+ */
+export function resolveRepoByRef(slug: string): RepoLookupResult {
+  const db = getDb();
+  const exact = queryOne(db, 'SELECT * FROM repos WHERE slug = ?', [slug], decodeRepoRow);
+  if (exact) return { status: 'found', repo: exact };
+
+  const matches = queryAll(
+    db,
+    "SELECT * FROM repos WHERE slug LIKE ? ESCAPE '\\' OR name = ? ORDER BY slug",
+    [`%${escapeLike(slug)}%`, slug],
+    decodeRepoRow,
+  );
+  if (matches.length === 0) return { status: 'not_found' };
+  if (matches.length > 1) return { status: 'ambiguous', matches };
+  return { status: 'found', repo: matches[0] };
 }
 
 export interface RepoTechRow {
@@ -1162,16 +1020,16 @@ export interface RepoSummaryRow {
 
 export function getRepo(slug: string): RepoDetail | null {
   const db = getDb();
-  const repo = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as RepoRow | undefined;
+  const repo = queryOne(db, 'SELECT * FROM repos WHERE slug = ?', [slug], decodeRepoRow);
   if (!repo) return null;
 
-  const tech = db.prepare('SELECT * FROM repo_tech WHERE repo_id = ?').get(repo.id) as RepoTechRow | undefined;
-  const topics = (db.prepare('SELECT topic, source FROM repo_topics WHERE repo_id = ?').all(repo.id) as { topic: string }[])
+  const tech = queryOne<RepoTechRow>(db, 'SELECT * FROM repo_tech WHERE repo_id = ?', [repo.id]);
+  const topics = queryAll<{ topic: string }>(db, 'SELECT topic, source FROM repo_topics WHERE repo_id = ?', [repo.id])
     .map(r => r.topic);
-  const notes = db.prepare('SELECT * FROM repo_notes WHERE repo_id = ? ORDER BY updated_at DESC').all(repo.id) as RepoNoteRow[];
-  const facts = db.prepare('SELECT * FROM repo_facts WHERE repo_id = ?').all(repo.id) as RepoFactRow[];
-  const releases = db.prepare('SELECT * FROM repo_releases WHERE repo_id = ? ORDER BY published_at DESC LIMIT 5').all(repo.id) as RepoReleaseRow[];
-  const relationships = db.prepare(`
+  const notes = queryAll<RepoNoteRow>(db, 'SELECT * FROM repo_notes WHERE repo_id = ? ORDER BY updated_at DESC', [repo.id]);
+  const facts = queryAll<RepoFactRow>(db, 'SELECT * FROM repo_facts WHERE repo_id = ?', [repo.id]);
+  const releases = queryAll<RepoReleaseRow>(db, 'SELECT * FROM repo_releases WHERE repo_id = ? ORDER BY published_at DESC LIMIT 5', [repo.id]);
+  const relationships = queryAll<RepoRelationshipRow>(db, `
     SELECT r.*, repos.slug AS target_slug
     FROM repo_relationships r
     JOIN repos ON repos.id = r.to_repo_id
@@ -1181,7 +1039,7 @@ export function getRepo(slug: string): RepoDetail | null {
     FROM repo_relationships r
     JOIN repos ON repos.id = r.from_repo_id
     WHERE r.to_repo_id = ?
-  `).all(repo.id, repo.id) as RepoRelationshipRow[];
+  `, [repo.id, repo.id]);
 
   return {
     ...repo,
@@ -1246,18 +1104,27 @@ export function findRepos(filters: RepoFilters = {}): RepoFilterMatchRow[] {
 
   const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
 
-  return db.prepare(`
+  return queryAll<RepoFilterMatchRow>(db, `
     SELECT r.*, t.primary_language, t.app_shape, t.frameworks
     FROM repos r
     LEFT JOIN repo_tech t ON t.repo_id = r.id
     ${where}
     ORDER BY r.pushed_at DESC NULLS LAST
-  `).all(...params) as RepoFilterMatchRow[];
+  `, params, (raw) => {
+    const base = decodeRepoRow(raw);
+    const rec = raw as Record<string, unknown>;
+    return {
+      ...base,
+      primary_language: typeof rec.primary_language === 'string' ? rec.primary_language : null,
+      app_shape: typeof rec.app_shape === 'string' ? rec.app_shape : null,
+      frameworks: typeof rec.frameworks === 'string' ? rec.frameworks : null,
+    };
+  });
 }
 
 export function getRelated(repoId: number | bigint): RelatedRepoRow[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<RelatedRepoRow>(db, `
     SELECT r.relation_type, repos.slug, repos.description, r.note
     FROM repo_relationships r
     JOIN repos ON repos.id = r.to_repo_id
@@ -1267,24 +1134,24 @@ export function getRelated(repoId: number | bigint): RelatedRepoRow[] {
     FROM repo_relationships r
     JOIN repos ON repos.id = r.from_repo_id
     WHERE r.to_repo_id = ?
-  `).all(repoId, repoId) as RelatedRepoRow[];
+  `, [repoId, repoId]);
 }
 
 export function getRepoIdBySlug(slug: string): number | null {
   const db = getDb();
-  const row = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
+  const row = queryOne<{ id: number }>(db, 'SELECT id FROM repos WHERE slug = ?', [slug]);
   return row ? row.id : null;
 }
 
 export function getAllRepos(): RepoSummaryRow[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<RepoSummaryRow>(db, `
     SELECT r.slug, r.description, r.status, r.category, r.stage,
            t.primary_language, t.app_shape
     FROM repos r
     LEFT JOIN repo_tech t ON t.repo_id = r.id
     ORDER BY r.owner, r.name
-  `).all() as RepoSummaryRow[];
+  `);
 }
 
 export interface DbStats {
@@ -1305,23 +1172,24 @@ export interface DbStats {
 export function getStats(): DbStats {
   const db = getDb();
   const stats: DbStats = {
-    repos: (db.prepare('SELECT COUNT(*) as count FROM repos').get() as { count: number }).count,
-    notes: (db.prepare('SELECT COUNT(*) as count FROM repo_notes').get() as { count: number }).count,
-    docs: (db.prepare('SELECT COUNT(*) as count FROM repo_docs').get() as { count: number }).count,
-    facts: (db.prepare('SELECT COUNT(*) as count FROM repo_facts').get() as { count: number }).count,
-    releases: (db.prepare('SELECT COUNT(*) as count FROM repo_releases').get() as { count: number }).count,
-    relationships: (db.prepare('SELECT COUNT(*) as count FROM repo_relationships').get() as { count: number }).count,
+    repos: queryCount(db, 'SELECT COUNT(*) as count FROM repos'),
+    notes: queryCount(db, 'SELECT COUNT(*) as count FROM repo_notes'),
+    docs: queryCount(db, 'SELECT COUNT(*) as count FROM repo_docs'),
+    facts: queryCount(db, 'SELECT COUNT(*) as count FROM repo_facts'),
+    releases: queryCount(db, 'SELECT COUNT(*) as count FROM repo_releases'),
+    relationships: queryCount(db, 'SELECT COUNT(*) as count FROM repo_relationships'),
   };
 
   // Audit stats — fail explicitly if tables are missing (schema drift)
-  const hasAuditTables = db.prepare(
+  const hasAuditTables = queryOne<{ name: string }>(
+    db,
     "SELECT name FROM sqlite_master WHERE type='table' AND name='audit_runs'"
-  ).get();
+  );
   if (hasAuditTables) {
-    stats.audit_runs = (db.prepare('SELECT COUNT(*) as count FROM audit_runs').get() as { count: number }).count;
-    stats.audit_controls = (db.prepare('SELECT COUNT(*) as count FROM audit_controls').get() as { count: number }).count;
-    stats.audit_findings = (db.prepare('SELECT COUNT(*) as count FROM audit_findings').get() as { count: number }).count;
-    stats.audited_repos = (db.prepare('SELECT COUNT(DISTINCT repo_id) as count FROM audit_runs').get() as { count: number }).count;
+    stats.audit_runs = queryCount(db, 'SELECT COUNT(*) as count FROM audit_runs');
+    stats.audit_controls = queryCount(db, 'SELECT COUNT(*) as count FROM audit_controls');
+    stats.audit_findings = queryCount(db, 'SELECT COUNT(*) as count FROM audit_findings');
+    stats.audited_repos = queryCount(db, 'SELECT COUNT(DISTINCT repo_id) as count FROM audit_runs');
   } else {
     // Explicit: audit tables not present — schema needs migration
     stats.audit_runs = undefined;
@@ -1335,22 +1203,6 @@ export function getStats(): DbStats {
 }
 
 // ─── FT-1: lifecycle + cross-rig paths ──────────────────────────────────────
-
-/**
- * Closed enum of valid `lifecycle_status` values for repos.
- * Enforced at the application layer (SQLite ADD COLUMN can't include a
- * table-self-referential CHECK constraint via migration), so the helpers
- * below validate before writing.
- */
-export const LIFECYCLE_STATUSES = [
-  'active',
-  'deprecated',
-  'archived',
-  'superseded',
-  'marketing_wing',
-  'prototype',
-] as const;
-export type LifecycleStatus = typeof LIFECYCLE_STATUSES[number];
 
 export interface RigRow {
   rig_id: string;
@@ -1398,13 +1250,13 @@ export function upsertRig(data: RigData): void {
 
 export function getRig(rig_id: string): RigRow | null {
   const db = getDb();
-  const row = db.prepare('SELECT * FROM rigs WHERE rig_id = ?').get(rig_id) as RigRow | undefined;
+  const row = queryOne<RigRow>(db, 'SELECT * FROM rigs WHERE rig_id = ?', [rig_id]);
   return row ?? null;
 }
 
 export function listRigs(): RigRow[] {
   const db = getDb();
-  return db.prepare('SELECT * FROM rigs ORDER BY rig_id').all() as RigRow[];
+  return queryAll<RigRow>(db, 'SELECT * FROM rigs ORDER BY rig_id');
 }
 
 export interface RepoLocalPathData {
@@ -1432,9 +1284,11 @@ export function upsertRepoLocalPath(data: RepoLocalPathData): void {
 
 export function getRepoLocalPaths(repo_id: number | bigint): RepoLocalPathRow[] {
   const db = getDb();
-  return db.prepare(
-    'SELECT * FROM repo_local_paths WHERE repo_id = ? ORDER BY rig_id'
-  ).all(repo_id) as RepoLocalPathRow[];
+  return queryAll<RepoLocalPathRow>(
+    db,
+    'SELECT * FROM repo_local_paths WHERE repo_id = ? ORDER BY rig_id',
+    [repo_id],
+  );
 }
 
 /**
@@ -1456,24 +1310,19 @@ export function deleteRepoBySlug(
   slug: string
 ): { deleted: boolean; cascaded_rows: number } {
   const db = getDb();
-  const repo = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
+  const repo = queryOne<{ id: number }>(db, 'SELECT id FROM repos WHERE slug = ?', [slug]);
   if (!repo) return { deleted: false, cascaded_rows: 0 };
 
   const repoId = repo.id;
   const tx = db.transaction(() => {
-    // Count children across the cascade graph. We sum the counts so the
-    // caller sees the total blast radius. The audit chain requires a
-    // join via audit_runs(repo_id) → audit_{control_results, findings,
-    // artifacts, metrics}(audit_run_id).
-    const auditRunIds = (db.prepare(
-      'SELECT id FROM audit_runs WHERE repo_id = ?'
-    ).all(repoId) as { id: number }[]).map(r => r.id);
+    const auditRunIds = queryAll<{ id: number }>(
+      db,
+      'SELECT id FROM audit_runs WHERE repo_id = ?',
+      [repoId],
+    ).map(r => r.id);
 
     let cascaded = 0;
-    const count = (sql: string, ...params: unknown[]): number => {
-      const r = db.prepare(sql).get(...params) as { c: number };
-      return r.c;
-    };
+    const count = (sql: string, ...params: unknown[]): number => queryCount(db, sql, params);
 
     cascaded += count('SELECT COUNT(*) AS c FROM repo_tech WHERE repo_id = ?', repoId);
     cascaded += count('SELECT COUNT(*) AS c FROM repo_facts WHERE repo_id = ?', repoId);
@@ -1597,10 +1446,14 @@ export function setReplacedBy(
   replacement_slug: string
 ): { updated: boolean } {
   const db = getDb();
-  const replacement = db.prepare('SELECT id FROM repos WHERE slug = ?').get(replacement_slug) as { id: number } | undefined;
+  const replacement = queryOne<{ id: number }>(db, 'SELECT id FROM repos WHERE slug = ?', [replacement_slug]);
   if (!replacement) return { updated: false };
 
-  const source = db.prepare('SELECT id, lifecycle_status FROM repos WHERE slug = ?').get(slug) as { id: number; lifecycle_status: string } | undefined;
+  const source = queryOne<{ id: number; lifecycle_status: string | null }>(
+    db,
+    'SELECT id, lifecycle_status FROM repos WHERE slug = ?',
+    [slug],
+  );
   if (!source) return { updated: false };
 
   const tx = db.transaction(() => {
@@ -1613,66 +1466,21 @@ export function setReplacedBy(
   return { updated: true };
 }
 
-/**
- * Find repos that have been archived for more than N days. Used by
- * `rk prune --apply` to surface stale archived rows that may be
- * candidates for hard-delete.
- *
- * The threshold uses SQLite's date() function with a parameterized day
- * offset. `deprecated_at` is compared against `now - N days`; rows with
- * NULL deprecated_at are excluded (an "archived" row without a
- * timestamp is malformed and we prefer to surface it via separate
- * tooling rather than treat it as infinitely stale).
- */
-export function findStaleArchived(days: number): Record<string, unknown>[] {
+export function findStaleArchived(days: number): RepoRow[] {
   const db = getDb();
-  return db.prepare(`
-    SELECT * FROM repos
+  return queryAll(
+    db,
+    `SELECT * FROM repos
      WHERE lifecycle_status = 'archived'
        AND deprecated_at IS NOT NULL
        AND deprecated_at < date('now', '-' || ? || ' days')
-     ORDER BY deprecated_at ASC
-  `).all(days) as Record<string, unknown>[];
+     ORDER BY deprecated_at ASC`,
+    [days],
+    decodeRepoRow,
+  );
 }
 
 // ─── FT-2: publish state ────────────────────────────────────────────────────
-
-/**
- * Closed enum of valid `publisher_method` values for repos. Enforced at
- * the application layer (the SQLite column has no CHECK constraint
- * because of the same ADD COLUMN limitation as lifecycle_status).
- *
- * Values:
- *   - 'pypi_trusted'        — PyPI trusted publisher (OIDC, no token)
- *   - 'pypi_token'          — legacy PyPI API token
- *   - 'npm_token'           — npm classic token
- *   - 'npm_trusted'         — npm trusted publisher (OIDC + provenance)
- *   - 'github_release_only' — releases via gh release create, no registry
- *   - 'none'                — nothing published anywhere
- */
-export const PUBLISHER_METHODS = [
-  'pypi_trusted',
-  'pypi_token',
-  'npm_token',
-  'npm_trusted',
-  'github_release_only',
-  'none',
-] as const;
-export type PublisherMethod = typeof PUBLISHER_METHODS[number];
-
-/**
- * Valid channel values for `repo_published_versions.channel`. Enforced at
- * the application layer when callers go through upsertPublishedVersion.
- * The DB does NOT constrain this — direct INSERTs from tests / sync code
- * can use other strings, but the type system steers normal use here.
- */
-export const PUBLISHED_VERSION_CHANNELS = [
-  'npm',
-  'pypi',
-  'github_release',
-  'vsce',
-] as const;
-export type PublishedVersionChannel = typeof PUBLISHED_VERSION_CHANNELS[number];
 
 export interface PublishedVersionRow {
   id: number;
@@ -1738,29 +1546,24 @@ export function getLatestPublishedVersion(
   channel: string
 ): PublishedVersionRow | null {
   const db = getDb();
-  const row = db.prepare(`
+  const row = queryOne<PublishedVersionRow>(db, `
     SELECT * FROM repo_published_versions
      WHERE repo_id = ? AND channel = ?
      ORDER BY synced_at DESC
      LIMIT 1
-  `).get(repo_id, channel) as PublishedVersionRow | undefined;
+  `, [repo_id, channel]);
   return row ?? null;
 }
 
-/**
- * List every published-version row for a repo, across channels.
- * Sorted by (channel, synced_at DESC) so callers can group by channel
- * and see the most-recent entries first within each group.
- */
 export function listPublishedVersions(
   repo_id: number | bigint
 ): PublishedVersionRow[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<PublishedVersionRow>(db, `
     SELECT * FROM repo_published_versions
      WHERE repo_id = ?
      ORDER BY channel ASC, synced_at DESC
-  `).all(repo_id) as PublishedVersionRow[];
+  `, [repo_id]);
 }
 
 /**
@@ -1795,7 +1598,7 @@ export function setRepoPackageNames(
   }
 
   const db = getDb();
-  const existing = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
+  const existing = queryOne<{ id: number }>(db, 'SELECT id FROM repos WHERE slug = ?', [slug]);
   if (!existing) return { updated: false };
 
   // Build the SET clause dynamically so undefined leaves columns intact.
@@ -1824,42 +1627,6 @@ export function setRepoPackageNames(
   return { updated: r.changes > 0 };
 }
 
-/**
- * Valid `repos.status` values — the product-lifecycle column (distinct from
- * `lifecycle_status`, which tracks GitHub-listing presence active/archived).
- * Enforced by a DB CHECK constraint in the repos schema AND re-checked at the
- * app layer so callers get a clear message instead of a terse SQLITE_CONSTRAINT.
- */
-export const REPO_STATUSES = ['active', 'paused', 'archived', 'unknown'] as const;
-export type RepoStatus = typeof REPO_STATUSES[number];
-
-/**
- * Valid `repos.category` values. The DB column is free text (no CHECK), but the
- * catalog convention is this closed set; enforcing it at the app layer keeps a
- * typo'd category from silently breaking `list --category` filtering.
- */
-export const REPO_CATEGORIES = [
-  'product',
-  'tool',
-  'library',
-  'experiment',
-  'blueprint',
-  'marketing',
-] as const;
-export type RepoCategory = typeof REPO_CATEGORIES[number];
-
-/**
- * Set the human-curated classification fields on a repo: `status` (lifecycle),
- * `stage` (free-form milestone, e.g. "shipped" / "Phase 1"), and `category`.
- * These are NOT populated by `sync` or `scan` — the GitHub metadata shape
- * carries none of them — so without this setter every repo sits at the
- * `status='unknown'` / `stage=NULL` / `category=NULL` default. Mirrors
- * setRepoPackageNames: undefined leaves a column intact; an explicit null
- * clears `stage` / `category` (status has no null — its floor is 'unknown').
- *
- * Throws on an out-of-enum status or category. Returns { updated:false } when
- * the slug is unknown or no fields were supplied.
- */
 export function setRepoClassification(
   slug: string,
   fields: { status?: RepoStatus; stage?: string | null; category?: RepoCategory | null }
@@ -1883,7 +1650,7 @@ export function setRepoClassification(
   }
 
   const db = getDb();
-  const existing = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
+  const existing = queryOne<{ id: number }>(db, 'SELECT id FROM repos WHERE slug = ?', [slug]);
   if (!existing) return { updated: false };
 
   const sets: string[] = [];
@@ -1919,40 +1686,18 @@ export function setRepoClassification(
  * Returns all columns from repos (Record<string, unknown> — same shape
  * as findRepos). Empty array when no match.
  */
-export function getReposByNpmPackage(npm_name: string): Record<string, unknown>[] {
+export function getReposByNpmPackage(npm_name: string): RepoRow[] {
   const db = getDb();
-  return db.prepare(
-    'SELECT * FROM repos WHERE npm_package_name = ? ORDER BY slug'
-  ).all(npm_name) as Record<string, unknown>[];
+  return queryAll(
+    db,
+    'SELECT * FROM repos WHERE npm_package_name = ? ORDER BY slug',
+    [npm_name],
+    decodeRepoRow,
+  );
 }
 
 // ─── FT-3: build / dep / CI health ──────────────────────────────────────────
 
-/**
- * Closed enum of valid `last_ci_status` values for repos. Enforced at the
- * application layer (same reason as lifecycle_status + publisher_method —
- * SQLite ADD COLUMN can't include a self-referential CHECK constraint and
- * we want migrations idempotent).
- *
- *   - 'passing'     — most recent observed CI run succeeded
- *   - 'failing'     — most recent run failed / cancelled / timed_out
- *   - 'unknown'     — gh probe failed (auth missing, network, no runs yet)
- *   - 'no_workflow' — repo has no detectable CI workflow file
- */
-export const CI_STATUSES = [
-  'passing',
-  'failing',
-  'unknown',
-  'no_workflow',
-] as const;
-export type CiStatus = typeof CI_STATUSES[number];
-
-/**
- * JSON-shaped pin for toolchain versions. All fields optional — different
- * repos pin different subsets (a Python project may only set `python`).
- * Stored as JSON.stringify(this) in repos.toolchain_pin. Helpers below
- * handle the round-trip so callers never serialize by hand.
- */
 export interface ToolchainPin {
   node?: string;
   typescript?: string;
@@ -1996,32 +1741,6 @@ export interface DepAuditHistoryRow {
   audit_omit_dev: number;
   tool: string;
 }
-
-/**
- * Pin-quality enum at the application layer. Per OpenSSF 2024: SHA is
- * the only immutable reference. The migration cannot include a CHECK
- * constraint because of the same self-referential ALTER COLUMN
- * limitation as lifecycle_status / publisher_method, so we enforce
- * the closed set here.
- *
- *   'sha'              — 40-char hex commit SHA (CISA Mar 2025 immune
- *                        to tag-rewrite attacks like CVE-2025-30066)
- *   'immutable-semver' — vN.M.P AND publisher has Immutable Releases
- *                        enabled (GitHub Immutable Actions 2025: flips
- *                        risk profile for semver pins)
- *   'mutable-semver'   — vN.M.P with no immutable guarantee (the
- *                        default for most actions today)
- *   'major'            — vN (e.g. @v5) — follows latest within major
- *   'branch'           — main / master / any branch name (worst case)
- */
-export const PIN_QUALITIES = [
-  'sha',
-  'immutable-semver',
-  'mutable-semver',
-  'major',
-  'branch',
-] as const;
-export type PinQuality = typeof PIN_QUALITIES[number];
 
 export interface WorkflowActionRow {
   id: number;
@@ -2125,9 +1844,11 @@ export function upsertDepAuditState(args: DepAuditStateUpsert): void {
   const omitDev = args.audit_omit_dev ? 1 : 0;
 
   const tx = db.transaction(() => {
-    const prior = db.prepare(
-      'SELECT last_clean_at FROM repo_dep_audit_state WHERE repo_id = ?'
-    ).get(args.repo_id) as { last_clean_at: string | null } | undefined;
+    const prior = queryOne<{ last_clean_at: string | null }>(
+      db,
+      'SELECT last_clean_at FROM repo_dep_audit_state WHERE repo_id = ?',
+      [args.repo_id],
+    );
 
     // If clean now → stamp now (use datetime('now') for format parity
     // with last_checked_at). If not clean → carry the prior value (so
@@ -2239,24 +1960,21 @@ export function getDepAuditHistory(
   limit: number = 10
 ): DepAuditHistoryRow[] {
   const db = getDb();
-  // ORDER BY taken_at DESC, id DESC: SQLite's datetime('now') has
-  // second-resolution, so multiple inserts in the same second tie at
-  // the timestamp. id DESC breaks the tie in insertion order (newest
-  // last-inserted wins), which is what callers expect from "newest
-  // first."
-  return db.prepare(`
+  return queryAll<DepAuditHistoryRow>(db, `
     SELECT * FROM repo_dep_audit_history
      WHERE repo_id = ?
      ORDER BY taken_at DESC, id DESC
      LIMIT ?
-  `).all(repo_id, limit) as DepAuditHistoryRow[];
+  `, [repo_id, limit]);
 }
 
 export function getDepAuditState(repo_id: number | bigint): DepAuditStateRow | null {
   const db = getDb();
-  const row = db.prepare(
-    'SELECT * FROM repo_dep_audit_state WHERE repo_id = ?'
-  ).get(repo_id) as DepAuditStateRow | undefined;
+  const row = queryOne<DepAuditStateRow>(
+    db,
+    'SELECT * FROM repo_dep_audit_state WHERE repo_id = ?',
+    [repo_id],
+  );
   return row ?? null;
 }
 
@@ -2340,9 +2058,11 @@ export function upsertWorkflowAction(args: WorkflowActionUpsert): void {
 
 export function listWorkflowActions(repo_id: number | bigint): WorkflowActionRow[] {
   const db = getDb();
-  return db.prepare(
-    'SELECT * FROM repo_workflow_actions WHERE repo_id = ? ORDER BY workflow_file, action_ref'
-  ).all(repo_id) as WorkflowActionRow[];
+  return queryAll<WorkflowActionRow>(
+    db,
+    'SELECT * FROM repo_workflow_actions WHERE repo_id = ? ORDER BY workflow_file, action_ref',
+    [repo_id],
+  );
 }
 
 export interface WorkflowPermissionsUpsert {
@@ -2380,9 +2100,11 @@ export function listWorkflowPermissions(
   repo_id: number | bigint
 ): WorkflowPermissionsRow[] {
   const db = getDb();
-  return db.prepare(
-    'SELECT * FROM repo_workflow_permissions WHERE repo_id = ? ORDER BY workflow_file'
-  ).all(repo_id) as WorkflowPermissionsRow[];
+  return queryAll<WorkflowPermissionsRow>(
+    db,
+    'SELECT * FROM repo_workflow_permissions WHERE repo_id = ? ORDER BY workflow_file',
+    [repo_id],
+  );
 }
 
 export interface ObservedToolchainUpsert {
@@ -2417,9 +2139,11 @@ export function listObservedToolchain(
   repo_id: number | bigint
 ): ObservedToolchainRow[] {
   const db = getDb();
-  return db.prepare(
-    'SELECT * FROM repo_observed_toolchain WHERE repo_id = ? ORDER BY rig_id, tool'
-  ).all(repo_id) as ObservedToolchainRow[];
+  return queryAll<ObservedToolchainRow>(
+    db,
+    'SELECT * FROM repo_observed_toolchain WHERE repo_id = ? ORDER BY rig_id, tool',
+    [repo_id],
+  );
 }
 
 export interface ToolchainDriftRow {
@@ -2442,9 +2166,11 @@ export interface ToolchainDriftRow {
  */
 export function getToolchainDrift(repo_id: number | bigint): ToolchainDriftRow[] {
   const db = getDb();
-  const repo = db.prepare(
-    'SELECT toolchain_pin FROM repos WHERE id = ?'
-  ).get(repo_id) as { toolchain_pin: string | null } | undefined;
+  const repo = queryOne<{ toolchain_pin: string | null }>(
+    db,
+    'SELECT toolchain_pin FROM repos WHERE id = ?',
+    [repo_id],
+  );
   if (!repo || !repo.toolchain_pin) return [];
   return computeToolchainDrift(repo.toolchain_pin, listObservedToolchain(repo_id));
 }
@@ -2555,7 +2281,7 @@ export function setRepoToolchainPin(
  */
 export function getPortfolioHealth(): PortfolioHealthRow[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<PortfolioHealthRow>(db, `
     SELECT
       r.slug                                    AS slug,
       r.lifecycle_status                        AS lifecycle_status,
@@ -2580,7 +2306,7 @@ export function getPortfolioHealth(): PortfolioHealthRow[] {
       coalesce(d.severity_critical, 0) DESC,
       coalesce(d.severity_high, 0) DESC,
       r.slug ASC
-  `).all() as PortfolioHealthRow[];
+  `);
 }
 
 // ─── FT-4: operational hygiene run tables ───────────────────────────────────
@@ -2652,24 +2378,20 @@ export function insertDbHealthRun(args: DbHealthRunInsert): number {
  */
 export function listDbHealthRuns(limit: number = 20): DbHealthRunRow[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<DbHealthRunRow>(db, `
     SELECT * FROM db_health_runs
      ORDER BY run_at DESC, id DESC
      LIMIT ?
-  `).all(limit) as DbHealthRunRow[];
+  `, [limit]);
 }
 
-/**
- * Convenience accessor for the most recent fsck run, or null if none
- * have been recorded yet. Used by `rk runs` summary line.
- */
 export function getLatestDbHealthRun(): DbHealthRunRow | null {
   const db = getDb();
-  const row = db.prepare(`
+  const row = queryOne<DbHealthRunRow>(db, `
     SELECT * FROM db_health_runs
      ORDER BY run_at DESC, id DESC
      LIMIT 1
-  `).get() as DbHealthRunRow | undefined;
+  `);
   return row ?? null;
 }
 
@@ -2772,11 +2494,11 @@ export function completeSyncRun(id: number | bigint, args: SyncRunComplete): voi
  */
 export function listSyncRuns(limit: number = 20): SyncRunRow[] {
   const db = getDb();
-  return db.prepare(`
+  return queryAll<SyncRunRow>(db, `
     SELECT * FROM sync_runs
      ORDER BY started_at DESC, id DESC
      LIMIT ?
-  `).all(limit) as SyncRunRow[];
+  `, [limit]);
 }
 
 // ─── FT-5: cross-tool vocabulary + forge-vault path ─────────────────────────
@@ -2812,8 +2534,10 @@ export function setRepoForgeVaultPath(
  */
 export function getRepoForgeVaultPath(slug: string): string | null {
   const db = getDb();
-  const row = db.prepare(
-    'SELECT forge_vault_path FROM repos WHERE slug = ?'
-  ).get(slug) as { forge_vault_path: string | null } | undefined;
+  const row = queryOne<{ forge_vault_path: string | null }>(
+    db,
+    'SELECT forge_vault_path FROM repos WHERE slug = ?',
+    [slug],
+  );
   return row?.forge_vault_path ?? null;
 }

@@ -5,6 +5,7 @@
  * Never rename or reuse IDs. Only append new ones.
  */
 import type { Database as DatabaseType } from 'better-sqlite3';
+import { queryAll } from '../db/row-decoders.js';
 
 export type Domain =
   | 'inventory' | 'code_quality' | 'security_sast' | 'dependencies_sca'
@@ -198,7 +199,7 @@ export interface AuditControlRow {
 }
 
 export function getApplicableControls(db: DatabaseType, appShape: string): AuditControlRow[] {
-  const all = db.prepare('SELECT * FROM audit_controls ORDER BY id').all() as AuditControlRow[];
+  const all = queryAll<AuditControlRow>(db, 'SELECT * FROM audit_controls ORDER BY id');
   return all.filter(c => {
     if (!c.applicable_to) return true;
     let shapes: unknown;

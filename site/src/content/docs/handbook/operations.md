@@ -85,7 +85,7 @@ Error: Could not locate the bindings file
 
 `better-sqlite3` installs via the vendor dual path `prebuild-install || node-gyp rebuild --release`: use a matching prebuild when one is available, otherwise compile from source. A prebuild miss (unsupported Node ABI, arch, or runtime) is expected to fall through to `node-gyp`. That is not a claim that prebuilds cover every platform.
 
-This package's `engines.node` is `>=20`. The addon's own `engines` list (see the locked `better-sqlite3` package) is vendor majors, not a coverage table. Do not treat those majors as a prebuild matrix.
+This package's `engines.node` is `>=22.12`. The addon's own `engines` list (see the locked `better-sqlite3` package) is vendor majors, not a coverage table. Do not treat those majors as a prebuild matrix.
 
 Install C/C++ build tools when the compile path runs:
 - **Ubuntu:** `sudo apt install build-essential`

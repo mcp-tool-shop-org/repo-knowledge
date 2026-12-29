@@ -24,38 +24,31 @@
  */
 import { program } from 'commander';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import Database from 'better-sqlite3';
 import * as readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { hostname } from 'node:os';
 import {
   openDb, getDb, closeDb, getRepo, findRepos, getRelated, getAllRepos, getStats,
+  resolveRepoByRef,
   upsertNote, deleteNote, addRelationship,
-  // F-BE-FT1: lifecycle + cross-rig helpers (provided by DB agent in
-  // migration-006 + init.ts extensions). CLI assumes these signatures;
-  // coordinator reconciles if mismatched.
   upsertRig, listRigs,
   upsertRepoLocalPath,
   deleteRepoBySlug, pruneBatch, archiveRepoBySlug, findStaleArchived,
-  // F-BE-FT2: publish state — bindings + version registry (migration-007).
-  // PUBLISHER_METHODS validates --publisher-method input before reaching
-  // setRepoPackageNames (which throws on bad enum); duplicating the guard
-  // at the CLI layer surfaces a friendlier exit-2 error than a raw throw.
   setRepoPackageNames, listPublishedVersions, getLatestPublishedVersion,
   PUBLISHER_METHODS, PUBLISHED_VERSION_CHANNELS,
-  // `classify` command — curated lifecycle/category setter (status/stage/category).
   setRepoClassification, REPO_STATUSES, REPO_CATEGORIES,
   type RepoStatus, type RepoCategory,
-  // CLI-PR-001 / PR-003: schema-version guard for backup/restore validation
-  // and the doctor preflight on-disk-vs-head check.
   CURRENT_SCHEMA_VERSION,
 } from './db/init.js';
+import { inspectDbForDoctor, openReadOnlyDb, restoreDatabase } from './db/lifecycle.js';
+import { queryAll, queryOne } from './db/row-decoders.js';
 import { syncPublishStateForRepo } from './sync/publish.js';
-import { syncBuildHealthForRepo } from './sync/build-health.js';
+import { createWorkflowActionCache, syncBuildHealthForRepo } from './sync/build-health.js';
+import { DEFAULT_SYNC_CONCURRENCY, mapWithConcurrency } from './sync/concurrency.js';
 import {
   buildFeed, renderFeedText,
   buildRepoDoctor, renderDoctorText,
@@ -334,23 +327,15 @@ owners
 program
   .command('scan <path>')
   .description('Scan a single local repo directory')
-  .action((path: string): void => {
-    // cli-PH-002: precheck the path BEFORE opening the DB so a typo'd path
-    // gets a friendly remedy hint (matching the note/delete not-found pattern)
-    // instead of a bare structured throw from ingestLocalRepo. Both go to
-    // stderr + exit 2; this just adds the actionable hint.
+  .action(async (path: string): Promise<void> => {
     if (!existsSync(path)) {
       console.error(`Error: path not found: ${path}`);
       console.error('Hint: pass a directory that contains a .git repo');
       process.exit(2);
     }
     openDb(config().dbPath);
-    const result = ingestLocalRepo(path);
+    const result = await ingestLocalRepo(path);
     console.log(`Scanned: ${result.name} (${result.docs} docs indexed)`);
-    // cli-PH-003: no rebuildIndex() — ingestLocalRepo upserts via upsertDoc /
-    // upsertRepo, whose row-level INSERT/UPDATE fire migration-005's
-    // trg_repo_search_docs_* + trg_repo_search_repos_* triggers, so the FTS
-    // index is maintained incrementally. A full rebuild here was redundant.
     closeDb();
   });
 
@@ -832,7 +817,7 @@ program
     // Resolve the repo first so we exit 2 cleanly on not-found before we
     // prompt the user for anything.
     const db = getDb();
-    const exists = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
+    const exists = queryOne<{ id: number }>(db, 'SELECT id FROM repos WHERE slug = ?', [slug]);
     if (!exists) {
       console.error(`Error: repo not found: ${slug}`);
       console.error(`Run: rk list  (to see all indexed repos)`);
@@ -876,9 +861,11 @@ program
     openDb(config().dbPath);
 
     const db = getDb();
-    const row = db.prepare(
-      'SELECT id, lifecycle_status FROM repos WHERE slug = ?'
-    ).get(slug) as { id: number; lifecycle_status?: string | null } | undefined;
+    const row = queryOne<{ id: number; lifecycle_status?: string | null }>(
+      db,
+      'SELECT id, lifecycle_status FROM repos WHERE slug = ?',
+      [slug],
+    );
     if (!row) {
       console.error(`Error: repo not found: ${slug}`);
       console.error(`Run: rk list  (to see all indexed repos)`);
@@ -903,9 +890,11 @@ program
 
     // Re-read deprecated_at so we display the canonical timestamp the DB
     // wrote (datetime('now') in SQLite's UTC, not Node's ISO clock).
-    const after = db.prepare(
-      'SELECT deprecated_at FROM repos WHERE slug = ?'
-    ).get(slug) as { deprecated_at: string | null } | undefined;
+    const after = queryOne<{ deprecated_at: string | null }>(
+      db,
+      'SELECT deprecated_at FROM repos WHERE slug = ?',
+      [slug],
+    );
     const deprecatedAt = after?.deprecated_at ?? new Date().toISOString();
     console.log(`Archived: ${slug} (deprecated_at ${deprecatedAt})`);
 
@@ -996,9 +985,10 @@ program
 // public API surface unchanged.
 function getAllReposForVerify(): Array<{ id: number; slug: string; local_path: string | null }> {
   const db = getDb();
-  return db.prepare(
-    'SELECT id, slug, local_path FROM repos ORDER BY owner, name'
-  ).all() as Array<{ id: number; slug: string; local_path: string | null }>;
+  return queryAll<{ id: number; slug: string; local_path: string | null }>(
+    db,
+    'SELECT id, slug, local_path FROM repos ORDER BY owner, name',
+  );
 }
 
 // ─── init-rig ────────────────────────────────────────────────────────────────
@@ -1135,25 +1125,15 @@ program
 // returns the full repo row (not just an id) because drift + versions
 // both need owner/name + bindings + local_path.
 function resolveRepoRow(slug: string): import('./db/init.js').RepoRow | null {
-  const db = getDb();
-  const exact = db.prepare('SELECT * FROM repos WHERE slug = ?').get(slug) as import('./db/init.js').RepoRow | undefined;
-  if (exact) return exact;
-  // Partial match — ordered, LIKE-escaped, ambiguity-aware (sibling of
-  // cli-A-001's resolveRepoId). bind-package and `doctor --refresh` WRITE
-  // through this resolver, so the old `ORDER BY slug LIMIT 1` arbitrary-first-
-  // row pick could silently mutate the wrong repo (e.g. bind an npm publish
-  // identity onto org/shipcheck-plugin when the operator typed "shipcheck").
-  const matches = db.prepare(
-    "SELECT * FROM repos WHERE slug LIKE ? ESCAPE '\\' OR name = ? ORDER BY slug"
-  ).all(`%${escapeLike(slug)}%`, slug) as import('./db/init.js').RepoRow[];
-  if (matches.length === 0) return null;
-  if (matches.length > 1) {
-    console.error(`Error: ambiguous slug "${slug}" — matches: ${matches.map((m) => m.slug).join(', ')}`);
+  const lookup = resolveRepoByRef(slug);
+  if (lookup.status === 'not_found') return null;
+  if (lookup.status === 'ambiguous') {
+    console.error(`Error: ambiguous slug "${slug}" — matches: ${lookup.matches.map((m) => m.slug).join(', ')}`);
     console.error(`Disambiguate by passing the full slug.`);
     closeDb();
     process.exit(2);
   }
-  return matches[0];
+  return lookup.repo;
 }
 
 // ─── versions ────────────────────────────────────────────────────────────────
@@ -1580,37 +1560,14 @@ program
 // Escape LIKE metacharacters so a slug containing % or _ is matched literally
 // rather than as a wildcard (sibling of sync-A-007/db-A-006). Pairs with
 // `ESCAPE '\'` on the LIKE clause.
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
 function resolveRepoId(slug: string): number | null {
-  const db = getDb();
-  // Try exact slug
-  const exact = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
-  if (exact) return exact.id;
-
-  // Try partial match — ordered, LIKE-escaped, ambiguity-aware.
-  const matches = db.prepare(
-    "SELECT id, slug FROM repos WHERE slug LIKE ? ESCAPE '\\' OR name = ? ORDER BY slug"
-  ).all(`%${escapeLike(slug)}%`, slug) as { id: number; slug: string }[];
-
-  if (matches.length === 0) return null;
-  if (matches.length > 1) {
-    console.error(`Error: ambiguous slug "${slug}" — matches: ${matches.map((m) => m.slug).join(', ')}`);
-    console.error(`Disambiguate by passing the full slug.`);
-    closeDb();
-    process.exit(2);
-  }
-  return matches[0].id;
+  const row = resolveRepoRow(slug);
+  return row ? row.id : null;
 }
 
-// cli-A-001: re-resolve the canonical slug from a repo id so success lines
-// echo the resolved target, not the user's (possibly partial) input. Mirrors
-// the diff command's canonical re-resolution at the `diff <slug>` handler.
 function canonicalSlug(repoId: number, fallback: string): string {
   const db = getDb();
-  const row = db.prepare('SELECT slug FROM repos WHERE id = ?').get(repoId) as { slug: string } | undefined;
+  const row = queryOne<{ slug: string }>(db, 'SELECT slug FROM repos WHERE id = ?', [repoId]);
   return row?.slug ?? fallback;
 }
 
@@ -1902,7 +1859,7 @@ audit
       }
     } catch (e: unknown) {
       console.error(`Error: audit import failed: ${(e as Error).message}`);
-      console.error(`Hint: verify <dir> contains run.json, controls.json, findings.json, metrics.json`);
+      console.error(`Hint: verify <dir> contains run.json (required); controls.json, findings.json, metrics.json, and artifacts.json are optional`);
       console.error(`Example: rk audit import ./audits/2026-05-20-shipcheck`);
       process.exit(1);
     }
@@ -2028,12 +1985,16 @@ audit
   .action((opts: { domain?: string; json: boolean }): void => {
     openDb(config().dbPath);
     const db = getDb();
-    let controls: Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
-    if (opts.domain) {
-      controls = db.prepare('SELECT * FROM audit_controls WHERE domain = ? ORDER BY id').all(opts.domain) as Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
-    } else {
-      controls = db.prepare('SELECT * FROM audit_controls ORDER BY domain, id').all() as Array<{ id: string; domain: string; title: string; severity: string; automated: number }>;
-    }
+    const controls = opts.domain
+      ? queryAll<{ id: string; domain: string; title: string; severity: string; automated: number }>(
+          db,
+          'SELECT * FROM audit_controls WHERE domain = ? ORDER BY id',
+          [opts.domain],
+        )
+      : queryAll<{ id: string; domain: string; title: string; severity: string; automated: number }>(
+          db,
+          'SELECT * FROM audit_controls ORDER BY domain, id',
+        );
 
     // CLI-JSON-CORE: serialize the controls rows directly (empty array when
     // none seeded) — the same set the text view groups by domain.
@@ -2220,15 +2181,16 @@ health
   // fsck/drift). The JSON table stays the stdout answer; errors go to stderr.
   .option('--strict', 'Exit non-zero (2) if the --refresh sync surfaced any errors', false)
   .option('--rig <id>', 'Rig id for toolchain observation')
+  .option('--json', 'Emit JSON output (default)', false)
   .option('--text', 'Pretty-text rendering instead of JSON (default: JSON)', false)
-  .action(async (opts: { refresh: boolean; strict: boolean; rig?: string; text: boolean }): Promise<void> => {
+  .action(async (opts: { refresh: boolean; strict: boolean; rig?: string; json: boolean; text: boolean }): Promise<void> => {
     openDb(config().dbPath);
     let refreshErrors = 0;
     if (opts.refresh) {
       refreshErrors = (await refreshAllRepos({ rigId: resolveRigId(opts.rig) })).errorCount;
     }
     const rows = buildHealthTable();
-    if (opts.text) {
+    if (opts.text && !opts.json) {
       console.log(renderHealthTableText(rows));
     } else {
       // Per McIlroy 1978 / jq design — JSON is the default contract.
@@ -2239,36 +2201,29 @@ health
     if (shouldFailStrict(opts.strict, refreshErrors)) process.exit(2);
   });
 
-// Helper used by --refresh paths above. Walks every repo with a
-// non-null local_path and runs syncBuildHealthForRepo against it.
-// Per Tidelift 2024 we never throw — errors are logged per-repo and
-// the walk continues so a partial result beats a crashed portfolio.
-//
-// cli-PH-001: returns the aggregate error count so callers can honor a
-// --strict flag (non-zero exit when the refresh surfaced errors). The
-// per-repo error lines already go to stderr (diagnostic, not the answer).
 async function refreshAllRepos(opts: { rigId?: string }): Promise<{ errorCount: number }> {
   const db = getDb();
-  const repos = db.prepare(`
-    SELECT id, slug, owner, name, local_path
-    FROM repos
-    ORDER BY slug
-  `).all() as Array<{
+  const repos = queryAll<{
     id: number;
     slug: string;
     owner: string | null;
     name: string | null;
     local_path: string | null;
-  }>;
+  }>(db, `
+    SELECT id, slug, owner, name, local_path
+    FROM repos
+    ORDER BY slug
+  `);
+  const actionCache = createWorkflowActionCache();
   let errorCount = 0;
-  for (const r of repos) {
+  await mapWithConcurrency(repos, DEFAULT_SYNC_CONCURRENCY, async (r) => {
     try {
       const summary = await syncBuildHealthForRepo(r.id, {
         slug: r.slug,
         owner: r.owner,
         name: r.name,
         local_path: r.local_path,
-      }, opts);
+      }, { ...opts, actionCache });
       if (summary.errors.length > 0) {
         errorCount += summary.errors.length;
         for (const err of summary.errors) console.error(`  ${r.slug}: ${err}`);
@@ -2277,7 +2232,7 @@ async function refreshAllRepos(opts: { rigId?: string }): Promise<{ errorCount: 
       errorCount += 1;
       console.error(`  ${r.slug}: sync threw — ${(e as Error)?.message ?? String(e)}`);
     }
-  }
+  });
   return { errorCount };
 }
 
@@ -2335,7 +2290,7 @@ program
     // Re-resolve canonical slug from id so partial matches surface
     // the full slug in the diff header.
     const db = getDb();
-    const canonical = db.prepare('SELECT slug FROM repos WHERE id = ?').get(repoId) as { slug: string } | undefined;
+    const canonical = queryOne<{ slug: string }>(db, 'SELECT slug FROM repos WHERE id = ?', [repoId]);
     const report = getRepoDiff(canonical?.slug ?? slug, {
       since: opts.since,
       until: opts.until,
@@ -2559,19 +2514,21 @@ program
     // non-finite case is caught and exits before this is read).
     let backupSchemaVersion = NaN;
     {
-      let probe: InstanceType<typeof Database> | undefined;
+      let probe: ReturnType<typeof openReadOnlyDb> | undefined;
       try {
-        probe = new Database(backupPath, { readonly: true });
-        const hasMeta = probe.prepare(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'"
-        ).get();
+        probe = openReadOnlyDb(backupPath);
+        const hasMeta = queryOne<{ name: string }>(
+          probe,
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'",
+        );
         if (!hasMeta) {
           console.error(`Error: ${backupPath} is not a recognizable rk database (no meta table).`);
           process.exit(2);
         }
-        const row = probe.prepare(
-          "SELECT value FROM meta WHERE key = 'schema_version'"
-        ).get() as { value: string } | undefined;
+        const row = queryOne<{ value: string }>(
+          probe,
+          "SELECT value FROM meta WHERE key = 'schema_version'",
+        );
         backupSchemaVersion = row ? parseInt(row.value, 10) : NaN;
         if (!Number.isFinite(backupSchemaVersion)) {
           console.error(`Error: ${backupPath} has no readable schema_version.`);
@@ -2607,35 +2564,10 @@ program
       }
     }
 
-    // ── Swap ─────────────────────────────────────────────────────────────────
-    // Ensure the destination directory exists, close any open handle, then
-    // copy. closeDb() is idempotent — nothing is open here, but call it so the
-    // singleton can never hold a stale handle across the copy.
-    const dbDir = dirname(cfg.dbPath);
-    if (!existsSync(dbDir)) mkdirSync(dbDir, { recursive: true });
-    closeDb();
-
-    // Remove the destination's WAL/SHM sidecars BEFORE overwriting the main
-    // file. In WAL mode SQLite leaves <db>-wal / <db>-shm on disk; if a stale
-    // (non-checkpointed) WAL survived a crash, replacing only the main .db
-    // file would let SQLite replay that WAL on next open and silently re-apply
-    // post-backup writes — defeating the restore. The backup itself is a
-    // VACUUM INTO copy (no sidecars), so a clean swap means: drop sidecars,
-    // then copy the single snapshot file into place.
-    for (const sidecar of [`${cfg.dbPath}-wal`, `${cfg.dbPath}-shm`]) {
-      if (existsSync(sidecar)) rmSync(sidecar, { force: true });
-    }
-    // Wave-1 verify (atomicity): copy to a sibling temp path FIRST, then
-    // renameSync over the live file. rename is atomic on the same filesystem,
-    // so a failure mid-copy can never leave the live DB half-overwritten /
-    // destroyed with no rollback — the live file is replaced only after the
-    // temp copy fully succeeds.
-    const tmpPath = `${cfg.dbPath}.restore-${Date.now()}`;
+    // ── Swap (staged copy + integrity check + rollback-safe WAL/SHM swap) ────
     try {
-      copyFileSync(backupPath, tmpPath);
-      renameSync(tmpPath, cfg.dbPath);
+      restoreDatabase(backupPath, cfg.dbPath, { closeActiveDb: closeDb });
     } catch (e: unknown) {
-      if (existsSync(tmpPath)) rmSync(tmpPath, { force: true });
       console.error(`Restore failed — live DB unchanged: ${(e as Error).message}`);
       process.exit(2);
     }
@@ -2646,18 +2578,6 @@ program
 // ═══════════════════════════════════════════════════════════════════════════════
 // CLI-PR-003: DOCTOR PREFLIGHT (top-level `rk doctor`)
 // ═══════════════════════════════════════════════════════════════════════════════
-//
-// Distinct from `rk health doctor <slug>` (a single-repo build/dep deep-dive).
-// `rk doctor` is an environment preflight that aggregates EXISTING checks into
-// a green/red report:
-//   - config: resolveConfig advisories + placeholder-owner flag (PR-005)
-//   - dbPath reachable
-//   - on-disk schema_version vs CURRENT_SCHEMA_VERSION
-//   - `gh auth status` shell-out (degrades gracefully when gh is absent)
-//   - current rig present in the rigs table (listRigs)
-//   - last sync_runs / db_health_runs status (listSyncRuns / listDbHealthRuns)
-//
-// --json emits the checks array; --strict exits non-zero when any check is red.
 
 type DoctorStatus = 'green' | 'red' | 'warn';
 
@@ -2667,59 +2587,19 @@ interface DoctorCheck {
   detail: string;
 }
 
-// Run `gh auth status` and classify. Degrades gracefully: a missing gh binary
-// or a non-zero exit becomes a 'warn' (not a hard 'red') because gh is an
-// optional dependency — sync still works against local repos without it.
 function checkGhAuth(): DoctorCheck {
   try {
     const res = spawnSync('gh', ['auth', 'status'], { encoding: 'utf-8', timeout: 10000 });
     if (res.error) {
-      // ENOENT (gh not installed) or spawn failure.
       return { name: 'gh auth', status: 'warn', detail: 'gh CLI not found on PATH (GitHub sync unavailable)' };
     }
     if (res.status === 0) {
       return { name: 'gh auth', status: 'green', detail: 'gh CLI authenticated' };
     }
-    // gh present but not authenticated.
     const msg = (res.stderr || res.stdout || '').split('\n').find((l) => l.trim()) || 'not authenticated';
     return { name: 'gh auth', status: 'warn', detail: `gh CLI not authenticated (${msg.trim()})` };
   } catch (e: unknown) {
     return { name: 'gh auth', status: 'warn', detail: `gh auth check failed: ${(e as Error)?.message ?? String(e)}` };
-  }
-}
-
-// Read the on-disk schema_version directly (separate readonly connection) so we
-// can compare it to CURRENT_SCHEMA_VERSION WITHOUT triggering migrations via
-// openDb (which would mutate the DB during a read-only preflight).
-function checkSchemaVersion(dbPath: string): DoctorCheck {
-  if (!existsSync(dbPath)) {
-    return { name: 'schema version', status: 'red', detail: `database not found: ${dbPath}` };
-  }
-  let probe: InstanceType<typeof Database> | undefined;
-  try {
-    probe = new Database(dbPath, { readonly: true });
-    const hasMeta = probe.prepare(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'"
-    ).get();
-    if (!hasMeta) {
-      return { name: 'schema version', status: 'red', detail: 'no meta table (uninitialized or corrupt DB)' };
-    }
-    const row = probe.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined;
-    const onDisk = row ? parseInt(row.value, 10) : NaN;
-    if (!Number.isFinite(onDisk)) {
-      return { name: 'schema version', status: 'red', detail: 'unreadable schema_version' };
-    }
-    if (onDisk > CURRENT_SCHEMA_VERSION) {
-      return { name: 'schema version', status: 'red', detail: `on-disk v${onDisk} is NEWER than rk head v${CURRENT_SCHEMA_VERSION} — upgrade rk` };
-    }
-    if (onDisk < CURRENT_SCHEMA_VERSION) {
-      return { name: 'schema version', status: 'warn', detail: `on-disk v${onDisk} < head v${CURRENT_SCHEMA_VERSION} — migrations run on next open` };
-    }
-    return { name: 'schema version', status: 'green', detail: `v${onDisk} (matches rk head)` };
-  } catch (e: unknown) {
-    return { name: 'schema version', status: 'red', detail: `cannot read schema_version: ${(e as Error)?.message ?? String(e)}` };
-  } finally {
-    try { probe?.close(); } catch { /* best-effort */ }
   }
 }
 
@@ -2732,7 +2612,7 @@ program
     const cfg = config();
     const checks: DoctorCheck[] = [];
 
-    // 1. Config (folds in PR-005's report — each problem becomes a red check).
+    // 1. Config
     const configReport = buildConfigReport();
     if (configReport.ok) {
       checks.push({ name: 'config', status: 'green', detail: `${configReport.config_path}: no problems` });
@@ -2742,7 +2622,7 @@ program
       }
     }
 
-    // 2. dbPath reachable (parent dir exists + file present).
+    // 2. dbPath reachable
     if (existsSync(cfg.dbPath)) {
       checks.push({ name: 'database', status: 'green', detail: `reachable: ${cfg.dbPath}` });
     } else if (existsSync(dirname(cfg.dbPath))) {
@@ -2751,65 +2631,13 @@ program
       checks.push({ name: 'database', status: 'red', detail: `parent directory missing: ${dirname(cfg.dbPath)}` });
     }
 
-    // 3. Schema version (on-disk vs head) — only meaningful if the DB exists.
-    if (existsSync(cfg.dbPath)) {
-      checks.push(checkSchemaVersion(cfg.dbPath));
-    }
-
-    // 4. gh auth (graceful degrade).
+    // 3. gh auth (graceful degrade)
     checks.push(checkGhAuth());
 
-    // 5 + 6. Rig presence + recent run status — require an open DB. Guard the
-    // whole block so a missing/unopenable DB downgrades to a warn instead of
-    // crashing the preflight.
+    // 4-6. Strict read-only DB inspection (never calls openDb or mutates older DBs).
     if (existsSync(cfg.dbPath)) {
-      try {
-        openDb(cfg.dbPath);
-
-        // 5. Current rig present in the rigs table.
-        const rigId = resolveRigId();
-        const rigs = listRigs();
-        if (rigs.some((r) => r.rig_id === rigId)) {
-          checks.push({ name: 'rig', status: 'green', detail: `current rig "${rigId}" registered` });
-        } else {
-          checks.push({ name: 'rig', status: 'warn', detail: `current rig "${rigId}" not registered — run \`rk init-rig\`` });
-        }
-
-        // 6. Last sync_runs status.
-        const syncRuns = listSyncRuns(1);
-        if (syncRuns.length === 0) {
-          checks.push({ name: 'last sync', status: 'warn', detail: 'no sync runs recorded yet — try `rk sync`' });
-        } else {
-          const last = syncRuns[0];
-          const done = last.finished_at !== null;
-          const clean = last.exit_code === 0;
-          checks.push({
-            name: 'last sync',
-            status: done && clean ? 'green' : 'warn',
-            detail: done
-              ? `#${last.id} ${last.started_at} exit=${last.exit_code}`
-              : `#${last.id} still pending (started ${last.started_at})`,
-          });
-        }
-
-        // 6b. Last db_health_runs (fsck) status.
-        const healthRuns = listDbHealthRuns(1);
-        if (healthRuns.length === 0) {
-          checks.push({ name: 'last fsck', status: 'warn', detail: 'no fsck runs recorded yet — try `rk fsck`' });
-        } else {
-          const last = healthRuns[0];
-          checks.push({
-            name: 'last fsck',
-            status: last.exit_code === 0 ? 'green' : 'warn',
-            detail: `#${last.id} ${last.run_at} exit=${last.exit_code}`,
-          });
-        }
-
-        closeDb();
-      } catch (e: unknown) {
-        try { closeDb(); } catch { /* idempotent */ }
-        checks.push({ name: 'db queries', status: 'red', detail: `could not query DB: ${(e as Error)?.message ?? String(e)}` });
-      }
+      const rigId = resolveRigId();
+      checks.push(...inspectDbForDoctor(cfg.dbPath, CURRENT_SCHEMA_VERSION, rigId));
     }
 
     const redCount = checks.filter((c) => c.status === 'red').length;
@@ -2888,7 +2716,10 @@ program
     const serverJs = join(cliDir, 'mcp', 'server.js');
     const serverTs = join(cliDir, 'mcp', 'server.ts');
     const entry = existsSync(serverJs) ? serverJs : serverTs;
-    await import(pathToFileURL(entry).href);
+    const mod = await import(pathToFileURL(entry).href) as { startMcpServer?: () => Promise<void> };
+    if (typeof mod.startMcpServer === 'function') {
+      await mod.startMcpServer();
+    }
   });
 
 program
