@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-29
+
+### Security & Reliability
+- **SQLite/FTS5 safety, MCP error handling & audit accuracy (`#61`):** Fixed FTS5 rebuild/trigger synchronization, SQLite lifecycle cleanup, MCP server error handling and test coverage (`715/715` tests), and failed npm audit reporting so errored audits never record zero vulnerabilities.
+- **Schema/MCP/docs parity & async non-blocking sync (`#61`):** Aligned TypeScript interfaces, Zod schemas, MCP tool docs, and switched sync operations to non-blocking async paths.
+
+### Accessibility
+- **Docs site WCAG 2.2 AA (`@mcptoolshop/site-theme@^2.4.2`, `#61`):** Upgraded `site/` to `@mcptoolshop/site-theme@^2.4.2`, fixed Starlight search button contrast/label, and verified keyboard-scrollable handbook tables across all 15 tables.
+
 ## [2.3.0] - 2026-12-29
 
 ### Security & Compatibility
