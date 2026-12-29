@@ -47,7 +47,8 @@ BEGIN
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_repo_search_repos_update
-AFTER UPDATE ON repos
+AFTER UPDATE OF slug, description, purpose ON repos
+WHEN OLD.slug IS NOT NEW.slug OR OLD.description IS NOT NEW.description OR OLD.purpose IS NOT NEW.purpose
 BEGIN
   -- db-A-004-DB: when the repo's slug changes, carry the new slug onto
   -- the repo's existing doc/note FTS rows too. Those rows were written

@@ -117,6 +117,18 @@ afterEach(() => {
 });
 
 describe('Intelligence sync', () => {
+  it('rolls back all intelligence facts if a later pattern write fails', async () => {
+    const fixtureDir = join(tmpDir, 'batch');
+    mkdirSync(fixtureDir);
+    createBaseFixtures(fixtureDir);
+    createIntelligenceExport(fixtureDir);
+    const db = getDb();
+    db.exec("CREATE TRIGGER reject_pattern BEFORE INSERT ON repo_facts WHEN NEW.fact_type='dogfood.pattern' BEGIN SELECT RAISE(ABORT, 'reject pattern'); END");
+    const result = await syncDogfood({ localPath: fixtureDir });
+    expect(result.intelligence).toBeUndefined();
+    expect(db.prepare("SELECT * FROM repo_facts WHERE fact_type='dogfood.finding'").all()).toHaveLength(0);
+  });
+
   it('syncs intelligence artifacts alongside dogfood status', async () => {
     const fixtureDir = join(tmpDir, 'dogfood-labs');
     mkdirSync(fixtureDir);

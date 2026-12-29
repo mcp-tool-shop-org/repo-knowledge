@@ -124,3 +124,9 @@ describe('fullSync orchestrator', () => {
     }
   });
 });
+
+it('rolls back an entire local scan if a document fails', () => {
+  getDb().exec("CREATE TRIGGER reject_doc BEFORE INSERT ON repo_docs BEGIN SELECT RAISE(ABORT, 'reject doc'); END");
+  expect(() => ingestLocalRepo(FIXTURE_REPO)).toThrow('reject doc');
+  expect(getDb().prepare('SELECT * FROM repos').all()).toHaveLength(0);
+});

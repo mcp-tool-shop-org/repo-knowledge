@@ -138,6 +138,12 @@ describe('MCP server isolation (ts-A-001)', () => {
     return;
   }
 
+  it('refuses local checkout selection over MCP', () => {
+    const { responses } = exchange([{ id: 1, name: 'sync_dogfood', args: { local_path: 'sample' } }]);
+    expect(responses.get(1)?.result?.isError).toBe(true);
+    expect(responses.get(1)?.result?.content?.[0]?.text).toContain('CLI-only');
+  });
+
   it('opens the isolated temp DB (cwd + rk.config.json), not the repo DB', () => {
     // Seed a repo that only exists in the temp DB. A marker unlikely to ever
     // appear in the real data/knowledge.db.

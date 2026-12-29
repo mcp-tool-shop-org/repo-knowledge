@@ -456,12 +456,32 @@ async function syncIntelligence(options: DogfoodSyncOptions): Promise<Intelligen
   const exp = await loadIntelligenceExport(options);
   if (!exp) return { findings: 0, patterns: 0, recommendations: 0, doctrine: 0, facts_upserted: 0 };
 
-  let factsUpserted = 0;
+  return getDb().transaction(() => writeIntelligence(exp))();
+}
 
-  // Sync findings — keyed by repo so they land on the right repo_id
+function writeIntelligence(exp: IntelligenceExport): IntelligenceSyncResult {
+  let factsUpserted = 0;
+  const rows = getDb().prepare('SELECT slug, id FROM repos').all() as { slug: string; id: number }[];
+  const ids = new Map(rows.map(row => [row.slug, row.id]));
+  const contributors = new Set<number>();
+  const findings = new Map<string, Set<number>>();
+  const surfacesByName = new Map<string, Set<number>>();
+  function add(index: Map<string, Set<number>>, key: string, id: number) {
+    if (!index.has(key)) index.set(key, new Set());
+    index.get(key)!.add(id);
+  }
+  function matches(index: Map<string, Set<number>>, keys: string[]) {
+    const result = new Set<number>();
+    for (const key of keys) for (const id of index.get(key) ?? []) result.add(id);
+    return result;
+  }
+
   for (const f of exp.findings) {
-    const repoId = getRepoIdBySlug(f.repo);
+    const repoId = ids.get(f.repo);
     if (!repoId) continue;
+    contributors.add(repoId);
+    add(findings, f.finding_id, repoId);
+    add(surfacesByName, f.product_surface, repoId);
 
     upsertFact(repoId, 'dogfood.finding', f.finding_id, JSON.stringify({
       title: f.title,
@@ -474,23 +494,11 @@ async function syncIntelligence(options: DogfoodSyncOptions): Promise<Intelligen
     factsUpserted++;
   }
 
-  // Sync patterns — these are portfolio-level facts. F-DB-008: index
-  // each pattern on EVERY repo that contributes a source finding, not
-  // just the first one. Patterns are cross-repo by definition; pinning
-  // them to a single repo makes `rk show <slug>` blind to portfolio
-  // findings that materially affect that repo. Use a per-pattern
-  // seenRepos guard so the SAME repo doesn't get redundant upserts
-  // when multiple findings on it feed into the pattern.
+  // A pattern belongs to each contributing repo once.
   for (const p of exp.patterns) {
     const surfaces = p.dimensions?.product_surfaces || [];
     const surfaceKey = surfaces.join(',') || 'general';
-    const seenRepos = new Set<number>();
-    for (const f of exp.findings) {
-      if (!p.source_finding_ids.includes(f.finding_id)) continue;
-      const repoId = getRepoIdBySlug(f.repo);
-      if (!repoId) continue;
-      if (seenRepos.has(repoId as number)) continue;
-      seenRepos.add(repoId as number);
+    for (const repoId of matches(findings, p.source_finding_ids)) {
       upsertFact(repoId, 'dogfood.pattern', p.pattern_id, JSON.stringify({
         title: p.title,
         pattern_kind: p.pattern_kind,
@@ -506,16 +514,10 @@ async function syncIntelligence(options: DogfoodSyncOptions): Promise<Intelligen
   }
 
   // Sync recommendations — F-DB-008: index each recommendation on every
-  // contributing repo whose surface matches, with seenRepos dedup.
+  // contributing repo whose surface matches, once per repository.
   for (const r of exp.recommendations) {
     const surfaces = r.applies_to?.product_surfaces || [];
-    const seenRepos = new Set<number>();
-    for (const f of exp.findings) {
-      if (!surfaces.includes(f.product_surface)) continue;
-      const repoId = getRepoIdBySlug(f.repo);
-      if (!repoId) continue;
-      if (seenRepos.has(repoId as number)) continue;
-      seenRepos.add(repoId as number);
+    for (const repoId of matches(surfacesByName, surfaces)) {
       upsertFact(repoId, 'dogfood.recommendation', r.recommendation_id, JSON.stringify({
         title: r.title,
         recommendation_kind: r.recommendation_kind,
@@ -531,14 +533,9 @@ async function syncIntelligence(options: DogfoodSyncOptions): Promise<Intelligen
 
   // Sync doctrine — F-DB-008: doctrine is org-wide, index it on every
   // repo represented in the findings list so `rk show <slug>` surfaces
-  // applicable org-wide rules. seenRepos dedup keeps it idempotent.
+  // applicable org-wide rules.
   for (const d of exp.doctrine) {
-    const seenRepos = new Set<number>();
-    for (const f of exp.findings) {
-      const repoId = getRepoIdBySlug(f.repo);
-      if (!repoId) continue;
-      if (seenRepos.has(repoId as number)) continue;
-      seenRepos.add(repoId as number);
+    for (const repoId of contributors) {
       upsertFact(repoId, 'dogfood.doctrine', d.doctrine_id, JSON.stringify({
         title: d.title,
         doctrine_kind: d.doctrine_kind,

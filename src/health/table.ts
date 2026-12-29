@@ -13,8 +13,8 @@
  *   - action_health : red/yellow/green per CISA Mar 2025 / OpenSSF 2024
  *   - toolchain_drift: boolean per JetBrains 2025
  */
-import { getDb, getPortfolioHealth, getToolchainDrift, listWorkflowActions } from '../db/init.js';
-import type { PortfolioHealthRow } from '../db/init.js';
+import { getDb, getPortfolioHealth, computeToolchainDrift } from '../db/init.js';
+import type { PortfolioHealthRow, ObservedToolchainRow, WorkflowActionRow } from '../db/init.js';
 import { bold, colorByStatus } from '../colors.js';
 
 export interface HealthTableRow {
@@ -47,10 +47,22 @@ export function buildHealthTable(): HealthTableRow[] {
   const portfolio = getPortfolioHealth();
   const rows: HealthTableRow[] = [];
 
+  const db = getDb();
+  const byRepo = new Map<string, WorkflowActionRow[]>();
+  const observations = new Map<string, ObservedToolchainRow[]>();
+  for (const row of db.prepare('SELECT r.slug, a.* FROM repo_workflow_actions a JOIN repos r ON r.id=a.repo_id')
+    .iterate() as Iterable<WorkflowActionRow & { slug: string }>) {
+    if (!byRepo.has(row.slug)) byRepo.set(row.slug, []);
+    byRepo.get(row.slug)!.push(row);
+  }
+  for (const row of db.prepare('SELECT r.slug, o.* FROM repo_observed_toolchain o JOIN repos r ON r.id=o.repo_id WHERE r.toolchain_pin IS NOT NULL')
+    .iterate() as Iterable<ObservedToolchainRow & { slug: string }>) {
+    if (!observations.has(row.slug)) observations.set(row.slug, []);
+    observations.get(row.slug)!.push(row);
+  }
   for (const r of portfolio) {
-    const repoId = getRepoIdBySlug_local(r.slug);
-    const drift = repoId ? getToolchainDrift(repoId) : [];
-    const actions = repoId ? listWorkflowActions(repoId) : [];
+    const drift = r.toolchain_pin ? computeToolchainDrift(r.toolchain_pin, observations.get(r.slug) ?? []) : [];
+    const actions = byRepo.get(r.slug) ?? [];
 
     rows.push({
       slug: r.slug,
@@ -119,7 +131,7 @@ function gradeDep(r: PortfolioHealthRow): HealthTableRow['dep_health'] {
 //   - red:    any pin_quality='branch' (worst, mutable per CISA)
 //   - yellow: any 'major' or 'mutable-semver' (without immutable_publisher)
 //   - green:  all 'sha' or 'immutable-semver' or no actions at all
-function gradeActions(actions: ReturnType<typeof listWorkflowActions>): HealthTableRow['action_pin_health'] {
+function gradeActions(actions: WorkflowActionRow[]): HealthTableRow['action_pin_health'] {
   if (actions.length === 0) return 'unknown';
   let hasBranch = false;
   let hasMajor = false;
@@ -134,7 +146,7 @@ function gradeActions(actions: ReturnType<typeof listWorkflowActions>): HealthTa
   return 'green';
 }
 
-function worstPinQuality(actions: ReturnType<typeof listWorkflowActions>): string | null {
+function worstPinQuality(actions: WorkflowActionRow[]): string | null {
   if (actions.length === 0) return null;
   // Ordered worst → best so we can return the first hit per the priority.
   const order = ['branch', 'major', 'mutable-semver', 'immutable-semver', 'sha'] as const;
@@ -152,16 +164,6 @@ function parseCveCount(json: string | null): number {
   } catch {
     return 0;
   }
-}
-
-// Local helper — the public getRepoIdBySlug is in db/init.ts but already
-// imported by parent CLI code; we keep this internal so the build-health
-// renderer doesn't accidentally take a load-bearing dep on a public API
-// surface for one lookup.
-function getRepoIdBySlug_local(slug: string): number | null {
-  const db = getDb();
-  const row = db.prepare('SELECT id FROM repos WHERE slug = ?').get(slug) as { id: number } | undefined;
-  return row?.id ?? null;
 }
 
 /**

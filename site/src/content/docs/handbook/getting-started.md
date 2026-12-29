@@ -76,4 +76,4 @@ rk find "authentication"
 
 ## Configuration
 
-All settings live in `rk.config.json` in your workspace root. Edit this file to change database path, GitHub owners, or local scan directories. See the [Reference](/handbook/reference/) page for the full schema.
+All settings live in `rk.config.json` in your workspace root. Edit this file to change database path, GitHub owners, or local scan directories. See the [Reference](/repo-knowledge/handbook/reference/) page for the full schema.

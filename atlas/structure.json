@@ -2580,7 +2580,7 @@
           "path": "AUDIT-WORKLIST.md"
         },
         {
-          "hash": "e57108a70426c2a998e233c2e4ab58b09338927e3da1a1355dc05d4e20773a71",
+          "hash": "1287bf35bf38fc64492c4647e91336271a77cd604986db711969b397012dd178",
           "path": "CHANGELOG.md"
         },
         {
@@ -2720,11 +2720,11 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "b183c733001e9aeadb3ff70877108d06040056bc2804f148ad5c8031ce2493e7",
+          "hash": "38ac384f133cd782b4e31c5422f31c717214e96373b7e479a97840654c0da223",
           "path": "package-lock.json"
         },
         {
-          "hash": "9b9b3714f067fce174dc732bd45b498face030fa7f154ef2dd07bbac58019261",
+          "hash": "39252497bed1dde8091284480963abcc3027d3f900ab2c3ba70fcd3b79cf0737",
           "path": "package.json"
         },
         {
@@ -3035,15 +3035,15 @@
             {
               "in": "listReleases",
               "kind": "catch",
-              "line": 69
+              "line": 75
             },
             {
               "in": "listReleases",
               "kind": "catch",
-              "line": 73
+              "line": 79
             }
           ],
-          "hash": "f8442e1db51b5d3ed7af5b4e4aa53fff633056e2f28b54cbb1b0ccff97b15c80",
+          "hash": "1298fc7f7bef8434cc4fb1c062f3e9c49b40c629cfb6419b5df4b2388dbd87df",
           "importNames": [
             {
               "form": "require",
@@ -3142,11 +3142,51 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "c7c4430187f65ae5492eb9b95e4662ad80a1ec0e0a07c487461e14e709a3d466",
+          "hash": "fa8694ce981f15032a82a20ecbb790a2ba04d801e240e3e3f7499a750616c920",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "chromium"
+                }
+              ],
+              "purl": "pkg:npm/playwright",
+              "specifier": "playwright",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 3,
+              "names": [
+                {
+                  "name": "preview"
+                }
+              ],
+              "purl": "pkg:npm/astro",
+              "specifier": "astro",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/astro"
+            },
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/playwright"
+            }
+          ],
+          "path": "site/check-a11y.mjs"
+        },
+        {
+          "hash": "e3e03e406fe0a7eb66984970d13a305a9841461ee4a330c78e85f1335a7c1984",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "17ed487ab5049bb52f8c5e35f77f21be7da639f1fb6a3fa70e9b02ffabfe7be6",
+          "hash": "174a9e1159d5f67f24a5d470b1c7c2860c9aa7de4a5d4f1fbd5addde15796164",
           "path": "site/package.json"
         },
         {
@@ -3195,7 +3235,7 @@
           "path": "site/src/content/docs/handbook/beginners.md"
         },
         {
-          "hash": "2a035bf24a658a0e039cc9168afe197ca86af1d68c83f4e885b0dfba8396454b",
+          "hash": "2439d288e94d723f3624101c514d2efc00a0f6635d2e69b68a67515f9ce6921b",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
@@ -3203,7 +3243,7 @@
           "path": "site/src/content/docs/handbook/index.md"
         },
         {
-          "hash": "eb33c598b75137857414c91eb6205e335de180a634ea3138446cd1110bd05251",
+          "hash": "6305498b221e28b1dec7df715166506c4c9e4b32f18b65b66e8d0eef266497c4",
           "path": "site/src/content/docs/handbook/mcp-server.md"
         },
         {
@@ -3223,7 +3263,7 @@
           "path": "site/src/content/docs/handbook/usage.md"
         },
         {
-          "hash": "391533713539035d3c92282579d43de0f137067867fdb502d7eaea3c74601d2a",
+          "hash": "86518a1ef798bb702b730ea6174d3c97c5c3e9e7eb7872ca7170c1f7e276f97d",
           "importNames": [
             {
               "form": "import",
@@ -3353,11 +3393,11 @@
           "path": "site/src/site-config.ts"
         },
         {
-          "hash": "29ee8df91833e694bdba973126b34a6177de4cf01dab6d9ef7d3126e8e2b67fb",
+          "hash": "f3d5d43c2a9683ad5df2917538c196cd124d27310653d85b1d6b1f4ea7f08c05",
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "369a781c5742e05ef26ecee3e34941b9d92bb33540a6d2aa8b35eb7ac8363c5d",
+          "hash": "30c1dd982adc5b83e04801a59ed83a5f3cfef55e1fe3aea2307e7852cd88c9a0",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -3432,130 +3472,130 @@
             {
               "in": "readJson",
               "kind": "catch",
+              "line": 32
+            },
+            {
+              "in": "readJson",
+              "kind": "throw",
               "line": 33
             },
             {
               "in": "readJson",
-              "kind": "throw",
-              "line": 34
+              "kind": "catch",
+              "line": 37
             },
             {
               "in": "readJson",
-              "kind": "catch",
+              "kind": "throw",
               "line": 38
             },
             {
-              "in": "readJson",
+              "in": "normalizePassRate",
               "kind": "throw",
-              "line": 39
+              "line": 54
             },
             {
               "in": "normalizePassRate",
               "kind": "throw",
-              "line": 55
-            },
-            {
-              "in": "normalizePassRate",
-              "kind": "throw",
-              "line": 59
+              "line": 58
             },
             {
               "in": "validate",
               "kind": "throw",
-              "line": 194
+              "line": 193
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 265
+              "line": 264
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 275
+              "line": 274
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 284
+              "line": 283
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 287
+              "line": 286
             },
             {
               "in": "validateControlIds",
               "kind": "throw",
-              "line": 330
+              "line": 329
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 356
+              "line": 353
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 364
+              "line": 361
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 368
+              "line": 365
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 379
+              "line": 376
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 384
+              "line": 381
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 400
+              "line": 397
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 410
+              "line": 407
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 415
+              "line": 412
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 424
+              "line": 421
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 430
+              "line": 427
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 434
+              "line": 431
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 442
+              "line": 439
             },
             {
               "in": "importAuditInline",
               "kind": "throw",
-              "line": 689
+              "line": 681
             }
           ],
-          "hash": "f55a10fc54bb780bd322bd7fec308046ca8d12f39ca4bba506810ead62a5e628",
+          "hash": "e3b854ea757a95da6d2bc3333ea2a69914d7a2877d7c6d13c17aa99b29cadbdc",
           "importNames": [
             {
               "form": "import",
@@ -3573,13 +3613,11 @@
           ],
           "importOrder": [
             "src/db/init.ts",
-            "src/search/fts.ts",
             "src/audit/controls.ts"
           ],
           "importsFiles": [
             "src/audit/controls.ts",
-            "src/db/init.ts",
-            "src/search/fts.ts"
+            "src/db/init.ts"
           ],
           "packages": [
             {
@@ -4218,6 +4256,7 @@
             "archiveRepoBySlug",
             "closeDb",
             "completeSyncRun",
+            "computeToolchainDrift",
             "deleteNote",
             "deleteRepoBySlug",
             "findRepos",
@@ -4314,80 +4353,80 @@
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 577
+              "line": 583
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 579
+              "line": 585
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 621
+              "line": 627
             },
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 634
+              "line": 640
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 637
+              "line": 643
             },
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 661
+              "line": 667
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 664
+              "line": 670
             },
             {
               "in": "getDb",
               "kind": "throw",
-              "line": 702
+              "line": 708
             },
             {
               "in": "addRelationship",
               "kind": "throw",
-              "line": 1015
+              "line": 1021
             },
             {
               "in": "setRepoPackageNames",
               "kind": "throw",
-              "line": 1786
+              "line": 1792
             },
             {
               "in": "setRepoClassification",
               "kind": "throw",
-              "line": 1865
+              "line": 1871
             },
             {
               "in": "setRepoClassification",
               "kind": "throw",
-              "line": 1874
+              "line": 1880
             },
             {
               "in": "upsertWorkflowAction",
               "kind": "throw",
-              "line": 2298
+              "line": 2304
             },
             {
-              "in": "getToolchainDrift",
+              "in": "computeToolchainDrift",
               "kind": "catch",
-              "line": 2447
+              "line": 2457
             },
             {
               "in": "setRepoCiStatus",
               "kind": "throw",
-              "line": 2484
+              "line": 2494
             }
           ],
-          "hash": "bcbfbfb1bdb318c768eeb353a77b1c4612e18fe180622fcda1ee5c0a6972abb0",
+          "hash": "ca13bfb536491f2056e6adb36e39c375f1a4afdaf5231dd960ddfbaf871aab1c",
           "importNames": [
             {
               "form": "import",
@@ -4573,7 +4612,7 @@
           "path": "src/db/migration-004-findings-idempotent.sql"
         },
         {
-          "hash": "ea1fb637d8b4291934dcb70e75f0a05e080432809df023be04ce89a860a93d79",
+          "hash": "26c22f35cb503ed8df6fe0f7fbb0c6b211a933e547b1cc87a6fc22e3cd6313cd",
           "path": "src/db/migration-005-fts-triggers.sql"
         },
         {
@@ -4764,10 +4803,10 @@
             {
               "in": "parseCveCount",
               "kind": "catch",
-              "line": 152
+              "line": 164
             }
           ],
-          "hash": "9fdce63b4f3d1b69151096331eea74bd8fd85b1be1e35d7d211b69e1a70b1cd5",
+          "hash": "164502c565edcd68fc71257573ded22a75377dc7739011724e124ebce5ea8d75",
           "importOrder": [
             "src/db/init.ts",
             "src/colors.ts"
@@ -4843,20 +4882,20 @@
             },
             {
               "kind": "catch",
-              "line": 786
+              "line": 790
             },
             {
               "in": "tryParse",
               "kind": "catch",
-              "line": 1201
+              "line": 1205
             },
             {
               "in": "shutdown",
               "kind": "catch",
-              "line": 1217
+              "line": 1221
             }
           ],
-          "hash": "487e8b179a28989ecee24ebb9e7210f01c068317ed2404d966e08599d65c4985",
+          "hash": "6edf428e8a7e42c3361d6c9ce199ed04d21f5291bf7fcfc0a6caa8209d6b2f63",
           "importNames": [
             {
               "form": "import",
@@ -4936,7 +4975,7 @@
             {
               "calls": [
                 {
-                  "line": 1180,
+                  "line": 1184,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
@@ -4951,7 +4990,7 @@
             {
               "calls": [
                 {
-                  "line": 1180,
+                  "line": 1184,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
@@ -5005,37 +5044,32 @@
             {
               "in": "syncNpmAudit",
               "kind": "catch",
-              "line": 141
+              "line": 142
             },
             {
               "in": "syncNpmAudit",
               "kind": "catch",
-              "line": 168
+              "line": 169
             },
             {
               "in": "scanWorkflowActions",
               "kind": "catch",
-              "line": 286
+              "line": 287
             },
             {
               "in": "scanWorkflowActions",
               "kind": "catch",
-              "line": 304
+              "line": 307
             },
             {
               "in": "resolveActionSha",
               "kind": "catch",
-              "line": 398
+              "line": 407
             },
             {
               "in": "probeImmutablePublisher",
               "kind": "catch",
-              "line": 430
-            },
-            {
-              "in": "syncCiStatus",
-              "kind": "catch",
-              "line": 504
+              "line": 439
             },
             {
               "in": "syncCiStatus",
@@ -5043,50 +5077,56 @@
               "line": 513
             },
             {
-              "in": "scanWorkflowPermissions",
+              "in": "syncCiStatus",
               "kind": "catch",
-              "line": 609
+              "line": 522
             },
             {
               "in": "scanWorkflowPermissions",
               "kind": "catch",
-              "line": 621
+              "line": 618
+            },
+            {
+              "in": "scanWorkflowPermissions",
+              "kind": "catch",
+              "line": 630
             },
             {
               "in": "runVersion",
               "kind": "catch",
-              "line": 757
+              "line": 766
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 823
+              "line": 832
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 844
+              "line": 853
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 861
+              "line": 870
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 891
+              "line": 900
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 909
+              "line": 918
             }
           ],
-          "hash": "ca0e6d4cb8edbb9e61e2e6998a5cad09259ac8dcaecc8e0c1f6fe6c465f193d5",
+          "hash": "8fd669353a02fc08dd05a060e80469413bedb9c2d6ac8c173bd4aea11f209101",
           "importsFiles": [
             "src/db/init.ts",
             "src/sync/exec-bin.ts",
+            "src/sync/github.ts",
             "src/sync/publish.ts"
           ],
           "path": "src/sync/build-health.ts",
@@ -5094,7 +5134,7 @@
             {
               "calls": [
                 {
-                  "line": 139,
+                  "line": 140,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -5109,7 +5149,30 @@
             {
               "calls": [
                 {
-                  "line": 476,
+                  "line": 341,
+                  "name": "isGitHubSegment",
+                  "passed": true,
+                  "target": {
+                    "file": "src/sync/github.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "scanWorkflowActions"
+            },
+            {
+              "calls": [
+                {
+                  "line": 477,
+                  "name": "isGitHubSegment",
+                  "target": {
+                    "file": "src/sync/github.ts"
+                  }
+                },
+                {
+                  "line": 485,
                   "name": "withTransientRetrySync",
                   "target": {
                     "file": "src/sync/publish.ts"
@@ -5124,7 +5187,7 @@
             {
               "calls": [
                 {
-                  "line": 754,
+                  "line": 763,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -5140,7 +5203,7 @@
             {
               "calls": [
                 {
-                  "line": 754,
+                  "line": 763,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -5155,7 +5218,7 @@
             {
               "calls": [
                 {
-                  "line": 139,
+                  "line": 140,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -5163,28 +5226,45 @@
                   "via": "syncNpmAudit"
                 },
                 {
-                  "line": 810,
+                  "line": 819,
                   "name": "appendDepAuditHistory",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 833,
+                  "line": 341,
+                  "name": "isGitHubSegment",
+                  "passed": true,
+                  "target": {
+                    "file": "src/sync/github.ts"
+                  },
+                  "via": "scanWorkflowActions"
+                },
+                {
+                  "line": 842,
                   "name": "upsertWorkflowAction",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 854,
+                  "line": 863,
                   "name": "upsertWorkflowPermissions",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 476,
+                  "line": 477,
+                  "name": "isGitHubSegment",
+                  "target": {
+                    "file": "src/sync/github.ts"
+                  },
+                  "via": "syncCiStatus"
+                },
+                {
+                  "line": 485,
                   "name": "withTransientRetrySync",
                   "target": {
                     "file": "src/sync/publish.ts"
@@ -5192,21 +5272,21 @@
                   "via": "syncCiStatus"
                 },
                 {
-                  "line": 870,
+                  "line": 879,
                   "name": "setRepoCiStatus",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 882,
+                  "line": 891,
                   "name": "upsertFact",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 754,
+                  "line": 763,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -5214,7 +5294,7 @@
                   "via": "runVersion"
                 },
                 {
-                  "line": 901,
+                  "line": 910,
                   "name": "upsertObservedToolchain",
                   "target": {
                     "file": "src/db/init.ts"
@@ -5297,7 +5377,7 @@
               "line": 428
             }
           ],
-          "hash": "e2d938372ff073694009692620e6426a5dfe2e5b902c8adf796fbfc570816737",
+          "hash": "52b8b95e19800fba35c6e5f39a7fa8d98eaf00a73806198a876f3531ae8cb972",
           "importsFiles": [
             "src/db/init.ts",
             "src/sync/swarm.ts"
@@ -5315,7 +5395,9 @@
           "exports": [
             "fetchGitHubRepos",
             "fetchReleases",
-            "syncGitHub"
+            "isGitHubSegment",
+            "syncGitHub",
+            "validateGhIdentifier"
           ],
           "failurePaths": [
             {
@@ -5331,35 +5413,35 @@
             {
               "in": "fetchGitHubReposSimple",
               "kind": "catch",
-              "line": 151
+              "line": 155
             },
             {
               "in": "fetchGitHubReposSimple",
               "kind": "catch",
-              "line": 167
+              "line": 171
             },
             {
               "in": "fetchReleases",
               "kind": "catch",
-              "line": 236
+              "line": 240
             },
             {
               "in": "fetchReleases",
               "kind": "catch",
-              "line": 242
+              "line": 246
             },
             {
               "in": "syncGitHub",
               "kind": "catch",
-              "line": 432
+              "line": 436
             },
             {
               "in": "syncGitHub",
               "kind": "catch",
-              "line": 492
+              "line": 496
             }
           ],
-          "hash": "a3f5d2e2d28a08333ddbec6fde03875c436ab8877d34d6dc37a68bd1359b6517",
+          "hash": "6d54728f62e1c110b8cf85003b2a07448fc8ac0489dbf18f0c97b3b7ce48a045",
           "importsFiles": [
             "src/db/init.ts"
           ],
@@ -5373,24 +5455,23 @@
             {
               "in": "fullSync",
               "kind": "catch",
-              "line": 196
+              "line": 195
             },
             {
               "in": "fullSync",
               "kind": "catch",
-              "line": 210
+              "line": 209
             },
             {
               "in": "fullSync",
               "kind": "throw",
-              "line": 215
+              "line": 214
             }
           ],
-          "hash": "9c9ee507d78ff18d30a00fb996f6ec5e9fe6dd6c362936e7336916af15cff907",
+          "hash": "92388aaa061b17001fd091de6543b5bd64342b11817f63bb0de7e93604e7842e",
           "importOrder": [
             "src/sync/github.ts",
             "src/sync/local.ts",
-            "src/search/fts.ts",
             "src/db/init.ts",
             "src/config.ts",
             "src/sync/publish.ts",
@@ -5399,7 +5480,6 @@
           "importsFiles": [
             "src/config.ts",
             "src/db/init.ts",
-            "src/search/fts.ts",
             "src/sync/build-health.ts",
             "src/sync/github.ts",
             "src/sync/local.ts",
@@ -5449,15 +5529,15 @@
             {
               "in": "walk",
               "kind": "catch",
-              "line": 460
+              "line": 462
             },
             {
               "in": "walk",
               "kind": "catch",
-              "line": 487
+              "line": 489
             }
           ],
-          "hash": "964ad93c6ef747845fc20481fa8e89f288a364e5e5d4484cab6801d8a2fd66ce",
+          "hash": "77d0b9f5a1dcb79cefa39acc83261cdfb7423c8cf2120c88b2b691bcd471870b",
           "importsFiles": [
             "src/db/init.ts"
           ],
@@ -5477,132 +5557,127 @@
             {
               "in": "withTransientRetrySync",
               "kind": "catch",
-              "line": 111
+              "line": 109
             },
             {
               "in": "withTransientRetrySync",
               "kind": "throw",
-              "line": 113
+              "line": 111
             },
             {
               "in": "withTransientRetry",
               "kind": "catch",
-              "line": 145
+              "line": 143
             },
             {
               "in": "withTransientRetry",
               "kind": "throw",
-              "line": 150
+              "line": 148
             },
             {
-              "in": "validateGhIdentifier",
+              "in": "validateNpmName",
               "kind": "throw",
-              "line": 178
+              "line": 174
             },
             {
-              "in": "validateGhIdentifier",
+              "in": "validateNpmName",
               "kind": "throw",
               "line": 181
             },
             {
-              "in": "validateNpmName",
+              "in": "validatePypiName",
+              "kind": "throw",
+              "line": 195
+            },
+            {
+              "in": "validatePypiName",
               "kind": "throw",
               "line": 198
             },
             {
-              "in": "validateNpmName",
-              "kind": "throw",
-              "line": 204
-            },
-            {
-              "in": "validatePypiName",
-              "kind": "throw",
-              "line": 218
-            },
-            {
-              "in": "validatePypiName",
-              "kind": "throw",
-              "line": 221
-            },
-            {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 254
+              "line": 231
             },
             {
               "in": "syncNpmVersion",
               "kind": "throw",
-              "line": 279
+              "line": 256
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 293
+              "line": 270
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 307
+              "line": 284
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 371
+              "line": 348
             },
             {
               "in": "syncPyPIVersion",
               "kind": "throw",
-              "line": 396
+              "line": 373
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 410
+              "line": 387
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 424
+              "line": 401
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 496
+              "line": 473
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 514
+              "line": 491
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 525
+              "line": 502
             },
             {
               "in": "apply",
               "kind": "catch",
-              "line": 604
+              "line": 581
+            },
+            {
+              "in": "syncPublishStateForRepo",
+              "kind": "catch",
+              "line": 592
+            },
+            {
+              "in": "syncPublishStateForRepo",
+              "kind": "catch",
+              "line": 603
             },
             {
               "in": "syncPublishStateForRepo",
               "kind": "catch",
               "line": 615
-            },
-            {
-              "in": "syncPublishStateForRepo",
-              "kind": "catch",
-              "line": 626
-            },
-            {
-              "in": "syncPublishStateForRepo",
-              "kind": "catch",
-              "line": 638
             }
           ],
-          "hash": "c59719a54f53083e2253fe85a99a05ca0beec56fe6877f13bee6937cb672b81b",
-          "importsFiles": [
+          "hash": "382d22b589f3cad41b85376da1a66f199aed21a964e7de39af7ab4c85c857f92",
+          "importOrder": [
+            "src/sync/github.ts",
             "src/db/init.ts"
+          ],
+          "importsFiles": [
+            "src/db/init.ts",
+            "src/sync/github.ts"
           ],
           "path": "src/sync/publish.ts"
         },
@@ -5655,7 +5730,7 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 77,
+          "reads": 76,
           "where": [
             "caller"
           ],
@@ -5732,7 +5807,7 @@
           "writes": 1
         }
       ],
-      "outsideReads": 91,
+      "outsideReads": 90,
       "outsideWrites": 6,
       "role": "code",
       "testRunners": [
@@ -5849,7 +5924,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "f63fd71ed26dfa29f6169c34434d28bcc2fe252a8c0d0dc1b709142e8117431c",
+          "hash": "81fea7cdda6b60c242d4264b898da7f680e7d4585fcae27257fa0efa2251775d",
           "importNames": [
             {
               "form": "import",
@@ -6470,7 +6545,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "6ab134ed61efea9944802a52c5eceeab97cfe172a4a166d701ff6b6ab8b8445b",
+          "hash": "a01725e410fcba6b3d2377a6e94288cacf07b9eae01e611e616d1e206da200e3",
           "importNames": [
             {
               "form": "import",
@@ -7101,7 +7176,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "edc7d2787461c32d9c1ec0aa01383efbb1f915bc4474ed0dc04134198bd314e5",
+          "hash": "df01cc16e921bfee0d1e0e3b59de9c29895af803ab29e27c57952b91487791e8",
           "importNames": [
             {
               "form": "import",
@@ -7115,6 +7190,9 @@
                 },
                 {
                   "name": "expect"
+                },
+                {
+                  "name": "vi"
                 },
                 {
                   "name": "beforeEach"
@@ -7182,7 +7260,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "c1b459881e8f5b9c5e82905e90dc6272b151a1ffab8ca58b7680eb109f98e689",
+          "hash": "b64fcc35c950f03aab4c7f5c05ef5fadf835433c13a01b764f60761afb53ef66",
           "importNames": [
             {
               "form": "import",
@@ -7809,7 +7887,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "096694c422b0c87abdbd000e5afaedc9eecc537a556ab20732f6019d772180bc",
+          "hash": "1b7e66b406fe646eb95c43fe46d3f7fffe53eaabd343361b53df78a309bad88b",
           "importNames": [
             {
               "form": "import",
@@ -7897,7 +7975,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "b540d8a31fa41125c0f566025ff1cd6ea8d72f37eec397f2af08d4ec4fb8c25e",
+          "hash": "cfb162dcad0c7e637ef3a7ef402e37f68d2222b7acc6729e5b995f9abf1a7fce",
           "importNames": [
             {
               "form": "import",
@@ -7985,7 +8063,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "539426aac81b107d25ce680b791253cba1d3863f2f4f4a0407e1ade466f7e2ff",
+          "hash": "63dfe5557481557a594cbf005c9a80a69601fcff38409431043de53c5a73e1e9",
           "importNames": [
             {
               "form": "import",
@@ -9175,8 +9253,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "58373e11cc83e8afe7177a0350b58647fb177424",
-    "tracked": 785
+    "commit": "3583669c2ad5845470e5c38a2032af414ff8322d",
+    "tracked": 786
   },
   "landings": [
     {
@@ -9671,7 +9749,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "2.2.0"
+      "version": "2.2.1"
     },
     {
       "name": "site",
@@ -9837,8 +9915,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.2.0",
-      "version": "2.2.0",
+      "range": "^2.4.1",
+      "version": "2.4.1",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -9869,6 +9947,16 @@
       "purl": "pkg:npm/tailwindcss",
       "range": "^4.2.0",
       "version": "4.3.3",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "playwright",
+      "purl": "pkg:npm/playwright",
+      "range": "^1.66.1",
+      "version": "1.66.1",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -9913,7 +10001,7 @@
       "name": "@mcptoolshop/repo-knowledge",
       "purl": "pkg:npm/%40mcptoolshop/repo-knowledge",
       "repository": "https://github.com/mcp-tool-shop-org/repo-knowledge",
-      "version": "2.2.0"
+      "version": "2.2.1"
     }
   ],
   "submodules": [],

@@ -19,6 +19,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'fs';
 import { join } from 'path';
 // SYNC-PH-03: shared transient-retry helper lives in publish.ts (the other
 // network-worker module) so both sites use ONE retry policy.
+import { isGitHubSegment } from './github.js';
 import { withTransientRetrySync, type RetrySyncOptions } from './publish.js';
 import {
   appendDepAuditHistory,
@@ -288,6 +289,8 @@ export function scanWorkflowActions(
   }
 
   const refs: WorkflowActionRef[] = [];
+  const shas = new Map<string, string | null>();
+  const publishers = new Map<string, boolean | null>();
   // RegExp captures: ws         uses           owner/name     @ref
   // Tolerates leading dash, indentation, single/double-quoted ref.
   const usesRe = /^\s*-?\s*uses:\s*["']?([^\s"'@]+)@([^\s"'#]+)["']?/gm;
@@ -333,11 +336,17 @@ export function scanWorkflowActions(
       // Best-effort SHA resolution via gh api. Per CISA: we want to
       // know the SHA the tag CURRENTLY resolves to so we can detect
       // future rewrites.
-      if (opts?.resolveShas && !resolvedSha) {
-        const sha = resolveActionSha(ref, ver);
+      const [owner, name] = ref.split('/');
+      if (opts?.resolveShas && !resolvedSha && owner && name &&
+          ref.split('/').every(isGitHubSegment) && ver.split('/').every(isGitHubSegment)) {
+        const repo = owner + '/' + name;
+        const key = repo + '@' + ver;
+        if (!shas.has(key)) shas.set(key, resolveActionSha(repo, encodeURIComponent(ver)));
+        const sha = shas.get(key);
         if (sha) entry.resolved_sha = sha;
-        const immutable = probeImmutablePublisher(ref);
-        if (immutable !== null) entry.immutable_publisher = immutable;
+        if (!publishers.has(repo)) publishers.set(repo, probeImmutablePublisher(repo));
+        const immutable = publishers.get(repo);
+        if (immutable != null) entry.immutable_publisher = immutable;
       }
 
       refs.push(entry);
@@ -465,7 +474,7 @@ export function syncCiStatus(
   repo: string,
   opts?: { retry?: RetrySyncOptions }
 ): CiStatusResult {
-  if (!owner || !repo) return { status: 'unknown' };
+  if (!owner || !repo || !isGitHubSegment(owner) || !isGitHubSegment(repo)) return { status: 'unknown' };
 
   let raw: string;
   try {

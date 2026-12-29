@@ -398,7 +398,13 @@ export function openDb(dbPath: string): DatabaseType {
   const allPresent = requiredTables.every(t => presentSet.has(t));
   if (allPresent) {
     const migration = readFileSync(MIGRATION_005, 'utf-8');
-    execMigrationIdempotent(_db, migration, '005 (FTS5 triggers)');
+    const oldTrigger = _db.prepare(
+      "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='trg_repo_search_repos_update'"
+    ).get() as { sql: string } | undefined;
+    // Replace the legacy unfiltered trigger atomically on existing stores.
+    const upgrade = oldTrigger?.sql.includes('AFTER UPDATE ON repos')
+      ? 'DROP TRIGGER IF EXISTS trg_repo_search_repos_update;\n' : '';
+    execMigrationIdempotent(_db, upgrade + migration, '005 (FTS5 triggers)');
     // Quiet — migration 005 is additive and runs every openDb until
     // CREATE TRIGGER IF NOT EXISTS becomes a no-op.
   }
@@ -2440,15 +2446,19 @@ export function getToolchainDrift(repo_id: number | bigint): ToolchainDriftRow[]
     'SELECT toolchain_pin FROM repos WHERE id = ?'
   ).get(repo_id) as { toolchain_pin: string | null } | undefined;
   if (!repo || !repo.toolchain_pin) return [];
+  return computeToolchainDrift(repo.toolchain_pin, listObservedToolchain(repo_id));
+}
+
+export function computeToolchainDrift(pin: string, observed: ObservedToolchainRow[]): ToolchainDriftRow[] {
 
   let declared: Record<string, string>;
   try {
-    declared = JSON.parse(repo.toolchain_pin) as Record<string, string>;
+    declared = JSON.parse(pin) as Record<string, string>;
   } catch {
     return [];
   }
 
-  const observed = listObservedToolchain(repo_id);
+
   const drift: ToolchainDriftRow[] = [];
   for (const o of observed) {
     const dv = declared[o.tool] ?? null;

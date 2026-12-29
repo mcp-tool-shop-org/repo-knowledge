@@ -8,6 +8,7 @@
  * could crash the caller's sync loop — partial coverage beats a single
  * broken channel killing everything.
  */
+import { validateGhIdentifier, isGitHubSegment } from './github.js';
 import { execFileSync } from 'child_process';
 import { upsertPublishedVersion } from '../db/init.js';
 
@@ -78,16 +79,13 @@ export interface RetrySyncOptions {
   attempts?: number;
   baseDelayMs?: number;
   /**
-   * Synchronous backoff seam. Defaults to a busy-wait (the retry count is
-   * bounded to 2-3, so the wall-clock cost is negligible and we avoid pulling
-   * in a blocking-sleep dependency). Tests pass a no-op to keep the suite fast.
+   * Park the synchronous worker between attempts without spinning.
    */
   sleep?: (ms: number) => void;
 }
 
 const defaultSyncSleep = (ms: number): void => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { /* bounded busy-wait; attempts <= 3 */ }
+  if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 };
 
 /**
@@ -163,28 +161,6 @@ export async function withTransientRetry<T>(
 }
 
 /**
- * Validate a GitHub owner or repository name shape. Mirrors the helper
- * in sync/github.ts (we don't import it because that file's helper is
- * not exported — duplicating the regex is the cheaper path).
- *
- * GitHub usernames + org names + repo names allow alphanumerics,
- * hyphens, underscores, and dots. Reject anything else BEFORE it reaches
- * the gh CLI's argv — execFileSync prevents shell-substitution already,
- * but malformed input produces unhelpful gh error noise that masks the
- * real cause.
- */
-function validateGhIdentifier(value: string, kind: 'owner' | 'name'): void {
-  if (!value || typeof value !== 'string') {
-    throw new Error(`GitHub ${kind} is required (got: ${JSON.stringify(value)})`);
-  }
-  if (!/^[A-Za-z0-9_.-]+$/.test(value)) {
-    throw new Error(
-      `Invalid GitHub ${kind}: ${JSON.stringify(value)} — only A-Z, a-z, 0-9, ".", "-", "_" allowed`
-    );
-  }
-}
-
-/**
  * Loose validation for an npm package name. The official spec allows
  * scoped (`@scope/name`) and unscoped names with a tight character set.
  * We accept that plus a slash for the scope boundary; everything else
@@ -200,7 +176,8 @@ function validateNpmName(value: string): void {
   // npm names: lowercase letters, digits, -, _, ., optional @scope/name.
   // We permit uppercase because some legacy packages use it; npm is
   // case-sensitive enough that we don't want to silently lowercase.
-  if (!/^(?:@[A-Za-z0-9._-]+\/)?[A-Za-z0-9._-]+$/.test(value)) {
+  if (!value.replace(/^@/, '').split('/').every(isGitHubSegment) ||
+      !/^(?:@[A-Za-z0-9._-]+\/)?[A-Za-z0-9._-]+$/.test(value)) {
     throw new Error(
       `Invalid npm package name: ${JSON.stringify(value)}`
     );
@@ -217,7 +194,7 @@ function validatePypiName(value: string): void {
   if (!value || typeof value !== 'string') {
     throw new Error(`PyPI package name is required (got: ${JSON.stringify(value)})`);
   }
-  if (!/^[A-Za-z0-9._-]+$/.test(value)) {
+  if (!isGitHubSegment(value)) {
     throw new Error(
       `Invalid PyPI package name: ${JSON.stringify(value)}`
     );

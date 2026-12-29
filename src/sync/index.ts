@@ -1,5 +1,5 @@
 /**
- * Sync orchestrator — runs GitHub sync + local scan + FTS reindex.
+ * Sync orchestrator — runs GitHub sync + local scan with incremental FTS.
  *
  * FT-4: each fullSync invocation now writes a sync_runs row at start +
  * UPDATEs it at completion (or in the catch path on thrown error). The
@@ -11,8 +11,7 @@ import { syncGitHub } from './github.js';
 import type { GitHubSyncResult } from './github.js';
 import { scanDirectory } from './local.js';
 import type { ScanResult } from './local.js';
-import { rebuildIndex } from '../search/fts.js';
-import { openDb, getStats, insertSyncRun, completeSyncRun } from '../db/init.js';
+import { openDb, getDb, getStats, insertSyncRun, completeSyncRun } from '../db/init.js';
 import type { DbStats } from '../db/init.js';
 import { resolveConfig } from '../config.js';
 
@@ -162,9 +161,9 @@ export async function fullSync(config: SyncConfig = {}): Promise<FullSyncResult>
       localTotal.errors.slice(0, 10).forEach(e => console.error(`  ${e}`));
     }
 
-    console.error('\n=== Rebuilding FTS Index ===');
-    const indexed = rebuildIndex();
-    console.error(`Indexed ${indexed} entries`);
+    // Migration 005 maintains all three indexed sources as they change.
+    const { indexed } = getDb().prepare('SELECT count(*) AS indexed FROM repo_search')
+      .get() as { indexed: number };
 
     console.error('\n=== Stats ===');
     const stats = getStats();

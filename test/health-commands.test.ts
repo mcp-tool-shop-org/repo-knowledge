@@ -11,12 +11,12 @@
  * directly. The sync-build-health.test.ts file covers the
  * shell-out-mocked workers.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
-  openDb, closeDb,
+  getDb, openDb, closeDb,
   upsertRepo, upsertRig,
   appendDepAuditHistory,
   upsertWorkflowAction,
@@ -337,4 +337,15 @@ describe('buildHealthTable (JSON-first per McIlroy 1978 / jq)', () => {
   it('returns "No repos" when portfolio is empty', () => {
     expect(renderHealthTableText([])).toMatch(/no repos/i);
   });
+});
+
+it('loads portfolio signals with three statements across many repos', () => {
+  for (let i = 0; i < 12; i++) upsertRepo({ owner: 'studio', name: 'sample' + i });
+  const prepare = vi.spyOn(getDb(), 'prepare');
+  try {
+    expect(buildHealthTable().length).toBeGreaterThanOrEqual(12);
+    expect(prepare).toHaveBeenCalledTimes(3);
+  } finally {
+    prepare.mockRestore();
+  }
 });
