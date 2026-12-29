@@ -63,23 +63,18 @@ describe('schema.sql vs migrated DB parity (0f683eb7)', () => {
     // Build a genuine pre-006 v1 database with only the original 23 repos columns
     const legacyPath = join(tmpDir, 'legacy-v1.db');
     const legacy = new Database(legacyPath);
-    const fullSchema = readFileSync(join(DB_DIR, 'schema.sql'), 'utf-8');
-    // Strip the 10 migrated columns from the baseline CREATE TABLE repos block
+    const fullSchema = readFileSync(join(DB_DIR, 'schema.sql'), 'utf-8').replace(/\r\n/g, '\n');
+    // Strip the 10 migrated columns (and their section comments) from the baseline CREATE TABLE repos block
     const v1Schema = fullSchema
-      .replace(/^\s*lifecycle_status\b.*\n/gm, '')
-      .replace(/^\s*deprecated_at\b.*\n/gm, '')
-      .replace(/^\s*replaced_by_repo_id\b.*\n/gm, '')
-      .replace(/^\s*npm_package_name\b.*\n/gm, '')
-      .replace(/^\s*pypi_package_name\b.*\n/gm, '')
-      .replace(/^\s*publisher_method\b.*\n/gm, '')
-      .replace(/^\s*toolchain_pin\b.*\n/gm, '')
-      .replace(/^\s*last_ci_status\b.*\n/gm, '')
-      .replace(/^\s*last_ci_run_at\b.*\n/gm, '')
-      .replace(/^\s*last_ci_url\b.*\n/gm, '')
-      .replace(/,\s*\n\);/g, '\n);');
-    legacy.exec(v1Schema);
-    legacy.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '1')").run();
-    legacy.close();
+      .replace(/^[ \t]*-- FT-[123]\b[^\n]*\n/gm, '')
+      .replace(/^[ \t]*(?:lifecycle_status|deprecated_at|replaced_by_repo_id|npm_package_name|pypi_package_name|publisher_method|toolchain_pin|last_ci_status|last_ci_run_at|last_ci_url)\b[^\n]*\n/gm, '')
+      .replace(/,[ \t]*\n\);/g, '\n);');
+    try {
+      legacy.exec(v1Schema);
+      legacy.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '1')").run();
+    } finally {
+      legacy.close();
+    }
 
     const prevNoBackup = process.env.RK_NO_MIGRATION_BACKUP;
     process.env.RK_NO_MIGRATION_BACKUP = '1';
