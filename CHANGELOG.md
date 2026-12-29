@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-29
+
+### Security & Compatibility
+- **MCP `sync_dogfood` restricts local checkout execution (`#59`):** `src/mcp/server.ts` now rejects arbitrary local checkout paths on the `sync_dogfood` MCP tool so untrusted tool callers cannot execute scripts from arbitrary paths. Trusted local checkout syncing remains supported directly via the `rk` CLI; MCP callers relying on local checkout paths should migrate to CLI invocations.
+- **`gh` CLI & API input validation (`#59`):** Validated remote owner/repo segments and switched GitHub sync/publish/build-health subprocess calls to safe `argv` arrays (`src/sync/github.ts`, `publish.ts`, `build-health.ts`, `scripts/sync-releases.cjs`).
+- **Dependency hygiene (`#59`):** Refreshed root and `site/` lockfiles (`0` npm audit vulnerabilities across both trees).
+
+### Performance
+- **Batched SQLite queries & incremental FTS5 updates (`#59`):** Eliminated query waterfalls and unbatched writes across health table and local/dogfood sync paths, cached per-scan build-health lookups, removed redundant FTS5 rebuilds, and narrowed FTS triggers (`migration-005-fts-triggers.sql`).
+
+### Accessibility
+- **Docs site WCAG 2.2 AA (`#59`):** Upgraded `@mcptoolshop/site-theme` to `2.4.1`, raised Starlight light-mode contrast (`7.68:1`), fixed 320px reflow across all 10 routes, added named keyboard-scrollable code regions, and verified with `site/check-a11y.mjs`.
+
 ## [2.2.1] - 2026-12-16
 
 ### Changed
