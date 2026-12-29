@@ -87,7 +87,7 @@ Place JSON files in a directory following the audit contract schema:
 rk audit import /path/to/audit-results/
 ```
 
-Required files: `run.json`, `controls.json`. Optional: `findings.json`, `metrics.json`.
+Required file: `run.json`. Optional files: `controls.json`, `findings.json`, `metrics.json`, `artifacts.json`.
 
 ## Querying results
 

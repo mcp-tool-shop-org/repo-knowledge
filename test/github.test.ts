@@ -1,15 +1,9 @@
 /**
- * Dedicated vitest for src/sync/github.ts (STUDY-RK-024).
+ * Dedicated vitest for src/sync/github.ts (STUDY-RK-024 + aa8bb01d async).
  *
- * HARD: GitHub metadata only. execFileSync is mocked so `gh repo list` /
+ * HARD: GitHub metadata only. execFile is mocked so `gh repo list` /
  * `gh api …/releases` return canned JSON — never a live GitHub call, never
  * a source-tree checkout, never a Contents/blob fetch.
- *
- * Existing test/sync-404-archived.test.ts remains the integration suite for
- * vanished-repo archival / channel / truncation. This file owns the module
- * exports: fetchGitHubRepos (incl. malformed degrade), fetchReleases,
- * syncGitHub(+pruneVanished / includeReleases), and validateGhIdentifier
- * (unexported; locked via the public wrappers).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -20,15 +14,30 @@ vi.mock('child_process', async () => {
   const actual = await vi.importActual<typeof import('child_process')>('child_process');
   return {
     ...actual,
-    execFileSync: vi.fn(),
+    execFile: vi.fn(),
   };
 });
 
-import { execFileSync } from 'child_process';
+import { execFile } from 'child_process';
 import { openDb, closeDb, upsertRepo, getRepo } from '../src/db/init.js';
 import { fetchGitHubRepos, fetchReleases, syncGitHub } from '../src/sync/github.js';
 
-const mockExecFileSync = execFileSync as unknown as ReturnType<typeof vi.fn>;
+const mockExecFile = execFile as unknown as ReturnType<typeof vi.fn>;
+
+type ExecCallback = (err: Error | null, stdout?: string, stderr?: string) => void;
+
+function setExecImpl(fn: (cmd: string, args: string[], opts?: unknown) => string): void {
+  mockExecFile.mockImplementation((cmd: string, args: string[], opts: unknown, cb?: ExecCallback) => {
+    const callback = (typeof opts === 'function' ? opts : cb) as ExecCallback;
+    try {
+      const out = fn(cmd, args, typeof opts === 'function' ? undefined : opts);
+      callback(null, out, '');
+    } catch (err) {
+      const e = err as Error & { stdout?: string; stderr?: string };
+      callback(e, e.stdout ?? '', e.stderr ?? '');
+    }
+  });
+}
 
 let tmpDir: string;
 let stdoutSpy: ReturnType<typeof vi.spyOn>;
@@ -59,7 +68,7 @@ function ghRepo(name: string, owner = 'org', extras: Record<string, unknown> = {
 }
 
 function mockRepoList(payload: unknown) {
-  mockExecFileSync.mockImplementation((cmd: string, args: string[]) => {
+  setExecImpl((cmd, args) => {
     if (cmd === 'gh' && args[0] === 'repo' && args[1] === 'list') {
       return typeof payload === 'string' ? payload : JSON.stringify(payload);
     }
@@ -70,7 +79,7 @@ function mockRepoList(payload: unknown) {
 beforeEach(() => {
   tmpDir = mkdtempSync(join(tmpdir(), 'rk-github-'));
   openDb(join(tmpDir, 'test.db'));
-  mockExecFileSync.mockReset();
+  mockExecFile.mockReset();
   stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
   stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -89,7 +98,7 @@ afterEach(() => {
 // ─── fetchGitHubRepos ─────────────────────────────────────────────────────
 
 describe('fetchGitHubRepos', () => {
-  it('maps a mocked gh repo list JSON array into GitHubRepo records', () => {
+  it('maps a mocked gh repo list JSON array into GitHubRepo records', async () => {
     mockRepoList([
       ghRepo('catalog', 'acme', {
         description: 'metadata catalog',
@@ -106,12 +115,13 @@ describe('fetchGitHubRepos', () => {
       }),
     ]);
 
-    const repos = fetchGitHubRepos('acme');
+    const repos = await fetchGitHubRepos('acme');
 
-    expect(mockExecFileSync).toHaveBeenCalledWith(
+    expect(mockExecFile).toHaveBeenCalledWith(
       'gh',
       expect.arrayContaining(['repo', 'list', 'acme', '--limit', '200', '--json']),
       expect.objectContaining({ encoding: 'utf-8' }),
+      expect.any(Function),
     );
     expect(repos).toHaveLength(1);
     expect(repos[0]).toMatchObject({
@@ -135,18 +145,18 @@ describe('fetchGitHubRepos', () => {
     expect(repos[0].languages).toEqual({});
   });
 
-  it('honors opts.limit on the gh argv and maps isPrivate → visibility private', () => {
+  it('honors opts.limit on the gh argv and maps isPrivate → visibility private', async () => {
     mockRepoList([ghRepo('secret', 'acme', { isPrivate: true })]);
 
-    const repos = fetchGitHubRepos('acme', { limit: 25 });
+    const repos = await fetchGitHubRepos('acme', { limit: 25 });
 
-    const argv = mockExecFileSync.mock.calls[0][1] as string[];
+    const argv = mockExecFile.mock.calls[0][1] as string[];
     expect(argv).toContain('--limit');
     expect(argv[argv.indexOf('--limit') + 1]).toBe('25');
     expect(repos[0].visibility).toBe('private');
   });
 
-  it('falls back to licenseInfo.key and default_branch main when optional fields are absent', () => {
+  it('falls back to licenseInfo.key and default_branch main when optional fields are absent', async () => {
     mockRepoList([
       {
         name: 'bare',
@@ -156,7 +166,7 @@ describe('fetchGitHubRepos', () => {
       },
     ]);
 
-    const repos = fetchGitHubRepos('acme');
+    const repos = await fetchGitHubRepos('acme');
     expect(repos[0].owner).toBe('acme');
     expect(repos[0].license).toBe('apache-2.0');
     expect(repos[0].default_branch).toBe('main');
@@ -164,30 +174,30 @@ describe('fetchGitHubRepos', () => {
     expect(repos[0].primary_language).toBeNull();
   });
 
-  it('degrades to [] and logs stderr when gh returns malformed JSON (F-DB-017)', () => {
+  it('degrades to [] and logs stderr when gh returns malformed JSON (F-DB-017)', async () => {
     mockRepoList('not-json{');
 
-    const repos = fetchGitHubRepos('acme');
+    const repos = await fetchGitHubRepos('acme');
     expect(repos).toEqual([]);
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/Failed to parse repos JSON for acme/);
   });
 
-  it('degrades to [] when gh returns a JSON object instead of an array', () => {
+  it('degrades to [] when gh returns a JSON object instead of an array', async () => {
     mockRepoList({ name: 'not-an-array' });
 
-    const repos = fetchGitHubRepos('acme');
+    const repos = await fetchGitHubRepos('acme');
     expect(repos).toEqual([]);
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/expected array, got object/);
   });
 
-  it('degrades to [] when execFileSync throws (ambient gh failure)', () => {
-    mockExecFileSync.mockImplementation(() => {
+  it('degrades to [] when execFile fails (ambient gh failure)', async () => {
+    setExecImpl(() => {
       throw new Error('gh: command not found');
     });
 
-    const repos = fetchGitHubRepos('acme');
+    const repos = await fetchGitHubRepos('acme');
     expect(repos).toEqual([]);
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/Failed to fetch repos for acme/);
@@ -197,43 +207,44 @@ describe('fetchGitHubRepos', () => {
 // ─── validateGhIdentifier (via public wrappers) ───────────────────────────
 
 describe('validateGhIdentifier (via fetchGitHubRepos / fetchReleases)', () => {
-  it('rejects an owner containing spaces before gh is spawned', () => {
-    expect(() => fetchGitHubRepos('bad owner')).toThrow(/Invalid GitHub owner/);
-    expect(mockExecFileSync).not.toHaveBeenCalled();
+  it('rejects an owner containing spaces before gh is spawned', async () => {
+    await expect(fetchGitHubRepos('bad owner')).rejects.toThrow(/Invalid GitHub owner/);
+    expect(mockExecFile).not.toHaveBeenCalled();
   });
 
-  it('rejects an owner containing a semicolon', () => {
-    expect(() => fetchGitHubRepos('org;rm')).toThrow(/Invalid GitHub owner/);
-    expect(mockExecFileSync).not.toHaveBeenCalled();
+  it('rejects an owner containing a semicolon', async () => {
+    await expect(fetchGitHubRepos('org;rm')).rejects.toThrow(/Invalid GitHub owner/);
+    expect(mockExecFile).not.toHaveBeenCalled();
   });
 
-  it('rejects an empty owner', () => {
-    expect(() => fetchGitHubRepos('')).toThrow(/GitHub owner is required/);
-    expect(mockExecFileSync).not.toHaveBeenCalled();
+  it('rejects an empty owner', async () => {
+    await expect(fetchGitHubRepos('')).rejects.toThrow(/GitHub owner is required/);
+    expect(mockExecFile).not.toHaveBeenCalled();
   });
 
-  it('allows A-Z / a-z / 0-9 / "." / "-" / "_" owners through to gh', () => {
+  it('allows A-Z / a-z / 0-9 / "." / "-" / "_" owners through to gh', async () => {
     mockRepoList([]);
-    expect(fetchGitHubRepos('Acme_org.1-2')).toEqual([]);
-    expect(mockExecFileSync).toHaveBeenCalledWith(
+    expect(await fetchGitHubRepos('Acme_org.1-2')).toEqual([]);
+    expect(mockExecFile).toHaveBeenCalledWith(
       'gh',
       expect.arrayContaining(['repo', 'list', 'Acme_org.1-2']),
       expect.any(Object),
+      expect.any(Function),
     );
   });
 
-  it('fetchReleases rejects a spaced name without throwing (caught → [])', () => {
-    const releases = fetchReleases('acme', 'bad name');
+  it('fetchReleases rejects a spaced name without throwing (caught → [])', async () => {
+    const releases = await fetchReleases('acme', 'bad name');
     expect(releases).toEqual([]);
-    expect(mockExecFileSync).not.toHaveBeenCalled();
+    expect(mockExecFile).not.toHaveBeenCalled();
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/Invalid GitHub name/);
   });
 
-  it('fetchReleases rejects a semicolon in owner without throwing', () => {
-    const releases = fetchReleases('acme;id', 'repo');
+  it('fetchReleases rejects a semicolon in owner without throwing', async () => {
+    const releases = await fetchReleases('acme;id', 'repo');
     expect(releases).toEqual([]);
-    expect(mockExecFileSync).not.toHaveBeenCalled();
+    expect(mockExecFile).not.toHaveBeenCalled();
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/Invalid GitHub owner/);
   });
@@ -242,8 +253,8 @@ describe('validateGhIdentifier (via fetchGitHubRepos / fetchReleases)', () => {
 // ─── fetchReleases ────────────────────────────────────────────────────────
 
 describe('fetchReleases', () => {
-  it('parses gh --jq one-object-per-line metadata (no source blobs)', () => {
-    mockExecFileSync.mockImplementation((cmd: string, args: string[]) => {
+  it('parses gh --jq one-object-per-line metadata (no source blobs)', async () => {
+    setExecImpl((cmd, args) => {
       if (cmd === 'gh' && args[0] === 'api' && args[1] === 'repos/acme/catalog/releases') {
         expect(args).toContain('--jq');
         return [
@@ -266,7 +277,7 @@ describe('fetchReleases', () => {
       throw new Error(`unexpected exec: ${cmd} ${args.join(' ')}`);
     });
 
-    const releases = fetchReleases('acme', 'catalog');
+    const releases = await fetchReleases('acme', 'catalog');
     expect(releases).toEqual([
       {
         tag: 'v1.2.0',
@@ -285,8 +296,8 @@ describe('fetchReleases', () => {
     ]);
   });
 
-  it('skips a single malformed line and keeps the rest (F-DB-018)', () => {
-    mockExecFileSync.mockReturnValue(
+  it('skips a single malformed line and keeps the rest (F-DB-018)', async () => {
+    setExecImpl(() =>
       [
         '{"tag_name":"v1.0.0","name":"ok","body":"","prerelease":false,"published_at":"2026-01-01T00:00:00Z"}',
         'not-json',
@@ -294,22 +305,22 @@ describe('fetchReleases', () => {
       ].join('\n'),
     );
 
-    const releases = fetchReleases('acme', 'catalog');
+    const releases = await fetchReleases('acme', 'catalog');
     expect(releases.map((r) => r.tag)).toEqual(['v1.0.0', 'v0.9.0']);
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/Skipped malformed release JSON line for acme\/catalog/);
   });
 
-  it('returns [] on blank gh output', () => {
-    mockExecFileSync.mockReturnValue('   \n');
-    expect(fetchReleases('acme', 'catalog')).toEqual([]);
+  it('returns [] on blank gh output', async () => {
+    setExecImpl(() => '   \n');
+    expect(await fetchReleases('acme', 'catalog')).toEqual([]);
   });
 
-  it('returns [] and logs stderr when gh api throws', () => {
-    mockExecFileSync.mockImplementation(() => {
+  it('returns [] and logs stderr when gh api throws', async () => {
+    setExecImpl(() => {
       throw new Error('HTTP 404');
     });
-    expect(fetchReleases('acme', 'catalog')).toEqual([]);
+    expect(await fetchReleases('acme', 'catalog')).toEqual([]);
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/Failed to fetch releases for acme\/catalog/);
   });
@@ -318,7 +329,7 @@ describe('fetchReleases', () => {
 // ─── syncGitHub ───────────────────────────────────────────────────────────
 
 describe('syncGitHub', () => {
-  it('upserts metadata repos, topics, and primary-language facts from mocked gh JSON', () => {
+  it('upserts metadata repos, topics, and primary-language facts from mocked gh JSON', async () => {
     mockRepoList([
       ghRepo('catalog', 'acme', {
         description: 'synced',
@@ -327,7 +338,7 @@ describe('syncGitHub', () => {
       }),
     ]);
 
-    const result = syncGitHub(['acme']);
+    const result = await syncGitHub(['acme']);
     expect(result.synced).toBe(1);
     expect(result.skipped).toBe(0);
     expect(result.errors).toEqual([]);
@@ -342,43 +353,43 @@ describe('syncGitHub', () => {
     expect(lang?.value).toBe('TypeScript');
   });
 
-  it('skips forks unless includeForks is set', () => {
+  it('skips forks unless includeForks is set', async () => {
     mockRepoList([
       ghRepo('lib', 'acme'),
       ghRepo('forked', 'acme', { isFork: true }),
     ]);
 
-    const skipped = syncGitHub(['acme']);
+    const skipped = await syncGitHub(['acme']);
     expect(skipped.synced).toBe(1);
     expect(skipped.skipped).toBe(1);
     expect(getRepo('acme/lib')).not.toBeNull();
     expect(getRepo('acme/forked')).toBeNull();
 
-    mockExecFileSync.mockClear();
+    mockExecFile.mockClear();
     mockRepoList([
       ghRepo('lib', 'acme'),
       ghRepo('forked', 'acme', { isFork: true }),
     ]);
-    const included = syncGitHub(['acme'], { includeForks: true });
+    const included = await syncGitHub(['acme'], { includeForks: true });
     expect(included.synced).toBe(2);
     expect(included.skipped).toBe(0);
     expect(getRepo('acme/forked')).not.toBeNull();
   });
 
-  it('does not call fetchReleases unless includeReleases is set', () => {
+  it('does not call fetchReleases unless includeReleases is set', async () => {
     mockRepoList([ghRepo('catalog', 'acme')]);
 
-    syncGitHub(['acme']);
+    await syncGitHub(['acme']);
 
-    const apiCalls = mockExecFileSync.mock.calls.filter(
+    const apiCalls = mockExecFile.mock.calls.filter(
       (c) => c[0] === 'gh' && Array.isArray(c[1]) && (c[1] as string[])[0] === 'api',
     );
     expect(apiCalls).toHaveLength(0);
     expect(getRepo('acme/catalog')!.releases).toEqual([]);
   });
 
-  it('fetches release metadata and upserts it when includeReleases is true', () => {
-    mockExecFileSync.mockImplementation((cmd: string, args: string[]) => {
+  it('fetches release metadata and upserts it when includeReleases is true', async () => {
+    setExecImpl((cmd, args) => {
       if (cmd === 'gh' && args[0] === 'repo' && args[1] === 'list') {
         return JSON.stringify([ghRepo('catalog', 'acme')]);
       }
@@ -395,7 +406,7 @@ describe('syncGitHub', () => {
       throw new Error(`unexpected exec: ${cmd} ${args.join(' ')}`);
     });
 
-    const result = syncGitHub(['acme'], { includeReleases: true });
+    const result = await syncGitHub(['acme'], { includeReleases: true });
     expect(result.synced).toBe(1);
     expect(result.errors).toEqual([]);
 
@@ -405,23 +416,23 @@ describe('syncGitHub', () => {
     expect(releases[0].title).toBe('two');
   });
 
-  it('DEFAULT (no pruneVanished) detects vanished slugs but does not archive them', () => {
+  it('DEFAULT (no pruneVanished) detects vanished slugs but does not archive them', async () => {
     upsertRepo({ owner: 'acme', name: 'still-here', status: 'active' });
     upsertRepo({ owner: 'acme', name: 'gone', status: 'active' });
     mockRepoList([ghRepo('still-here', 'acme')]);
 
-    const result = syncGitHub(['acme']);
+    const result = await syncGitHub(['acme']);
     expect(result.vanished).toContain('acme/gone');
     expect(getRepo('acme/gone')!.lifecycle_status).toBe('active');
     expect(getRepo('acme/gone')!.deprecated_at).toBeNull();
   });
 
-  it('archives vanished public repos only when pruneVanished is true', () => {
+  it('archives vanished public repos only when pruneVanished is true', async () => {
     upsertRepo({ owner: 'acme', name: 'still-here', status: 'active', visibility: 'public' });
     upsertRepo({ owner: 'acme', name: 'gone', status: 'active', visibility: 'public' });
     mockRepoList([ghRepo('still-here', 'acme')]);
 
-    const result = syncGitHub(['acme'], { pruneVanished: true });
+    const result = await syncGitHub(['acme'], { pruneVanished: true });
     expect(result.synced).toBe(1);
     expect(result.vanished).toContain('acme/gone');
     expect(getRepo('acme/still-here')!.lifecycle_status).toBe('active');
@@ -429,49 +440,49 @@ describe('syncGitHub', () => {
     expect(getRepo('acme/gone')!.deprecated_at).not.toBeNull();
   });
 
-  it('treats an empty listing as ambient failure — no vanish detection, no archive', () => {
+  it('treats an empty listing as ambient failure — no vanish detection, no archive', async () => {
     upsertRepo({ owner: 'acme', name: 'kept', status: 'active' });
     mockRepoList([]);
 
-    const result = syncGitHub(['acme'], { pruneVanished: true });
+    const result = await syncGitHub(['acme'], { pruneVanished: true });
     expect(result.vanished).toEqual([]);
     expect(getRepo('acme/kept')!.lifecycle_status).toBe('active');
   });
 
-  it('does not archive a recorded-private vanished repo even under pruneVanished', () => {
+  it('does not archive a recorded-private vanished repo even under pruneVanished', async () => {
     upsertRepo({ owner: 'acme', name: 'visible', status: 'active', visibility: 'public' });
     upsertRepo({ owner: 'acme', name: 'hidden', status: 'active', visibility: 'private' });
     mockRepoList([ghRepo('visible', 'acme')]);
 
-    const result = syncGitHub(['acme'], { pruneVanished: true });
+    const result = await syncGitHub(['acme'], { pruneVanished: true });
     expect(result.vanished).toContain('acme/hidden');
     expect(getRepo('acme/hidden')!.lifecycle_status).toBe('active');
   });
 
-  it('does not treat case-only slug drift as vanished (sync-A-004)', () => {
+  it('does not treat case-only slug drift as vanished (sync-A-004)', async () => {
     upsertRepo({ owner: 'Acme', name: 'Catalog', status: 'active', visibility: 'public' });
     mockRepoList([ghRepo('catalog', 'Acme')]);
 
-    const result = syncGitHub(['Acme'], { pruneVanished: true });
+    const result = await syncGitHub(['Acme'], { pruneVanished: true });
     expect(result.vanished).toEqual([]);
     expect(getRepo('Acme/Catalog')!.lifecycle_status).toBe('active');
   });
 
-  it('suppresses pruneVanished archival when the listing hits the limit (SYNC-PH-04)', () => {
+  it('suppresses pruneVanished archival when the listing hits the limit (SYNC-PH-04)', async () => {
     upsertRepo({ owner: 'acme', name: 'p1', status: 'active' });
     upsertRepo({ owner: 'acme', name: 'p2', status: 'active' });
     upsertRepo({ owner: 'acme', name: 'past-cutoff', status: 'active' });
     mockRepoList([ghRepo('p1', 'acme'), ghRepo('p2', 'acme')]);
 
-    syncGitHub(['acme'], { pruneVanished: true, limit: 2 });
+    await syncGitHub(['acme'], { pruneVanished: true, limit: 2 });
     expect(getRepo('acme/past-cutoff')!.lifecycle_status).toBe('active');
     const stderr = errorSpy.mock.calls.map((c) => String(c[0])).join('\n');
     expect(stderr).toMatch(/truncated/i);
   });
 
-  it('writes progress to stderr, never stdout', () => {
+  it('writes progress to stderr, never stdout', async () => {
     mockRepoList([ghRepo('catalog', 'acme')]);
-    syncGitHub(['acme']);
+    await syncGitHub(['acme']);
 
     const stderrLines = errorSpy.mock.calls.map((c) => String(c[0]));
     expect(stderrLines.some((l) => l.includes('Syncing acme...'))).toBe(true);

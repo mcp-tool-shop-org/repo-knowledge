@@ -79,6 +79,14 @@ export function resolveConfig(overrides?: Partial<RkConfig>): RkConfig {
     }
   }
 
+  // 2.5 Apply RK_DB_PATH environment override between rk.config.json and
+  // explicit programmatic/CLI overrides so CLI commands and the MCP server
+  // share one consistent configuration resolution path.
+  const envDbPath = process.env.RK_DB_PATH?.trim();
+  if (envDbPath) {
+    config.dbPath = envDbPath;
+  }
+
   // 3. Apply explicit overrides — but only fields the caller explicitly
   //    passed. The naive `{ ...config, ...overrides }` clobbered any
   //    field set to `undefined` in the overrides object (e.g. when CLI

@@ -10,12 +10,13 @@ sidebar:
 **Data touched:**
 - Local SQLite database (created and managed by repo-knowledge)
 - GitHub API metadata via `gh` CLI: repo names, descriptions, topics, stars, primary language (`primaryLanguage`), license info — not a language-bytes map
-- Local filesystem: reads READMEs, CHANGELOGs, package manifests for indexing
+- Local filesystem: reads READMEs, CHANGELOGs, package manifests for indexing (enforcing repository-root symlink containment)
+- Opt-in sync endpoints (only when running `rk versions --refresh`, `rk health --refresh`, or `rk sync-dogfood` without `--local`): public read-only requests to `registry.npmjs.org`, `pypi.org`, `raw.githubusercontent.com`, GitHub Releases, and local `npm audit --json`
 
 **Data NOT touched:**
 - No source code is read from GitHub (only metadata)
 - No credentials are stored in the database
-- No data is sent to external services beyond `gh` CLI calls
+- No telemetry, analytics, or background phone-home calls are made
 
 ## Permissions
 
@@ -31,7 +32,7 @@ sidebar:
 | Credential leakage | No credentials stored; `gh` CLI handles auth separately |
 | Network exposure | MCP server uses stdio only; no HTTP/TCP listeners |
 | Supply chain | Dependencies audited in CI; `npm audit` runs on every build |
-| Data exfiltration | No outbound network calls; all data stays on local disk |
+| Data exfiltration | Core indexing is local + `gh` CLI only; opt-in sync commands perform read-only public registry/GitHub lookups and never upload catalog data |
 
 ## Reporting vulnerabilities
 

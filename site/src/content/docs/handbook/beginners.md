@@ -23,7 +23,7 @@ It has two interfaces: a CLI (`rk`) for terminal use, and an MCP server that let
 
 Before installing, make sure you have:
 
-1. **Node.js 20 or later** -- check with `node --version`. This package's `engines.node` is `>=20`. The locked `better-sqlite3` addon's own `engines` list is vendor majors, not a prebuild-coverage claim.
+1. **Node.js 22.12 or later** -- check with `node --version`. This package's `engines.node` is `>=22.12`. The locked `better-sqlite3` addon's own `engines` list is vendor majors, not a prebuild-coverage claim.
 2. **GitHub CLI (`gh`)** -- install from [cli.github.com](https://cli.github.com/) and authenticate with `gh auth login`
 3. **A GitHub org or user account** with repositories to catalog
 4. **C/C++ build tools** when a `better-sqlite3` prebuild is missing. Install is dual-path: `prebuild-install || node-gyp rebuild --release`. A matching prebuild is used when one is available; otherwise `node-gyp` compiles from source and you need a C/C++ toolchain. That is not universal platform coverage. If install fails, see the [better-sqlite3 troubleshooting guide](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/troubleshooting.md).
@@ -131,7 +131,7 @@ rk relate your-org/web-app related_to your-org/mobile-app
 rk relate your-org/new-api supersedes your-org/legacy-api
 ```
 
-Available relationship types: `depends_on`, `related_to`, `supersedes`, `shares_domain_with`, `shares_package_with`, `companion_to`.
+Available relationship types: `depends_on`, `related_to`, `supersedes`, `shares_domain_with`, `shares_package_with`, `companion_to`, `wraps`, `collaborated_in_mission`.
 
 View relationships for a repo:
 
@@ -191,7 +191,7 @@ cat > my-audit/run.json << 'EOF'
 }
 EOF
 
-# Create controls.json (required)
+# Create controls.json (optional)
 cat > my-audit/controls.json << 'EOF'
 [
   { "control_id": "QUA-001", "result": "pass", "notes": "ESLint passes" },
@@ -283,4 +283,4 @@ SQLite supports concurrent reads but only one writer at a time. For team use, ea
 It provides a structured way to track security and quality evidence across your portfolio. You can run audits manually, import results from other tools, or let AI agents perform audits via the MCP server. The 80 controls cover 19 domains from code quality to supply chain security.
 
 **How do I back up my database?**
-Copy the `.db` file. For a clean backup, first run `sqlite3 data/knowledge.db "PRAGMA wal_checkpoint(FULL);"` to flush the write-ahead log, then copy the file.
+Use `rk backup` (or `rk backup --out /path/to/backup.db`), which creates a consistent single-file snapshot via SQLite `VACUUM INTO`, and restore with `rk restore <path>`.

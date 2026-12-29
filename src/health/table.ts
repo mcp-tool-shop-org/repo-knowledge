@@ -15,6 +15,7 @@
  */
 import { getDb, getPortfolioHealth, computeToolchainDrift } from '../db/init.js';
 import type { PortfolioHealthRow, ObservedToolchainRow, WorkflowActionRow } from '../db/init.js';
+import { queryAll } from '../db/row-decoders.js';
 import { bold, colorByStatus } from '../colors.js';
 
 export interface HealthTableRow {
@@ -50,13 +51,17 @@ export function buildHealthTable(): HealthTableRow[] {
   const db = getDb();
   const byRepo = new Map<string, WorkflowActionRow[]>();
   const observations = new Map<string, ObservedToolchainRow[]>();
-  for (const row of db.prepare('SELECT r.slug, a.* FROM repo_workflow_actions a JOIN repos r ON r.id=a.repo_id')
-    .iterate() as Iterable<WorkflowActionRow & { slug: string }>) {
+  for (const row of queryAll<WorkflowActionRow & { slug: string }>(
+    db,
+    'SELECT r.slug, a.* FROM repo_workflow_actions a JOIN repos r ON r.id=a.repo_id',
+  )) {
     if (!byRepo.has(row.slug)) byRepo.set(row.slug, []);
     byRepo.get(row.slug)!.push(row);
   }
-  for (const row of db.prepare('SELECT r.slug, o.* FROM repo_observed_toolchain o JOIN repos r ON r.id=o.repo_id WHERE r.toolchain_pin IS NOT NULL')
-    .iterate() as Iterable<ObservedToolchainRow & { slug: string }>) {
+  for (const row of queryAll<ObservedToolchainRow & { slug: string }>(
+    db,
+    'SELECT r.slug, o.* FROM repo_observed_toolchain o JOIN repos r ON r.id=o.repo_id WHERE r.toolchain_pin IS NOT NULL',
+  )) {
     if (!observations.has(row.slug)) observations.set(row.slug, []);
     observations.get(row.slug)!.push(row);
   }

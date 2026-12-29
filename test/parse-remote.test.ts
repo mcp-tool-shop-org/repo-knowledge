@@ -72,45 +72,45 @@ function gitAvailable(): boolean {
 const describeIfGit = gitAvailable() ? describe : describe.skip;
 
 describeIfGit('parseRemote (F-DB-014) — via scanLocalRepo', () => {
-  it('parses https://github.com/owner/name.git', () => {
+  it('parses https://github.com/owner/name.git', async () => {
     const repo = join(tmpDir, 'r1');
     makeGitRepo(repo, 'https://github.com/owner-1/repo-1.git');
-    const r = scanLocalRepo(repo);
+    const r = await scanLocalRepo(repo);
     expect(r.owner).toBe('owner-1');
     expect(r.name).toBe('repo-1');
     expect(r.github_url).toBe('https://github.com/owner-1/repo-1');
   });
 
-  it('parses git@github.com:owner/name (SSH, no .git suffix)', () => {
+  it('parses git@github.com:owner/name (SSH, no .git suffix)', async () => {
     const repo = join(tmpDir, 'r2');
     makeGitRepo(repo, 'git@github.com:owner-2/repo-2');
-    const r = scanLocalRepo(repo);
+    const r = await scanLocalRepo(repo);
     expect(r.owner).toBe('owner-2');
     expect(r.name).toBe('repo-2');
   });
 
-  it('parses https://github.com/owner.with.dots/name', () => {
+  it('parses https://github.com/owner.with.dots/name', async () => {
     const repo = join(tmpDir, 'r3');
     makeGitRepo(repo, 'https://github.com/owner.with.dots/repo-3');
-    const r = scanLocalRepo(repo);
+    const r = await scanLocalRepo(repo);
     expect(r.owner).toBe('owner.with.dots');
     expect(r.name).toBe('repo-3');
   });
 
-  it('rejects non-github hosts (falls back to local/basename)', () => {
+  it('rejects non-github hosts (falls back to local/basename)', async () => {
     const repo = join(tmpDir, 'mything');
     makeGitRepo(repo, 'https://notgithub.com/owner-4/repo-4');
-    const r = scanLocalRepo(repo);
+    const r = await scanLocalRepo(repo);
     // No github match → fallback to local + basename
     expect(r.owner).toBe('local');
     expect(r.name).toBe(basename(repo));
     expect(r.github_url).toBeNull();
   });
 
-  it('parses URL with trailing slash without crashing', () => {
+  it('parses URL with trailing slash without crashing', async () => {
     const repo = join(tmpDir, 'r5');
     makeGitRepo(repo, 'https://github.com/owner-5/repo-5/');
-    const r = scanLocalRepo(repo);
+    const r = await scanLocalRepo(repo);
     // The regex stops at `/` so 'repo-5' is captured (trailing slash dropped).
     expect(r.owner).toBe('owner-5');
     expect(r.name).toBe('repo-5');

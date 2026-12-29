@@ -131,7 +131,7 @@ Seed or update the 80-control canonical audit catalog. Safe to run multiple time
 
 ### `rk audit import <dir>`
 
-Import audit results from a directory containing JSON contract files (`run.json`, `controls.json`, `findings.json`, `metrics.json`).
+Import audit results from a directory containing JSON contract files (`run.json` required; `controls.json`, `findings.json`, `metrics.json`, `artifacts.json` optional).
 
 ### `rk audit posture [slug]`
 
@@ -244,7 +244,7 @@ rk prune --days 30 --apply
 
 ### `rk versions <slug>`
 
-Show the cross-channel published-version dashboard (`npm`, `pypi`, `github_release`). Optional: `--refresh` (sync from registries before rendering), `--strict` (exit non-zero if the `--refresh` sync surfaced errors), `--channel` (`npm|pypi|github_release`).
+Show the cross-channel published-version dashboard (`npm`, `pypi`, `github_release`, `vsce`). Optional: `--refresh` (sync from registries before rendering), `--strict` (exit non-zero if the `--refresh` sync surfaced errors), `--channel` (`npm|pypi|github_release|vsce`).
 
 ```bash
 rk versions my-org/my-repo
@@ -291,10 +291,11 @@ rk health doctor my-org/my-repo --json
 
 ### `rk health table`
 
-Portfolio health table. JSON is the default output. Optional: `--refresh`, `--strict`, `--rig`, `--text` (pretty-text instead of JSON).
+Portfolio health table. JSON is the default output (`--json` is accepted explicitly). Optional: `--refresh`, `--strict`, `--rig`, `--json`, `--text` (pretty-text instead of JSON).
 
 ```bash
 rk health table
+rk health table --json
 rk health table --text
 ```
 

@@ -306,6 +306,7 @@ describe('MCP server end-to-end JSON-RPC behavior (ts-A-004)', () => {
 
     const resp = responses.get(1);
     expect(resp).toBeDefined();
+    expect(resp?.result?.isError).toBe(true);
     // The mutating tool surfaces the candidates instead of picking row 0.
     expect(resp?.result?.content?.[0]?.text ?? '').toMatch(/ambiguous/i);
     expect(resp?.result?.content?.[0]?.text ?? '').toMatch(/widget-pro/);
@@ -350,11 +351,10 @@ describe('MCP server end-to-end JSON-RPC behavior (ts-A-004)', () => {
 
   // mcp-PH-003: a sync surfaces partial-failure signals, not just stats. The
   // response must carry github_errors / local_errors counts and the vanished
-  // list so a PARTIAL sync doesn't look clean to the calling LLM. With empty
-  // owners + a temp dir the sync is a no-op but still returns the full shape.
+  // list so a PARTIAL sync doesn't look clean to the calling LLM.
   it('sync_repos response includes partial-sync signals (mcp-PH-003)', () => {
     const { responses } = exchange([
-      { id: 1, name: 'sync_repos', args: { owners: '', local_dirs: '.' } },
+      { id: 1, name: 'sync_repos', args: { owners: '' } },
     ]);
     const out = toolJson(responses.get(1));
     expect(out).toHaveProperty('stats');
@@ -364,6 +364,15 @@ describe('MCP server end-to-end JSON-RPC behavior (ts-A-004)', () => {
     expect(Array.isArray(out.vanished)).toBe(true);
     expect(typeof out.github_errors).toBe('number');
     expect(typeof out.local_errors).toBe('number');
+  });
+
+  // bc11f68c: caller-supplied local_dirs over MCP must be refused (CLI-only).
+  it('sync_repos refuses caller-supplied local_dirs over MCP (bc11f68c)', () => {
+    const { responses } = exchange([
+      { id: 1, name: 'sync_repos', args: { owners: '', local_dirs: '.' } },
+    ]);
+    expect(responses.get(1)?.result?.isError).toBe(true);
+    expect(responses.get(1)?.result?.content?.[0]?.text ?? '').toMatch(/CLI-only/i);
   });
 
   // mcp-PH-005: a negative limit must be rejected by the Zod schema (it would
@@ -485,10 +494,11 @@ describe('MCP completeness tools — behavior', () => {
     expect(out).toHaveProperty('workflow_actions');
   });
 
-  it('health_doctor on an unknown slug returns the not-found guidance', () => {
+  it('health_doctor on an unknown slug returns isError: true with not-found guidance', () => {
     const { responses } = exchange([
       { id: 1, name: 'health_doctor', args: { slug: 'no-such-repo-xyz' } },
     ]);
+    expect(responses.get(1)?.result?.isError).toBe(true);
     const text = responses.get(1)?.result?.content?.[0]?.text ?? '';
     expect(text).toMatch(/not found/i);
   });
@@ -536,10 +546,11 @@ describe('MCP completeness tools — behavior', () => {
     expect(noteCount).toBeGreaterThan(0);
   });
 
-  it('delete_repo refuses without confirm=true and does NOT delete', () => {
+  it('delete_repo refuses without confirm=true with isError: true and does NOT delete', () => {
     const { responses } = exchange([
       { id: 1, name: 'delete_repo', args: { slug: 'acme/beta', confirm: false } },
     ]);
+    expect(responses.get(1)?.result?.isError).toBe(true);
     const text = responses.get(1)?.result?.content?.[0]?.text ?? '';
     expect(text).toMatch(/Refused|confirm/i);
 
@@ -638,6 +649,8 @@ describe('MCP completeness tools — behavior', () => {
       { id: 1, name: 'suggest_dogfood', args: { repo: 'acme/alpha', surface: 'cli' } },
       { id: 2, name: 'suggest_dogfood', args: {} },
     ]);
+    expect(responses.get(1)?.result?.isError).toBe(true);
+    expect(responses.get(2)?.result?.isError).toBe(true);
     expect(responses.get(1)?.result?.content?.[0]?.text ?? '').toMatch(/only one of repo or surface/i);
     expect(responses.get(2)?.result?.content?.[0]?.text ?? '').toMatch(/specify repo .* or surface/i);
   });

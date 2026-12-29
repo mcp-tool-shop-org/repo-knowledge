@@ -1,43 +1,23 @@
 /**
  * F-TS-FT2 (Sync publish workers): exercises the sync helpers in
- * src/sync/publish.ts. Heavily mocked — the helpers shell out to
- * `npm view` and `gh release list`, plus a PyPI HTTP fetch, and we
- * don't want test failures to depend on the network.
- *
- * Strategy:
- *   - vi.mock 'node:child_process' so execFileSync calls from
- *     syncNpmVersion / syncGitHubReleases return canned bytes.
- *   - vi.spyOn global.fetch for PyPI HTTP calls.
- *   - For network-failure paths the mocks throw / reject; we assert the
- *     helper returns [] AND logs to stderr (captured via
- *     vi.spyOn(console, 'error')).
- *
- * Signatures the helpers implement (pinned by these tests):
- *   syncNpmVersion(npm_name)         → PublishedVersionRecord[]   (sync)
- *   syncPyPIVersion(pypi_name)       → Promise<PublishedVersionRecord[]>
- *   syncGitHubReleases(owner, name)  → PublishedVersionRecord[]   (sync)
- *   syncPublishStateForRepo(id, row) → Promise<{ updated, errors }>
- *
- * Each PublishedVersionRecord = { channel, version, published_at, source }.
+ * src/sync/publish.ts with mocked child_process.execFile and global.fetch.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-// vi.mock must be hoistable. We mock node:child_process so execFileSync
-// inside src/sync/publish.ts returns canned bytes.
 vi.mock('child_process', async () => {
   const actual = await vi.importActual<typeof import('child_process')>('child_process');
   return {
     ...actual,
-    execFileSync: vi.fn(),
+    execFile: vi.fn(),
   };
 });
 
-import { execFileSync } from 'child_process';
+import { execFile } from 'child_process';
 import {
-  openDb, closeDb,
+  openDb, closeDb, getDb,
   upsertRepo,
   setRepoPackageNames,
   getLatestPublishedVersion,
@@ -50,7 +30,20 @@ import {
   syncPublishStateForRepo,
 } from '../src/sync/publish.js';
 
-const mockExecFileSync = execFileSync as unknown as ReturnType<typeof vi.fn>;
+const mockExecFile = execFile as unknown as ReturnType<typeof vi.fn>;
+type ExecCallback = (err: Error | null, stdout?: string, stderr?: string) => void;
+
+function setExecImpl(fn: (cmd: string, args: readonly string[]) => string): void {
+  mockExecFile.mockImplementation((cmd: string, args: string[], opts: unknown, cb?: ExecCallback) => {
+    const callback = (typeof opts === 'function' ? opts : cb) as ExecCallback;
+    try {
+      callback(null, fn(cmd, args), '');
+    } catch (err) {
+      const e = err as Error & { stdout?: string; stderr?: string };
+      callback(e, e.stdout ?? '', e.stderr ?? '');
+    }
+  });
+}
 
 let tmpDir: string;
 let dbPath: string;
@@ -61,9 +54,8 @@ beforeEach(() => {
   tmpDir = mkdtempSync(join(tmpdir(), 'rk-sync-publish-'));
   dbPath = join(tmpDir, 'sync.db');
   openDb(dbPath);
-  mockExecFileSync.mockReset();
+  mockExecFile.mockReset();
   stderrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  // Default fetch mock — individual tests override.
   fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
     throw new Error('fetch not configured for this test');
   });
@@ -79,10 +71,6 @@ afterEach(() => {
 // ─── syncNpmVersion ────────────────────────────────────────────────────────
 
 describe('syncNpmVersion (F-TS-FT2)', () => {
-  // npm version history now comes from the registry packument's `time` object
-  // (https://registry.npmjs.org/<name>), NOT a `npm view` subprocess — the
-  // subprocess was unspawnable on Windows. These tests mock global.fetch,
-  // mirroring the syncPyPIVersion suite below.
   const packument = (time: Record<string, string>) => ({
     ok: true,
     status: 200,
@@ -101,15 +89,11 @@ describe('syncNpmVersion (F-TS-FT2)', () => {
     const versions = await syncNpmVersion('@mcptoolshop/repo-knowledge');
 
     expect(versions.length).toBe(3);
-    // Most recent first (sorted DESC by published_at)
     expect(versions[0].version).toBe('1.0.2');
     expect(versions[2].version).toBe('1.0.0');
-    // 'created' and 'modified' must NOT appear as version rows
     expect(versions.map(v => v.version)).not.toContain('created');
     expect(versions.map(v => v.version)).not.toContain('modified');
-    // Channel field stamped on every row
     expect(versions.every(v => v.channel === 'npm')).toBe(true);
-    // Source field stamped on every row (retained label)
     expect(versions.every(v => v.source === 'npm_view')).toBe(true);
   });
 
@@ -126,8 +110,7 @@ describe('syncNpmVersion (F-TS-FT2)', () => {
       'https://registry.npmjs.org/@dogfood-lab/ai-crucible',
       expect.any(Object),
     );
-    // The npm path must NOT shell out anymore.
-    expect(mockExecFileSync).not.toHaveBeenCalled();
+    expect(mockExecFile).not.toHaveBeenCalled();
   });
 
   it('returns [] and logs to stderr on registry HTTP error (404)', async () => {
@@ -213,7 +196,6 @@ describe('syncPyPIVersion (F-TS-FT2)', () => {
     expect(allVersions).toContain('1.0.0');
     expect(allVersions).toContain('1.0.1');
     expect(allVersions).toContain('1.0.2');
-    // Channel field stamped on every row
     expect(versions.every(v => v.channel === 'pypi')).toBe(true);
   });
 
@@ -237,9 +219,7 @@ describe('syncPyPIVersion (F-TS-FT2)', () => {
     expect(stderrSpy).toHaveBeenCalled();
   });
 
-  it('handles releases with empty dist arrays (yanked versions) gracefully', () => {
-    // Some old PyPI entries have empty release arrays. Helper records
-    // the version with null published_at rather than skip or throw.
+  it('handles releases with empty dist arrays (yanked versions) gracefully', async () => {
     const pypiJson = {
       info: { name: 'p' },
       releases: {
@@ -253,12 +233,10 @@ describe('syncPyPIVersion (F-TS-FT2)', () => {
       json: async () => pypiJson,
     } as Response);
 
-    return syncPyPIVersion('p').then(versions => {
-      expect(versions.map(v => v.version).sort()).toEqual(['0.1.0', '0.2.0']);
-      // Empty dist → published_at = null
-      const yanked = versions.find(v => v.version === '0.1.0');
-      expect(yanked!.published_at).toBeNull();
-    });
+    const versions = await syncPyPIVersion('p');
+    expect(versions.map(v => v.version).sort()).toEqual(['0.1.0', '0.2.0']);
+    const yanked = versions.find(v => v.version === '0.1.0');
+    expect(yanked!.published_at).toBeNull();
   });
 
   it('rejects invalid PyPI package name shape', async () => {
@@ -271,53 +249,51 @@ describe('syncPyPIVersion (F-TS-FT2)', () => {
 // ─── syncGitHubReleases ───────────────────────────────────────────────────
 
 describe('syncGitHubReleases (F-TS-FT2)', () => {
-  it('parses gh release list output and strips leading `v` from tagName', () => {
+  it('parses gh release list output and strips leading `v` from tagName', async () => {
     const ghJson = JSON.stringify([
       { tagName: 'v1.0.2', publishedAt: '2026-03-25T10:00:00Z', name: '1.0.2' },
       { tagName: 'v1.0.1', publishedAt: '2026-02-01T10:00:00Z', name: '1.0.1' },
-      { tagName: '1.0.0', publishedAt: '2026-01-01T10:00:00Z', name: '1.0.0' },
+      { tagName: 'v1.0.0', publishedAt: '2026-01-01T10:00:00Z', name: '1.0.0' },
     ]);
-    mockExecFileSync.mockReturnValue(ghJson);
+    setExecImpl(() => ghJson);
 
-    const releases = syncGitHubReleases('mcp-tool-shop-org', 'repo-knowledge');
+    const releases = await syncGitHubReleases('mcp-tool-shop-org', 'repo-knowledge');
 
     expect(releases.length).toBe(3);
-    // `v` prefix stripped on all rows
     expect(releases.every(r => !r.version.startsWith('v'))).toBe(true);
     const tags = releases.map(r => r.version);
     expect(tags).toContain('1.0.0');
     expect(tags).toContain('1.0.1');
     expect(tags).toContain('1.0.2');
-    // Channel + source stamped
     expect(releases.every(r => r.channel === 'github_release')).toBe(true);
     expect(releases.every(r => r.source === 'gh_release')).toBe(true);
   });
 
-  it('returns [] and logs to stderr on gh failure', () => {
-    mockExecFileSync.mockImplementation(() => {
+  it('returns [] and logs to stderr on gh failure', async () => {
+    setExecImpl(() => {
       throw new Error('gh: command not found');
     });
 
-    const releases = syncGitHubReleases('o', 'r');
+    const releases = await syncGitHubReleases('o', 'r');
     expect(releases).toEqual([]);
     expect(stderrSpy).toHaveBeenCalled();
   });
 
-  it('handles empty release list', () => {
-    mockExecFileSync.mockReturnValue('[]');
-    const releases = syncGitHubReleases('o', 'empty');
+  it('handles empty release list', async () => {
+    setExecImpl(() => '[]');
+    const releases = await syncGitHubReleases('o', 'empty');
     expect(releases).toEqual([]);
   });
 
-  it('handles invalid JSON from gh (logs and returns [])', () => {
-    mockExecFileSync.mockReturnValue('not json');
-    const releases = syncGitHubReleases('o', 'r');
+  it('handles invalid JSON from gh (logs and returns [])', async () => {
+    setExecImpl(() => 'not json');
+    const releases = await syncGitHubReleases('o', 'r');
     expect(releases).toEqual([]);
     expect(stderrSpy).toHaveBeenCalled();
   });
 
-  it('rejects invalid GitHub owner shape', () => {
-    const releases = syncGitHubReleases('bad owner with spaces', 'r');
+  it('rejects invalid GitHub owner shape', async () => {
+    const releases = await syncGitHubReleases('bad owner with spaces', 'r');
     expect(releases).toEqual([]);
     expect(stderrSpy).toHaveBeenCalled();
   });
@@ -332,11 +308,10 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
       npm: '@mcptoolshop/repo-knowledge',
     });
 
-    mockExecFileSync.mockImplementation((_file: string, args: readonly string[]) => {
-      if (args.includes('release')) return '[]';            // gh release list
-      return '';                                            // npm no longer shells out
+    setExecImpl((_file, args) => {
+      if (args.includes('release')) return '[]';
+      return '';
     });
-    // npm version history now comes from the registry packument's `time` map.
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -365,8 +340,7 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
   it('upserts pypi versions when pypi_package_name binding is set', async () => {
     const repoId = upsertRepo({ owner: 'o', name: 'r' }) as number;
 
-    // gh release list will be called (owner+name set) — return empty.
-    mockExecFileSync.mockReturnValue('[]');
+    setExecImpl(() => '[]');
 
     const pypiJson = {
       info: { name: 'r' },
@@ -394,7 +368,7 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
     const ghJson = JSON.stringify([
       { tagName: 'v1.0.5', publishedAt: '2026-03-25T10:00:00Z', name: '1.0.5' },
     ]);
-    mockExecFileSync.mockReturnValue(ghJson);
+    setExecImpl(() => ghJson);
 
     const summary = await syncPublishStateForRepo(repoId, {
       owner: 'mcp-tool-shop-org',
@@ -409,7 +383,6 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
 
   it('does not crash when no bindings + no owner/name (returns updated=0)', async () => {
     const repoId = upsertRepo({ owner: 'o', name: 'unbound' }) as number;
-    // Pass a binding row with no owner/name/npm/pypi — nothing to sync.
     const summary = await syncPublishStateForRepo(repoId, {});
     expect(summary.updated).toBe(0);
     expect(summary.errors).toEqual([]);
@@ -417,9 +390,7 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
 
   it('collects per-channel errors without throwing when one channel fails', async () => {
     const repoId = upsertRepo({ owner: 'o', name: 'r' }) as number;
-    // npm registry fetch fails; gh release list returns valid empty. Each
-    // channel degrades gracefully (returns [] + stderr) without throwing.
-    mockExecFileSync.mockImplementation((_file: string, args: readonly string[]) => {
+    setExecImpl((_file, args) => {
       if (args.includes('release')) return '[]';
       return '';
     });
@@ -431,10 +402,42 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
       npm_package_name: '@scope/r',
     });
 
-    // npm failure is logged to stderr via the helper; the orchestrator
-    // returns gracefully — no throw.
     expect(summary).toBeDefined();
     expect(summary.errors).toBeInstanceOf(Array);
+  });
+
+  it('persists multi-channel version writes in a single SQLite transaction (cde8f789)', async () => {
+    const repoId = upsertRepo({ owner: 'mcp-tool-shop-org', name: 'batch' }) as number;
+    const ghJson = JSON.stringify([
+      { tagName: 'v1.0.0', publishedAt: '2026-01-01T00:00:00Z', name: '1.0.0' },
+      { tagName: 'v1.1.0', publishedAt: '2026-02-01T00:00:00Z', name: '1.1.0' },
+    ]);
+    setExecImpl(() => ghJson);
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        name: '@mcptoolshop/batch',
+        time: {
+          created: '2026-01-01T00:00:00Z',
+          modified: '2026-03-01T00:00:00Z',
+          '1.0.0': '2026-01-01T00:00:00Z',
+          '1.1.0': '2026-02-01T00:00:00Z',
+          '1.2.0': '2026-03-01T00:00:00Z',
+        },
+      }),
+    } as Response);
+
+    const txSpy = vi.spyOn(getDb(), 'transaction');
+    const summary = await syncPublishStateForRepo(repoId, {
+      owner: 'mcp-tool-shop-org',
+      name: 'batch',
+      npm_package_name: '@mcptoolshop/batch',
+    });
+    expect(txSpy).toHaveBeenCalledTimes(1);
+    expect(summary.updated).toBe(5);
+    expect(listPublishedVersions(repoId)).toHaveLength(5);
+    txSpy.mockRestore();
   });
 });
 
@@ -443,7 +446,7 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
 describe('Sync end-to-end writes (F-TS-FT2)', () => {
   it('listPublishedVersions reflects rows written by syncPublishStateForRepo', async () => {
     const repoId = upsertRepo({ owner: 'mcp-tool-shop-org', name: 'r' }) as number;
-    mockExecFileSync.mockImplementation((_file: string, args: readonly string[]) => {
+    setExecImpl((_file, args) => {
       if (args.includes('release')) return '[]';
       return '';
     });
@@ -474,9 +477,9 @@ describe('Sync end-to-end writes (F-TS-FT2)', () => {
 });
 
 it.each(['-invalid', '.', '..'])('rejects invalid remote segment %s before I/O', async value => {
-  expect(syncGitHubReleases(value, 'sample')).toEqual([]);
+  expect(await syncGitHubReleases(value, 'sample')).toEqual([]);
   expect(await syncNpmVersion(value)).toEqual([]);
   expect(await syncPyPIVersion(value)).toEqual([]);
-  expect(mockExecFileSync).not.toHaveBeenCalled();
+  expect(mockExecFile).not.toHaveBeenCalled();
   expect(fetchSpy).not.toHaveBeenCalled();
 });

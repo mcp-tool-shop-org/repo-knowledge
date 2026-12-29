@@ -32,7 +32,8 @@ PRAGMA foreign_keys = ON;
 --------------------------------------------------------------------------------
 CREATE TRIGGER IF NOT EXISTS trg_repo_search_repos_insert
 AFTER INSERT ON repos
-WHEN NEW.description IS NOT NULL OR NEW.purpose IS NOT NULL
+WHEN (NEW.description IS NOT NULL AND NEW.description != '')
+  OR (NEW.purpose IS NOT NULL AND NEW.purpose != '')
 BEGIN
   -- Remove any prior row (defensive — rebuildIndex may have stale state).
   DELETE FROM repo_search WHERE source_type = 'repo' AND source_id = CAST(NEW.id AS TEXT);
@@ -66,7 +67,8 @@ BEGIN
     CAST(NEW.id AS TEXT),
     NEW.slug,
     coalesce(NEW.description, '') || char(10) || coalesce(NEW.purpose, '')
-  WHERE NEW.description IS NOT NULL OR NEW.purpose IS NOT NULL;
+  WHERE (NEW.description IS NOT NULL AND NEW.description != '')
+     OR (NEW.purpose IS NOT NULL AND NEW.purpose != '');
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_repo_search_repos_delete

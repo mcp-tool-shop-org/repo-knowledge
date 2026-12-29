@@ -2,6 +2,7 @@
  * Full-text search layer — builds and queries FTS5 index.
  */
 import { getDb } from '../db/init.js';
+import { queryAll } from '../db/row-decoders.js';
 
 export interface SearchResult {
   slug: string;
@@ -23,25 +24,26 @@ export interface RepoSearchResult {
 }
 
 /**
- * Rebuild the full-text search index from current data.
+ * Rebuild the full-text search index from current data atomically inside
+ * one IMMEDIATE transaction so concurrent WAL readers never see an empty
+ * index and any failure rolls back without losing the prior index.
  */
 export function rebuildIndex(): number {
   const db = getDb();
-
-  // Clear existing index
-  db.prepare("DELETE FROM repo_search").run();
-
-  let indexed = 0;
-
-  // Index repo descriptions and purposes
-  const repos = db.prepare('SELECT id, slug, description, purpose FROM repos').all() as {
-    id: number; slug: string; description: string | null; purpose: string | null;
-  }[];
   const insSearch = db.prepare(
     "INSERT INTO repo_search (slug, source_type, source_id, title, content) VALUES (?, ?, ?, ?, ?)"
   );
 
-  const tx = db.transaction(() => {
+  const tx = db.transaction((): number => {
+    db.prepare('DELETE FROM repo_search').run();
+
+    let indexed = 0;
+
+    // Index repo descriptions and purposes
+    const repos = queryAll<{
+      id: number; slug: string; description: string | null; purpose: string | null;
+    }>(db, 'SELECT id, slug, description, purpose FROM repos');
+
     for (const repo of repos) {
       const text = [repo.description, repo.purpose].filter(Boolean).join('\n');
       if (text) {
@@ -51,17 +53,16 @@ export function rebuildIndex(): number {
     }
 
     // Index docs
-    const docs = db.prepare(`
+    const docs = queryAll<{
+      id: number; repo_id: number; path: string; title: string | null; content: string; slug: string;
+    }>(db, `
       SELECT d.id, d.repo_id, d.path, d.title, d.content, r.slug
       FROM repo_docs d
       JOIN repos r ON r.id = d.repo_id
       WHERE d.content IS NOT NULL
-    `).all() as {
-      id: number; repo_id: number; path: string; title: string | null; content: string; slug: string;
-    }[];
+    `);
 
     for (const doc of docs) {
-      // Truncate very large docs for index (keep first 50K chars)
       const content = doc.content.length > 50000
         ? doc.content.slice(0, 50000)
         : doc.content;
@@ -70,13 +71,13 @@ export function rebuildIndex(): number {
     }
 
     // Index notes
-    const notes = db.prepare(`
+    const notes = queryAll<{
+      id: number; repo_id: number; title: string | null; content: string; note_type: string; slug: string;
+    }>(db, `
       SELECT n.id, n.repo_id, n.title, n.content, n.note_type, r.slug
       FROM repo_notes n
       JOIN repos r ON r.id = n.repo_id
-    `).all() as {
-      id: number; repo_id: number; title: string | null; content: string; note_type: string; slug: string;
-    }[];
+    `);
 
     for (const note of notes) {
       insSearch.run(
@@ -86,11 +87,11 @@ export function rebuildIndex(): number {
       );
       indexed++;
     }
+
+    return indexed;
   });
 
-  tx();
-
-  return indexed;
+  return tx.immediate();
 }
 
 function clampSearchLimit(requested: number | undefined, fallback: number, maxLimit: number): number {
@@ -125,7 +126,7 @@ export function search(query: string, opts: SearchOptions = {}): SearchResult[] 
   if (!ftsQuery) return [];
 
   try {
-    const results = db.prepare(`
+    return queryAll<SearchResult>(db, `
       SELECT
         slug,
         source_type,
@@ -137,9 +138,7 @@ export function search(query: string, opts: SearchOptions = {}): SearchResult[] 
       WHERE repo_search MATCH ?
       ORDER BY rank
       LIMIT ?
-    `).all(ftsQuery, limit) as SearchResult[];
-
-    return results;
+    `, [ftsQuery, limit]);
   } catch {
     // If FTS query syntax fails, try a simpler approach.
     //
@@ -170,7 +169,7 @@ export function search(query: string, opts: SearchOptions = {}): SearchResult[] 
     // whole search() call threw. A search degrading to "no matches" is correct
     // behavior; a crash is not. Return [] on any fallback failure.
     try {
-      return db.prepare(`
+      return queryAll<SearchResult>(db, `
         SELECT
           slug,
           source_type,
@@ -182,7 +181,7 @@ export function search(query: string, opts: SearchOptions = {}): SearchResult[] 
         WHERE repo_search MATCH ?
         ORDER BY rank
         LIMIT ?
-      `).all(fallbackQuery, limit) as SearchResult[];
+      `, [fallbackQuery, limit]);
     } catch {
       return [];
     }

@@ -34,17 +34,17 @@ npm install -g @mcptoolshop/repo-knowledge
 ```
 
 **Requirements:**
-- Node.js 20+ — this package's `engines.node` is `>=20`. The locked `better-sqlite3` addon's own `engines` list is vendor majors, not a prebuild-coverage claim.
+- Node.js 22.12+ — this package's `engines.node` is `>=22.12`. The locked `better-sqlite3` addon's own `engines` list is vendor majors, not a prebuild-coverage claim.
 - `gh` CLI (authenticated) for GitHub sync
 - C/C++ build tools for `better-sqlite3` when a prebuild misses. The addon install script is dual-path: `prebuild-install || node-gyp rebuild --release`. A matching prebuild is used when one is available; otherwise `node-gyp` compiles from source. That is not universal platform coverage. If install fails, see the [better-sqlite3 troubleshooting guide](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/troubleshooting.md).
 
 ## Security Model
 
-**Data touched:** local SQLite database, GitHub API metadata via `gh` CLI (repo names, descriptions, topics, stars — no source code content).
+**Data touched:** local SQLite database, GitHub API metadata via `gh` CLI (repo names, descriptions, topics, stars — no source code content). Opt-in sync commands (`rk versions --refresh`, `rk health --refresh`, `rk sync-dogfood`) additionally read public registry/GitHub endpoints (`registry.npmjs.org`, `pypi.org`, `raw.githubusercontent.com`, GitHub Releases, and `npm audit`).
 
-**Data NOT touched:** no source code is read from GitHub, no credentials are stored, no data is sent to external services.
+**Data NOT touched:** no source code is read from GitHub, no credentials are stored, no telemetry or analytics are sent.
 
-**Permissions:** requires `gh` CLI authenticated for GitHub sync; all data stays local.
+**Permissions:** requires `gh` CLI authenticated for GitHub sync; all catalog data stays local.
 
 **No telemetry, no analytics, no phone-home.**
 
@@ -106,7 +106,7 @@ rk audit seed-controls
 
 | Command | Description |
 |---------|-------------|
-| `rk versions <slug> [--refresh] [--channel <name>]` | Cross-channel published-version dashboard (npm/pypi/github_release) |
+| `rk versions <slug> [--refresh] [--channel <name>]` | Cross-channel published-version dashboard (`npm`/`pypi`/`github_release`/`vsce`) |
 | `rk drift <slug> [--strict]` | Compare source-of-truth version vs latest registry |
 | `rk bind-package <slug> [--npm <name>] [--pypi <name>] [--publisher-method <method>]` | Manual binding setter |
 
@@ -116,7 +116,7 @@ rk audit seed-controls
 |---------|-------------|
 | `rk health` (default = feed) | Change feed: deltas since last sync, KEV intersection, CI streak breaks, action-pin drift |
 | `rk health doctor <slug>` | Single-repo deep-dive (dep audit, workflow actions, CI signal, toolchain) |
-| `rk health table [--json\|--text]` | Portfolio health table; JSON is the load-bearing contract |
+| `rk health table [--json\|--text]` | Portfolio health table (defaults to JSON; accepts `--json` explicitly or `--text` for pretty output) |
 
 ### Operational Commands (v2.0.0)
 
@@ -304,7 +304,12 @@ Create `rk.config.json` in your workspace root (or run `rk init`):
 }
 ```
 
-All settings come from `rk.config.json` (created by `rk init`). The MCP server also reads config from the working directory.
+All settings come from `rk.config.json` (created by `rk init`), with environment overrides and CLI flags layered on top (`defaults → rk.config.json → RK_DB_PATH → CLI flags`). The MCP server reads `rk.config.json` from the working directory and respects `RK_DB_PATH`.
+
+**Environment variables:**
+- `RK_DB_PATH` — override the SQLite database file path (takes precedence over `rk.config.json`, overridden by explicit programmatic overrides)
+- `RK_NO_MIGRATION_BACKUP` — set to `1` to skip automatic pre-migration database backups
+- `RK_RIG_ID` — default rig identifier used by `rk init-rig`, `rk verify-local`, and `rk health`
 
 ## License
 

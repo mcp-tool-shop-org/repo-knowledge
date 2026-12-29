@@ -12,11 +12,11 @@
  *   - scanner does NOT recurse INSIDE a found repo
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { openDb, closeDb } from '../src/db/init.js';
-import { scanDirectory } from '../src/sync/local.js';
+import { scanDirectory, scanLocalRepo, indexDocs } from '../src/sync/local.js';
 
 // local.ts imports readdirSync from 'fs' (a frozen ESM namespace, so vi.spyOn
 // cannot redefine it). Mock the 'fs' module instead: every call delegates to
@@ -69,7 +69,7 @@ afterEach(() => {
 });
 
 describe('scanDirectory recursive scan (FT-5)', () => {
-  it('finds three nested repos at varying depths with the default depth (4)', () => {
+  it('finds three nested repos at varying depths with the default depth (4)', async () => {
     const root = join(tmpDir, 'workspace');
 
     // Repo 1 — depth 1 (immediate child of root).
@@ -79,23 +79,23 @@ describe('scanDirectory recursive scan (FT-5)', () => {
     // Repo 3 — depth 3 (deeper nesting).
     fakeRepo(join(root, 'orgs', 'team-x', 'gamma'));
 
-    const result = scanDirectory(root, { maxDepth: 4 });
+    const result = await scanDirectory(root, { maxDepth: 4 });
     expect(result.scanned).toBe(3);
     expect(result.errors).toEqual([]);
   });
 
-  it('skips node_modules even when it contains a .git directory', () => {
+  it('skips node_modules even when it contains a .git directory', async () => {
     const root = join(tmpDir, 'with-nm');
     fakeRepo(join(root, 'real-repo'));
     // Simulate a node_modules with a .git inside (eg a vendored
     // module). Must NOT be scanned.
     mkdirSync(join(root, 'node_modules', 'package', '.git'), { recursive: true });
 
-    const result = scanDirectory(root, { maxDepth: 4 });
+    const result = await scanDirectory(root, { maxDepth: 4 });
     expect(result.scanned).toBe(1);
   });
 
-  it('skips standard build / dep directories from the denylist', () => {
+  it('skips standard build / dep directories from the denylist', async () => {
     const root = join(tmpDir, 'with-build');
     fakeRepo(join(root, 'real-repo'));
     // dist, target, vendor, .next, .astro — all should be pruned
@@ -106,22 +106,22 @@ describe('scanDirectory recursive scan (FT-5)', () => {
     mkdirSync(join(root, '.next', 'fake-repo', '.git'), { recursive: true });
     mkdirSync(join(root, '.astro', 'fake-repo', '.git'), { recursive: true });
 
-    const result = scanDirectory(root, { maxDepth: 4 });
+    const result = await scanDirectory(root, { maxDepth: 4 });
     expect(result.scanned).toBe(1);
   });
 
-  it('maxDepth=0 behaves like the legacy single-level scan', () => {
+  it('maxDepth=0 behaves like the legacy single-level scan', async () => {
     const root = join(tmpDir, 'workspace');
     fakeRepo(join(root, 'top-repo'));
     fakeRepo(join(root, 'nested', 'inner-repo'));  // 2 levels deep
 
-    const result = scanDirectory(root, { maxDepth: 0 });
+    const result = await scanDirectory(root, { maxDepth: 0 });
     // Only top-repo at depth 1 is found; nested/inner-repo is skipped
     // because depth budget is exhausted.
     expect(result.scanned).toBe(1);
   });
 
-  it('does NOT recurse INSIDE a found repo (no double-count of vendored sub-repos)', () => {
+  it('does NOT recurse INSIDE a found repo (no double-count of vendored sub-repos)', async () => {
     const root = join(tmpDir, 'workspace');
     const outer = join(root, 'outer-repo');
     fakeRepo(outer);
@@ -129,20 +129,20 @@ describe('scanDirectory recursive scan (FT-5)', () => {
     // NOT be ingested as a separate repo.
     mkdirSync(join(outer, 'subdir', 'inner-vendored', '.git'), { recursive: true });
 
-    const result = scanDirectory(root, { maxDepth: 5 });
+    const result = await scanDirectory(root, { maxDepth: 5 });
     expect(result.scanned).toBe(1);
   });
 
-  it('descends past non-git intermediates without counting them as repos', () => {
+  it('descends past non-git intermediates without counting them as repos', async () => {
     const root = join(tmpDir, 'workspace');
     // Three levels of non-git directories, then the actual repo.
     fakeRepo(join(root, 'a', 'b', 'c', 'leaf-repo'));
 
-    const result = scanDirectory(root, { maxDepth: 4 });
+    const result = await scanDirectory(root, { maxDepth: 4 });
     expect(result.scanned).toBe(1);
   });
 
-  it('records the error for a permission-denied subdir AND keeps scanning siblings (ts-A-007)', () => {
+  it('records the error for a permission-denied subdir AND keeps scanning siblings (ts-A-007)', async () => {
     const root = join(tmpDir, 'workspace');
     // A real repo sibling that must still be scanned despite the error.
     fakeRepo(join(root, 'good-repo'));
@@ -156,7 +156,7 @@ describe('scanDirectory recursive scan (FT-5)', () => {
     // error-aggregation branch in scanDirectory's walk() deterministically.
     fsMockState.brokenPath = brokenDir;
     try {
-      const result = scanDirectory(root, { maxDepth: 4 });
+      const result = await scanDirectory(root, { maxDepth: 4 });
 
       // The sibling repo was still ingested — the error did not halt the walk.
       expect(result.scanned).toBe(1);
@@ -169,7 +169,7 @@ describe('scanDirectory recursive scan (FT-5)', () => {
     }
   });
 
-  it('writes scan progress to STDERR, never STDOUT (mcp-PH-001 — MCP sync_repos JSON-RPC channel)', () => {
+  it('writes scan progress to STDERR, never STDOUT (mcp-PH-001 — MCP sync_repos JSON-RPC channel)', async () => {
     // scanDirectory is reached via fullSync on the MCP sync_repos path, where
     // STDOUT is the JSON-RPC frame channel. A bare progress dot on stdout
     // corrupts the protocol stream. Pin that dots + the trailing newline go to
@@ -183,7 +183,7 @@ describe('scanDirectory recursive scan (FT-5)', () => {
     const outSpy = vi.spyOn(process.stdout, 'write').mockImplementation((c: unknown) => { stdoutBytes += String(c); return true; });
     const errSpy = vi.spyOn(process.stderr, 'write').mockImplementation((c: unknown) => { stderrBytes += String(c); return true; });
     try {
-      const result = scanDirectory(root, { maxDepth: 4 });
+      const result = await scanDirectory(root, { maxDepth: 4 });
       expect(result.scanned).toBe(2);
     } finally {
       outSpy.mockRestore();
@@ -194,5 +194,41 @@ describe('scanDirectory recursive scan (FT-5)', () => {
     expect(stdoutBytes).toBe('');
     // ...and the dots DID go to stderr (one per scanned repo + trailing newline).
     expect(stderrBytes).toContain('.');
+  });
+
+  it('skips symlinks escaping the repository root in scanLocalRepo and indexDocs (bc11f68c)', async () => {
+    const outsideDir = join(tmpDir, 'outside-secret');
+    mkdirSync(outsideDir, { recursive: true });
+    const secretFile = join(outsideDir, 'secret.md');
+    writeFileSync(secretFile, '# TOP SECRET OUTSIDE REPO\nSECRET_TOKEN=xyz', 'utf-8');
+    const outsidePkg = join(outsideDir, 'package.json');
+    writeFileSync(outsidePkg, JSON.stringify({ name: 'leaked-pkg', dependencies: { react: '^19.0.0' } }), 'utf-8');
+
+    const repoDir = join(tmpDir, 'contained-repo');
+    mkdirSync(join(repoDir, 'docs'), { recursive: true });
+    writeFileSync(join(repoDir, 'docs', 'safe.md'), '# Safe inside doc', 'utf-8');
+
+    let symlinkSupported = true;
+    try {
+      symlinkSync(secretFile, join(repoDir, 'README.md'));
+      symlinkSync(secretFile, join(repoDir, 'docs', 'escaped.md'));
+      symlinkSync(outsidePkg, join(repoDir, 'package.json'));
+      symlinkSync(outsideDir, join(repoDir, 'docs', 'linked-dir'), 'junction');
+    } catch {
+      symlinkSupported = false;
+    }
+
+    if (!symlinkSupported) {
+      // On unprivileged Windows without Developer Mode, symlinkSync for files may throw EPERM.
+      return;
+    }
+
+    const docs = indexDocs(repoDir);
+    expect(docs.some(d => d.path === 'docs/safe.md')).toBe(true);
+    expect(docs.some(d => d.content.includes('TOP SECRET OUTSIDE REPO'))).toBe(false);
+
+    const scanned = await scanLocalRepo(repoDir);
+    expect(scanned.tech.frameworks).not.toContain('react');
+    expect(scanned.docs.some(d => d.content.includes('TOP SECRET OUTSIDE REPO'))).toBe(false);
   });
 });

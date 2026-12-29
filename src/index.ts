@@ -14,39 +14,25 @@ export {
 } from './config.js';
 export type { RkConfig } from './config.js';
 
-// Shared enum tuples — single source of truth for CLI + MCP validators.
-// Mirror the CHECK constraints in src/db/schema.sql for repo_notes.note_type
-// and repo_relationships.relation_type. Declared here (not re-exported from
-// cli.js) because importing cli.js would trigger commander.parseAsync at
-// module load when index.js is used as a library.
-export const NOTE_TYPES = [
-  'thesis', 'architecture', 'warning', 'next_step',
-  'drift_risk', 'release_summary', 'convention',
-  'pain_point', 'command', 'general',
-] as const;
+// Errors
+export { RepoKnowledgeError } from './errors.js';
+export type { RkError } from './errors.js';
 
-export const RELATION_TYPES = [
-  'depends_on', 'related_to', 'supersedes',
-  'shares_domain_with', 'shares_package_with', 'companion_to',
-  // FT-5: cross-tool vocabulary
-  // 'wraps' — A is a higher-level wrapper around B (e.g. an MCP server
-  //   that wraps a CLI tool).
-  // 'collaborated_in_mission' — A and B worked together inside a Role
-  //   OS mission (cross-tool cooperation evidence).
-  'wraps', 'collaborated_in_mission',
-] as const;
-
-// mcp-PH-004: repo lifecycle status values — single source of truth mirroring
-// the repos.status CHECK constraint in src/db/schema.sql. Same shared-tuple
-// pattern as NOTE_TYPES / RELATION_TYPES: server.ts's find_repos Zod enum
-// imports this so the MCP filter can't drift from the DB CHECK by hand.
-export const REPO_STATUSES = [
-  'active', 'paused', 'archived', 'unknown',
-] as const;
-
-export type NoteType = (typeof NOTE_TYPES)[number];
-export type RelationType = (typeof RELATION_TYPES)[number];
-export type RepoStatus = (typeof REPO_STATUSES)[number];
+// Shared enum tuples — single source of truth from leaf module src/db/enums.ts
+export {
+  NOTE_TYPES,
+  RELATION_TYPES,
+  REPO_STATUSES,
+  REPO_CATEGORIES,
+  LIFECYCLE_STATUSES,
+} from './db/enums.js';
+export type {
+  NoteType,
+  RelationType,
+  RepoStatus,
+  RepoCategory,
+  LifecycleStatus,
+} from './db/enums.js';
 
 // Database
 export {
@@ -54,6 +40,7 @@ export {
   upsertRepo, upsertTech, setTopics, upsertFact, upsertDoc, upsertNote,
   upsertRelease, addRelationship,
   getRepo, findRepos, getRelated, getRepoIdBySlug, getAllRepos, getStats,
+  resolveRepoByRef, decodeRepoRow, REPO_ROW_COLUMNS,
   // F-BE-FT1: lifecycle + cross-rig path helpers (migration-006). Surface
   // them from the public API so MCP server and integration tests can
   // reach them without importing from db/init directly.
@@ -88,6 +75,7 @@ export {
   setRepoForgeVaultPath, getRepoForgeVaultPath,
 } from './db/init.js';
 export type {
+  RepoRow, RepoLookupResult,
   RigRow, RepoLocalPathRow,
   PublishedVersionRow, PublishedVersionUpsert,
   PublisherMethod, PublishedVersionChannel,
@@ -104,6 +92,10 @@ export type {
   DbHealthRunRow, DbHealthRunInsert,
   SyncRunRow, SyncRunInsert, SyncRunComplete,
 } from './db/init.js';
+export {
+  openReadOnlyDb, inspectDbForDoctor, restoreDatabase,
+} from './db/lifecycle.js';
+export type { DoctorCheckItem, RestoreDatabaseOptions } from './db/lifecycle.js';
 
 // Sync (publish state)
 export {
@@ -113,11 +105,11 @@ export type { PublishedVersionRecord, RepoBindingRow, PublishSyncSummary } from 
 
 // Sync (build health — FT-3.5)
 export {
-  syncNpmAudit, scanWorkflowActions, syncCiStatus,
+  syncNpmAudit, scanWorkflowActions, createWorkflowActionCache, syncCiStatus,
   scanWorkflowPermissions, observeToolchain, syncBuildHealthForRepo,
 } from './sync/build-health.js';
 export type {
-  NpmAuditResult, WorkflowActionRef, CiStatusResult,
+  NpmAuditResult, WorkflowActionRef, WorkflowActionCache, CiStatusResult,
   WorkflowPermissionsScan, ObservedToolchainEntry,
   SyncBuildHealthSummary, RepoForBuildHealth,
 } from './sync/build-health.js';

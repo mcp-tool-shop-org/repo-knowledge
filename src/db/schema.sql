@@ -35,7 +35,20 @@ CREATE TABLE IF NOT EXISTS repos (
   -- FT-5 / migration-011: game repos point at their forge-vault wing.
   -- Shipped directly in schema.sql so a schema.sql-only reader sees the
   -- true head shape. Nullable — only game repos populate it. (db-A-002)
-  forge_vault_path TEXT
+  forge_vault_path    TEXT,
+  -- FT-1 / migration-006: lifecycle status + replacement link.
+  lifecycle_status    TEXT DEFAULT 'active',
+  deprecated_at       TEXT,
+  replaced_by_repo_id INTEGER REFERENCES repos(id) ON DELETE SET NULL,
+  -- FT-2 / migration-007: package bindings + publish method.
+  npm_package_name    TEXT,
+  pypi_package_name   TEXT,
+  publisher_method    TEXT,
+  -- FT-3 / migration-008: toolchain pin + latest CI signal.
+  toolchain_pin       TEXT,
+  last_ci_status      TEXT,
+  last_ci_run_at      TEXT,
+  last_ci_url         TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_repos_owner_name ON repos(owner, name);

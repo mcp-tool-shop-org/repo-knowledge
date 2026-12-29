@@ -28,10 +28,12 @@
  */
 import {
   getDb,
-  getDepAuditHistory,
-  listWorkflowActions,
-  getToolchainDrift,
+  computeToolchainDrift,
+  type DepAuditHistoryRow,
+  type ObservedToolchainRow,
+  type WorkflowActionRow,
 } from '../db/init.js';
+import { queryAll } from '../db/row-decoders.js';
 
 export interface FeedEvent {
   kind:
@@ -61,27 +63,72 @@ export function buildFeed(opts?: { kevList?: Set<string> }): FeedEvent[] {
   const events: FeedEvent[] = [];
   const kev = opts?.kevList ?? new Set<string>();
 
-  // Walk every repo. We use a lean projection rather than getAllRepos
-  // because the feed cares about slug + a few build-health fields.
-  const repos = db.prepare(`
-    SELECT id, slug, last_ci_status, last_ci_run_at, last_ci_url
-    FROM repos
-    ORDER BY slug
-  `).all() as Array<{
+  // Query 1: portfolio repos + toolchain_pin
+  const repos = queryAll<{
     id: number;
     slug: string;
     last_ci_status: string | null;
     last_ci_run_at: string | null;
     last_ci_url: string | null;
-  }>;
+    toolchain_pin: string | null;
+  }>(db, `
+    SELECT id, slug, last_ci_status, last_ci_run_at, last_ci_url, toolchain_pin
+    FROM repos
+    ORDER BY slug
+  `);
+  if (repos.length === 0) return events;
+
+  // Query 2: newest two dep-audit history snapshots per repo in one query.
+  const historyRows = queryAll<DepAuditHistoryRow>(db, `
+    SELECT id, repo_id, taken_at, severity_critical, severity_high,
+           severity_moderate, severity_low, critical_cve_ids, high_cve_ids,
+           audit_omit_dev, tool
+    FROM (
+      SELECT *, ROW_NUMBER() OVER (PARTITION BY repo_id ORDER BY taken_at DESC, id DESC) AS rn
+      FROM repo_dep_audit_history
+    )
+    WHERE rn <= 2
+    ORDER BY repo_id, rn
+  `);
+  const historyByRepo = new Map<number, DepAuditHistoryRow[]>();
+  for (const h of historyRows) {
+    const list = historyByRepo.get(h.repo_id);
+    if (list) list.push(h);
+    else historyByRepo.set(h.repo_id, [h]);
+  }
+
+  // Query 3: branch-pinned workflow actions across all repos in one query.
+  const branchActionRows = queryAll<Pick<WorkflowActionRow, 'repo_id' | 'workflow_file' | 'action_ref' | 'pinned_version' | 'pin_quality'>>(db, `
+    SELECT repo_id, workflow_file, action_ref, pinned_version, pin_quality
+    FROM repo_workflow_actions
+    WHERE pin_quality = 'branch'
+    ORDER BY repo_id, workflow_file, action_ref
+  `);
+  const branchActionsByRepo = new Map<number, typeof branchActionRows>();
+  for (const a of branchActionRows) {
+    const list = branchActionsByRepo.get(a.repo_id);
+    if (list) list.push(a);
+    else branchActionsByRepo.set(a.repo_id, [a]);
+  }
+
+  // Query 4: observed toolchains for pinned repos in one query.
+  const observedRows = queryAll<ObservedToolchainRow>(db, `
+    SELECT ot.id, ot.repo_id, ot.rig_id, ot.tool, ot.observed_version, ot.observed_at
+    FROM repo_observed_toolchain ot
+    JOIN repos r ON r.id = ot.repo_id
+    WHERE r.toolchain_pin IS NOT NULL
+    ORDER BY ot.repo_id, ot.rig_id, ot.tool
+  `);
+  const observedByRepo = new Map<number, ObservedToolchainRow[]>();
+  for (const o of observedRows) {
+    const list = observedByRepo.get(o.repo_id);
+    if (list) list.push(o);
+    else observedByRepo.set(o.repo_id, [o]);
+  }
 
   for (const r of repos) {
     // ── audit deltas ──
-    // Per VulnCheck Q1 2025 (28.3% within 24h): deltas matter more
-    // than levels. Read the most recent two snapshots; emit when
-    // critical or high changed. Per Pu 2026 + CISA KEV: also emit a
-    // separate kev_intersect event when any new CVE ID is in KEV.
-    const history = getDepAuditHistory(r.id, 2);
+    const history = historyByRepo.get(r.id) ?? [];
     if (history.length >= 2) {
       const [latest, prior] = history;
       if (latest.severity_critical !== prior.severity_critical) {
@@ -109,8 +156,6 @@ export function buildFeed(opts?: { kevList?: Set<string> }): FeedEvent[] {
         });
       }
 
-      // KEV intersection on the NEW critical/high IDs (delta only —
-      // we don't re-alert on IDs that were already in the prior snapshot).
       const priorCrit = parseCveIds(prior.critical_cve_ids);
       const priorHigh = parseCveIds(prior.high_cve_ids);
       const latestCrit = parseCveIds(latest.critical_cve_ids);
@@ -130,10 +175,6 @@ export function buildFeed(opts?: { kevList?: Set<string> }): FeedEvent[] {
         }
       }
     } else if (history.length === 1) {
-      // First-ever snapshot with findings — surface as audit_delta from null.
-      // hg-A-004: mirror the steady-state branch above, which emits for
-      // BOTH critical and high. A first audit carrying only HIGH CVEs must
-      // not stay silent for a cycle just because critical happens to be 0.
       const h = history[0];
       if (h.severity_critical > 0) {
         events.push({
@@ -154,23 +195,19 @@ export function buildFeed(opts?: { kevList?: Set<string> }): FeedEvent[] {
     }
 
     // ── action pin quality (branch refs are the loudest signal) ──
-    // Per Alvarez 2025: only 7/100 OSS projects SHA-pin everything →
-    // we surface "branch" pins as warn-level, not block-level.
-    const actions = listWorkflowActions(r.id);
+    const actions = branchActionsByRepo.get(r.id) ?? [];
     for (const a of actions) {
-      if (a.pin_quality === 'branch') {
-        events.push({
-          kind: 'action_unpinned_new',
-          repo_slug: r.slug,
-          payload: {
-            action_ref: a.action_ref,
-            pinned_version: a.pinned_version,
-            workflow_file: a.workflow_file,
-            pin_quality: a.pin_quality,
-          },
-          message: `action_unpinned_new  action=${a.action_ref}@${a.pinned_version}  workflow=${a.workflow_file}  repo=${r.slug}`,
-        });
-      }
+      events.push({
+        kind: 'action_unpinned_new',
+        repo_slug: r.slug,
+        payload: {
+          action_ref: a.action_ref,
+          pinned_version: a.pinned_version,
+          workflow_file: a.workflow_file,
+          pin_quality: a.pin_quality,
+        },
+        message: `action_unpinned_new  action=${a.action_ref}@${a.pinned_version}  workflow=${a.workflow_file}  repo=${r.slug}`,
+      });
     }
 
     // ── CI status (post-flake-threshold; sync layer applied >=2 consecutive) ──
@@ -186,20 +223,22 @@ export function buildFeed(opts?: { kevList?: Set<string> }): FeedEvent[] {
       });
     }
 
-    // ── toolchain drift ──
-    const drift = getToolchainDrift(r.id);
-    for (const d of drift) {
-      events.push({
-        kind: 'toolchain_drift_new',
-        repo_slug: r.slug,
-        payload: {
-          tool: d.tool,
-          declared: d.declared_version,
-          observed: d.observed_version,
-          rig: d.rig_id,
-        },
-        message: `toolchain_drift_new  ${d.tool} declared=${d.declared_version} observed=${d.observed_version}  rig=${d.rig_id}  repo=${r.slug}`,
-      });
+    // ── toolchain drift (computed in memory via computeToolchainDrift) ──
+    if (r.toolchain_pin) {
+      const drift = computeToolchainDrift(r.toolchain_pin, observedByRepo.get(r.id) ?? []);
+      for (const d of drift) {
+        events.push({
+          kind: 'toolchain_drift_new',
+          repo_slug: r.slug,
+          payload: {
+            tool: d.tool,
+            declared: d.declared_version,
+            observed: d.observed_version,
+            rig: d.rig_id,
+          },
+          message: `toolchain_drift_new  ${d.tool} declared=${d.declared_version} observed=${d.observed_version}  rig=${d.rig_id}  repo=${r.slug}`,
+        });
+      }
     }
   }
 

@@ -1,0 +1,9 @@
+---
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import { wrapAccessibleTablesHtml } from '@mcptoolshop/site-theme/accessible-tables';
+
+const rawHtml = await Astro.slots.render('default');
+const html = wrapAccessibleTablesHtml(rawHtml);
+---
+
+<Default><Fragment set:html={html} /></Default>

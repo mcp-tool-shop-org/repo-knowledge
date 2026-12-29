@@ -52,7 +52,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "7919f0789996bc947b7fa987c6abe524ea4de8234a0ca5daf434d766ce3e7678",
+          "hash": "897a1c28aa5b20d6b634d6fe16825f18f9dfc7889f334c72cdb64b7d41fd50a5",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -2580,7 +2580,7 @@
           "path": "AUDIT-WORKLIST.md"
         },
         {
-          "hash": "1287bf35bf38fc64492c4647e91336271a77cd604986db711969b397012dd178",
+          "hash": "ccc792f1504e370c853da88817881fefba6e1cdfd2ea91aa2094737f33915761",
           "path": "CHANGELOG.md"
         },
         {
@@ -2592,7 +2592,7 @@
           "path": "ENRICHMENT-WORKLIST.md"
         },
         {
-          "hash": "8d3a57efc1a46e703ccb62493676004efb48d5e4257cb585f861c617467f25e0",
+          "hash": "69a64ff19309a9bee24fbcd097f923093234bbf9ab073c969d18e9d5694d0913",
           "path": "HANDBOOK.md"
         },
         {
@@ -2628,7 +2628,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "9436e1bc907b77e5290f2bc2fc01417f84077a21f47d0899c118faac8cc6603a",
+          "hash": "8612cc06b292b5561d6ceb17124cefc2d2f1f8603c83c1f208276f470cd0118f",
           "path": "README.md"
         },
         {
@@ -2680,7 +2680,7 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "5407594baf9e301c21f99e06d78f663c1ebc4f2ea62b532a2b9f0007b36903f1",
+          "hash": "890afc6064745c364297a6548c2132c9f0a13baf766762d94a8ad83a6875f40f",
           "importNames": [
             {
               "form": "import",
@@ -2720,11 +2720,11 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "38ac384f133cd782b4e31c5422f31c717214e96373b7e479a97840654c0da223",
+          "hash": "9ce25458d9e02e7a97f765f50bc872db74634d3995a0325810118d3361329f25",
           "path": "package-lock.json"
         },
         {
-          "hash": "39252497bed1dde8091284480963abcc3027d3f900ab2c3ba70fcd3b79cf0737",
+          "hash": "6d780170bf1ee7f0fdab2c8d55630733432ec750d02c449fb4a2c16e5a4e903d",
           "path": "package.json"
         },
         {
@@ -2736,7 +2736,7 @@
           "path": "tsconfig.json"
         },
         {
-          "hash": "b2a2aed08e31f456abb188e06c7dd2a22cdf4ccf44d0d057ee683524179b3ee0",
+          "hash": "7f8123cf454067cec6763439f152181d2b1d5e9e4dbc9136438ddfc7a777c59c",
           "importNames": [
             {
               "form": "import",
@@ -3086,7 +3086,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "608ce89213325a90a397a533a7acf96989a45308b5f30ea0ae814416b853d9df",
+          "hash": "ee4112a8c622916e5c0b2c14730f12966b209b218b7bfaa51133862ff9c9b2bd",
           "importNames": [
             {
               "form": "import",
@@ -3142,7 +3142,7 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "fa8694ce981f15032a82a20ecbb790a2ba04d801e240e3e3f7499a750616c920",
+          "hash": "75fe0e837b2f9b0ef4d25ee7e02ce8cdadd0a8a7806f9b7ae1b7ee5ee9a52150",
           "importNames": [
             {
               "form": "import",
@@ -3182,12 +3182,76 @@
           "path": "site/check-a11y.mjs"
         },
         {
-          "hash": "e3e03e406fe0a7eb66984970d13a305a9841461ee4a330c78e85f1335a7c1984",
+          "hash": "df99c66a6dcc654a9263cf9ff4b623c34e72fa9e5426944bf2060236c79aedff",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "174a9e1159d5f67f24a5d470b1c7c2860c9aa7de4a5d4f1fbd5addde15796164",
+          "hash": "3d218784563c5a2817532c3678a0a9032bf59fabb03dba3ca4778b8c86a3ff47",
           "path": "site/package.json"
+        },
+        {
+          "hash": "5cef046e43121fed8e2256808c114ab07038e40afbd22fcc245eb7d536015ca0",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/components/MarkdownContent.astro",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 3,
+              "names": [
+                {
+                  "name": "wrapAccessibleTablesHtml"
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/site-theme",
+              "specifier": "@mcptoolshop/site-theme/accessible-tables",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            },
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40mcptoolshop/site-theme"
+            }
+          ],
+          "path": "site/src/components/MarkdownContent.astro"
+        },
+        {
+          "hash": "b4029d4cc56ecc37b36462ad1936ab019c124fbb73801094167720538a33ff9b",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "Icon"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/components",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            }
+          ],
+          "path": "site/src/components/Search.astro"
         },
         {
           "constantOnly": true,
@@ -3227,15 +3291,15 @@
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "16a9de881164b026bf76e6ba6ca6d4d07619f4d88356c13b7a5531d3a5fee080",
+          "hash": "0c8bf1492a8e4a18eb0eaecdc10a2b8d4ba84bf99bf84ba97ed3249d5367dfa9",
           "path": "site/src/content/docs/handbook/audit-framework.md"
         },
         {
-          "hash": "9a38fdb0ee1bb94c1b1dc80523df902c1aad592222263125d6c8644d057dc397",
+          "hash": "8d3c7e9b1d42e28053203ed7b330e11995588f5b308418b2e3640c1548f6fa92",
           "path": "site/src/content/docs/handbook/beginners.md"
         },
         {
-          "hash": "2439d288e94d723f3624101c514d2efc00a0f6635d2e69b68a67515f9ce6921b",
+          "hash": "234ea3c5c3b78fb234a998032fbbdbddc452ff91ba911783a75ad550e570d1aa",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
@@ -3243,23 +3307,23 @@
           "path": "site/src/content/docs/handbook/index.md"
         },
         {
-          "hash": "6305498b221e28b1dec7df715166506c4c9e4b32f18b65b66e8d0eef266497c4",
+          "hash": "cab9058dbb32707a4686370d38e30b14ccfe636f19981f7ec20b9212e2df77dc",
           "path": "site/src/content/docs/handbook/mcp-server.md"
         },
         {
-          "hash": "75d378d606cb089ad4616e47a6ab649ba5a2b7b580d5fa3bba0ebc11fb9dfcf8",
+          "hash": "51d3b4c97139ffb4783dbd93ae8d7ad4254e37f8f86632cdd30757cd8d140b47",
           "path": "site/src/content/docs/handbook/operations.md"
         },
         {
-          "hash": "558aafb573204221994d44d86e16ad9c7a77900477702dea8e228e1316e7ea1b",
+          "hash": "ff07f20c60d77744d5ab4d2e61f88a916cd7c38553739c7e3523cf3d7c6ae5f5",
           "path": "site/src/content/docs/handbook/reference.md"
         },
         {
-          "hash": "c99837ceaf65936fd5fc2a97f78342b5bab9672b2aa37018e82414602a98fb6d",
+          "hash": "999b424e03a9aac84be0183ee242e8fb58c7add00150e90978704faedd7b7bff",
           "path": "site/src/content/docs/handbook/security.md"
         },
         {
-          "hash": "6b6cf523b09da9cb8e22abaf6d80116e36e17f187a07aca907acb8b1511818e3",
+          "hash": "5c5897a39b4a2af76dc045bfeb28bed19fc2674179410112eac36bf9d941c79f",
           "path": "site/src/content/docs/handbook/usage.md"
         },
         {
@@ -3397,7 +3461,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "30c1dd982adc5b83e04801a59ed83a5f3cfef55e1fe3aea2307e7852cd88c9a0",
+          "hash": "483e342f1ca9e513f67e8cb240e6149eb28412888a82f6d89780671bc44b77b4",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -3416,10 +3480,10 @@
       "unresolvedSites": 0
     },
     {
-      "dynamicReads": 15,
-      "dynamicSpawns": 1,
+      "dynamicReads": 17,
+      "dynamicSpawns": 0,
       "dynamicSpawnsInTests": 0,
-      "dynamicWrites": 3,
+      "dynamicWrites": 1,
       "entryPoints": [
         "src/cli.ts",
         "src/index.ts"
@@ -3427,6 +3491,8 @@
       "externals": 0,
       "files": [
         {
+          "entry": "seedControls",
+          "entryRule": 4,
           "exports": [
             "getApplicableControls",
             "seedControls"
@@ -3435,10 +3501,10 @@
             {
               "in": "getApplicableControls",
               "kind": "catch",
-              "line": 207
+              "line": 208
             }
           ],
-          "hash": "b6dbdf67e24956bd76bf7ce71e6003bf941550512e7e3ff134ccd85fd318801c",
+          "hash": "3154b557fc0ace1faf7b07b551576a50aa82954df50b10fdb115ccc918bbba81",
           "importNames": [
             {
               "form": "import",
@@ -3454,13 +3520,51 @@
               "typeOnly": true
             }
           ],
+          "importsFiles": [
+            "src/db/row-decoders.ts"
+          ],
           "packages": [
             {
               "manifest": "package.json",
               "purl": "pkg:npm/better-sqlite3"
             }
           ],
-          "path": "src/audit/controls.ts"
+          "path": "src/audit/controls.ts",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 160,
+                  "name": "prepare",
+                  "target": null
+                },
+                {
+                  "line": 166,
+                  "name": "transaction",
+                  "target": null
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "seedControls"
+            },
+            {
+              "calls": [
+                {
+                  "line": 202,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getApplicableControls"
+            }
+          ]
         },
         {
           "exports": [
@@ -3470,132 +3574,157 @@
           ],
           "failurePaths": [
             {
+              "in": "resolveCanonicalArtifactPath",
+              "kind": "catch",
+              "line": 43
+            },
+            {
+              "in": "resolveCanonicalArtifactPath",
+              "kind": "throw",
+              "line": 45
+            },
+            {
+              "in": "resolveCanonicalArtifactPath",
+              "kind": "catch",
+              "line": 53
+            },
+            {
+              "in": "resolveCanonicalArtifactPath",
+              "kind": "throw",
+              "line": 55
+            },
+            {
+              "in": "resolveCanonicalArtifactPath",
+              "kind": "throw",
+              "line": 62
+            },
+            {
               "in": "readJson",
               "kind": "catch",
-              "line": 32
+              "line": 80
             },
             {
               "in": "readJson",
               "kind": "throw",
-              "line": 33
+              "line": 81
             },
             {
               "in": "readJson",
               "kind": "catch",
-              "line": 37
+              "line": 85
             },
             {
               "in": "readJson",
               "kind": "throw",
-              "line": 38
+              "line": 86
             },
             {
               "in": "normalizePassRate",
               "kind": "throw",
-              "line": 54
+              "line": 102
             },
             {
               "in": "normalizePassRate",
               "kind": "throw",
-              "line": 58
+              "line": 106
             },
             {
               "in": "validate",
               "kind": "throw",
-              "line": 193
+              "line": 241
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 264
+              "line": 312
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 274
+              "line": 322
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 283
+              "line": 331
             },
             {
               "in": "validateInputs",
               "kind": "throw",
-              "line": 286
+              "line": 334
             },
             {
               "in": "validateControlIds",
               "kind": "throw",
-              "line": 329
+              "line": 377
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 353
+              "line": 402
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 361
+              "line": 414
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 365
+              "line": 418
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 376
+              "line": 429
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 381
+              "line": 434
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 397
+              "line": 450
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 407
+              "line": 460
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 412
+              "line": 465
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 421
+              "line": 474
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 427
+              "line": 480
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 431
+              "line": 484
             },
             {
               "in": "importAudit",
               "kind": "throw",
-              "line": 439
+              "line": 495
             },
             {
               "in": "importAuditInline",
               "kind": "throw",
-              "line": 681
+              "line": 738
             }
           ],
-          "hash": "e3b854ea757a95da6d2bc3333ea2a69914d7a2877d7c6d13c17aa99b29cadbdc",
+          "hash": "a0a51caa1d78a35c2446882df4c0d8859e8329d2058a62019eaa6c043e6d5006",
           "importNames": [
             {
               "form": "import",
@@ -3613,11 +3742,13 @@
           ],
           "importOrder": [
             "src/db/init.ts",
+            "src/errors.ts",
             "src/audit/controls.ts"
           ],
           "importsFiles": [
             "src/audit/controls.ts",
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/errors.ts"
           ],
           "packages": [
             {
@@ -3628,7 +3759,7 @@
           "path": "src/audit/import.ts"
         },
         {
-          "entry": "getLatestAudit",
+          "entry": "findByAuditStatus",
           "entryRule": 4,
           "exports": [
             "compareRuns",
@@ -3639,19 +3770,48 @@
             "getOpenFindings",
             "getPortfolioPosture"
           ],
-          "hash": "5841c226b8b95d7039d6442f7e83deadd3566665e841f31e8d913563846627fe",
+          "hash": "deed3a78a5f40787b56223e3b92f45debd673b9d83e6eb7e73678186e587e919",
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "path": "src/audit/queries.ts",
           "sequences": [
             {
               "calls": [
                 {
-                  "line": 184,
+                  "line": 185,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 186,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 196,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 212,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 213,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3663,10 +3823,31 @@
             {
               "calls": [
                 {
-                  "line": 221,
+                  "line": 219,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 220,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 233,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 247,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3678,10 +3859,17 @@
             {
               "calls": [
                 {
-                  "line": 267,
+                  "line": 269,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 270,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3693,10 +3881,50 @@
             {
               "calls": [
                 {
-                  "line": 325,
+                  "line": 327,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "branch": "filters.posture",
+                  "line": 330,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "branch": "filters.unaudited",
+                  "line": 344,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "branch": "filters.has_critical",
+                  "line": 355,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "branch": "filters.failed_control",
+                  "line": 365,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "branch": "filters.domain_failing",
+                  "line": 377,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3708,10 +3936,17 @@
             {
               "calls": [
                 {
-                  "line": 394,
+                  "line": 396,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 418,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3723,10 +3958,17 @@
             {
               "calls": [
                 {
-                  "line": 432,
+                  "line": 431,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 432,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3738,10 +3980,17 @@
             {
               "calls": [
                 {
-                  "line": 456,
+                  "line": 455,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 457,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3765,95 +4014,77 @@
           "failurePaths": [
             {
               "kind": "catch",
-              "line": 177
+              "line": 170
             },
             {
               "kind": "catch",
-              "line": 943
+              "line": 932
             },
             {
               "kind": "catch",
-              "line": 1115
+              "line": 1105
             },
             {
               "kind": "catch",
-              "line": 1294
+              "line": 1274
             },
             {
               "kind": "catch",
-              "line": 1347
+              "line": 1327
             },
             {
               "kind": "catch",
-              "line": 1469
+              "line": 1449
             },
             {
               "kind": "catch",
-              "line": 1554
+              "line": 1534
             },
             {
               "in": "buildConfigReport",
               "kind": "catch",
-              "line": 1774
+              "line": 1731
             },
             {
               "kind": "catch",
-              "line": 1903
+              "line": 1860
             },
             {
               "in": "refreshAllRepos",
               "kind": "catch",
-              "line": 2276
+              "line": 2231
             },
             {
               "kind": "catch",
-              "line": 2580
+              "line": 2537
             },
             {
               "kind": "catch",
-              "line": 2585
+              "line": 2542
             },
             {
               "kind": "catch",
-              "line": 2637
+              "line": 2570
             },
             {
               "in": "checkGhAuth",
               "kind": "catch",
-              "line": 2686
-            },
-            {
-              "in": "checkSchemaVersion",
-              "kind": "catch",
-              "line": 2719
-            },
-            {
-              "in": "checkSchemaVersion",
-              "kind": "catch",
-              "line": 2722
+              "line": 2601
             },
             {
               "kind": "catch",
-              "line": 2809
+              "line": 2683
             },
             {
               "kind": "catch",
-              "line": 2810
-            },
-            {
-              "kind": "catch",
-              "line": 2855
-            },
-            {
-              "kind": "catch",
-              "line": 2949
+              "line": 2780
             },
             {
               "kind": "throw",
-              "line": 2954
+              "line": 2785
             }
           ],
-          "hash": "9d41a3ad171582741f2fffc1fce0daee7fa1e3e83c7f68f4778ca3d7544335e3",
+          "hash": "c9cbe2c644f4caf013913d027357b41ed8a53066dd220d56152c9e5524046c38",
           "importNames": [
             {
               "form": "import",
@@ -3866,24 +4097,15 @@
               "purl": "pkg:npm/commander",
               "specifier": "commander",
               "typeOnly": false
-            },
-            {
-              "form": "import",
-              "line": 31,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/better-sqlite3",
-              "specifier": "better-sqlite3",
-              "typeOnly": false
             }
           ],
           "importOrder": [
             "src/db/init.ts",
+            "src/db/lifecycle.ts",
+            "src/db/row-decoders.ts",
             "src/sync/publish.ts",
             "src/sync/build-health.ts",
+            "src/sync/concurrency.ts",
             "src/health/index.ts",
             "src/sync/index.ts",
             "src/sync/local.ts",
@@ -3911,6 +4133,8 @@
             "src/compass.ts",
             "src/config.ts",
             "src/db/init.ts",
+            "src/db/lifecycle.ts",
+            "src/db/row-decoders.ts",
             "src/games/parser.ts",
             "src/games/render.ts",
             "src/games/scorer.ts",
@@ -3918,6 +4142,7 @@
             "src/index.ts",
             "src/search/fts.ts",
             "src/sync/build-health.ts",
+            "src/sync/concurrency.ts",
             "src/sync/dogfood-suggest.ts",
             "src/sync/dogfood.ts",
             "src/sync/index.ts",
@@ -3925,10 +4150,6 @@
             "src/sync/publish.ts"
           ],
           "packages": [
-            {
-              "manifest": "package.json",
-              "purl": "pkg:npm/better-sqlite3"
-            },
             {
               "manifest": "package.json",
               "purl": "pkg:npm/commander"
@@ -3939,7 +4160,7 @@
             {
               "calls": [
                 {
-                  "line": 116,
+                  "line": 109,
                   "name": "resolveConfig",
                   "target": {
                     "file": "src/config.ts"
@@ -3954,10 +4175,17 @@
             {
               "calls": [
                 {
-                  "line": 998,
+                  "line": 987,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 988,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -3969,14 +4197,14 @@
             {
               "calls": [
                 {
-                  "line": 1138,
-                  "name": "getDb",
+                  "line": 1128,
+                  "name": "resolveRepoByRef",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 1153,
+                  "line": 1133,
                   "name": "closeDb",
                   "target": {
                     "file": "src/db/init.ts"
@@ -3991,18 +4219,20 @@
             {
               "calls": [
                 {
-                  "line": 1588,
-                  "name": "getDb",
+                  "line": 1128,
+                  "name": "resolveRepoByRef",
                   "target": {
                     "file": "src/db/init.ts"
-                  }
+                  },
+                  "via": "resolveRepoRow"
                 },
                 {
-                  "line": 1602,
+                  "line": 1133,
                   "name": "closeDb",
                   "target": {
                     "file": "src/db/init.ts"
-                  }
+                  },
+                  "via": "resolveRepoRow"
                 }
               ],
               "exported": false,
@@ -4013,10 +4243,17 @@
             {
               "calls": [
                 {
-                  "line": 1612,
+                  "line": 1569,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 1570,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
                   }
                 }
               ],
@@ -4028,35 +4265,35 @@
             {
               "calls": [
                 {
-                  "line": 1692,
+                  "line": 1649,
                   "name": "getAuditPosture",
                   "target": {
                     "file": "src/audit/queries.ts"
                   }
                 },
                 {
-                  "line": 1694,
+                  "line": 1651,
                   "name": "bold",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1697,
+                  "line": 1654,
                   "name": "colorByStatus",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1698,
+                  "line": 1655,
                   "name": "red",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1698,
+                  "line": 1655,
                   "name": "green",
                   "target": {
                     "file": "src/colors.ts"
@@ -4071,7 +4308,7 @@
             {
               "calls": [
                 {
-                  "line": 1779,
+                  "line": 1736,
                   "name": "resolveConfig",
                   "target": {
                     "file": "src/config.ts"
@@ -4086,14 +4323,14 @@
             {
               "calls": [
                 {
-                  "line": 1862,
+                  "line": 1819,
                   "name": "red",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1865,
+                  "line": 1822,
                   "name": "green",
                   "target": {
                     "file": "src/colors.ts"
@@ -4108,14 +4345,43 @@
             {
               "calls": [
                 {
-                  "line": 2251,
+                  "line": 2205,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 2266,
+                  "line": 2206,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 2217,
+                  "name": "createWorkflowActionCache",
+                  "target": {
+                    "file": "src/sync/build-health.ts"
+                  }
+                },
+                {
+                  "line": 2219,
+                  "name": "mapWithConcurrency",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  }
+                },
+                {
+                  "line": 2219,
+                  "name": "DEFAULT_SYNC_CONCURRENCY",
+                  "passed": true,
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  }
+                },
+                {
+                  "line": 2221,
                   "name": "syncBuildHealthForRepo",
                   "target": {
                     "file": "src/sync/build-health.ts"
@@ -4231,21 +4497,25 @@
             {
               "in": "readRkConfigFileState",
               "kind": "catch",
-              "line": 160
+              "line": 168
             },
             {
               "in": "addOwner",
               "kind": "throw",
-              "line": 231
+              "line": 239
             },
             {
               "in": "removeOwner",
               "kind": "throw",
-              "line": 254
+              "line": 262
             }
           ],
-          "hash": "606aad0429f113edbe4ea4f1806dca56234e72416cd672f9f1cf83241c163974",
+          "hash": "db25ea870f62d0d96493d7c3acc0914e3f2ed6063de11dfb27df77206bc363ca",
           "path": "src/config.ts"
+        },
+        {
+          "hash": "91ea9c4c03d13f30cb744fd3e0534e7ab3176439661bdf9925ac2cd25de62457",
+          "path": "src/db/enums.ts"
         },
         {
           "entry": "resolveSql",
@@ -4288,6 +4558,7 @@
             "listWorkflowPermissions",
             "openDb",
             "pruneBatch",
+            "resolveRepoByRef",
             "setReplacedBy",
             "setRepoCiStatus",
             "setRepoClassification",
@@ -4313,120 +4584,135 @@
             {
               "in": "resolveSql",
               "kind": "throw",
-              "line": 30
+              "line": 55
             },
             {
               "in": "columnsOf",
               "kind": "catch",
-              "line": 83
+              "line": 108
             },
             {
               "in": "execMigrationIdempotent",
               "kind": "catch",
-              "line": 136
+              "line": 161
             },
             {
               "in": "execMigrationIdempotent",
               "kind": "throw",
-              "line": 153
+              "line": 178
             },
             {
               "in": "execMigrationStrict",
               "kind": "catch",
-              "line": 187
+              "line": 212
             },
             {
               "in": "execMigrationStrict",
               "kind": "throw",
-              "line": 189
+              "line": 214
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 257
+              "line": 282
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 307
+              "line": 323
             },
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 583
+              "line": 499
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 585
+              "line": 501
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 627
+              "line": 520
             },
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 640
+              "line": 529
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 643
+              "line": 532
             },
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 667
+              "line": 549
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 670
+              "line": 552
+            },
+            {
+              "in": "openDb",
+              "kind": "catch",
+              "line": 572
+            },
+            {
+              "in": "openDb",
+              "kind": "catch",
+              "line": 573
+            },
+            {
+              "in": "openDb",
+              "kind": "throw",
+              "line": 574
             },
             {
               "in": "getDb",
               "kind": "throw",
-              "line": 708
+              "line": 593
             },
             {
               "in": "addRelationship",
               "kind": "throw",
-              "line": 1021
+              "line": 883
             },
             {
               "in": "setRepoPackageNames",
               "kind": "throw",
-              "line": 1792
+              "line": 1595
             },
             {
               "in": "setRepoClassification",
               "kind": "throw",
-              "line": 1871
+              "line": 1638
             },
             {
               "in": "setRepoClassification",
               "kind": "throw",
-              "line": 1880
+              "line": 1647
             },
             {
               "in": "upsertWorkflowAction",
               "kind": "throw",
-              "line": 2304
+              "line": 2022
             },
             {
               "in": "computeToolchainDrift",
               "kind": "catch",
-              "line": 2457
+              "line": 2183
             },
             {
               "in": "setRepoCiStatus",
               "kind": "throw",
-              "line": 2494
+              "line": 2220
             }
           ],
-          "hash": "ca13bfb536491f2056e6adb36e39c375f1a4afdaf5231dd960ddfbaf871aab1c",
+          "hash": "6f9c67f9fc8a7e2419d657a5f29c1dd9c17a68a3d4522fbc4f527a4c2ed35213",
           "importNames": [
             {
               "form": "import",
@@ -4454,6 +4740,10 @@
               "typeOnly": true
             }
           ],
+          "importsFiles": [
+            "src/db/enums.ts",
+            "src/db/row-decoders.ts"
+          ],
           "packages": [
             {
               "manifest": "package.json",
@@ -4465,9 +4755,11 @@
             {
               "calls": [
                 {
-                  "line": 81,
-                  "name": "prepare",
-                  "target": null,
+                  "line": 106,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  },
                   "via": "columnsOf"
                 }
               ],
@@ -4479,18 +4771,20 @@
             {
               "calls": [
                 {
-                  "line": 81,
-                  "name": "prepare",
-                  "target": null,
+                  "line": 106,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  },
                   "via": "columnsOf"
                 },
                 {
-                  "line": 134,
+                  "line": 159,
                   "name": "transaction",
                   "target": null
                 },
                 {
-                  "line": 134,
+                  "line": 159,
                   "name": "exec",
                   "target": null
                 }
@@ -4503,22 +4797,22 @@
             {
               "calls": [
                 {
-                  "line": 183,
+                  "line": 208,
                   "name": "pragma",
                   "target": null
                 },
                 {
-                  "line": 185,
+                  "line": 210,
                   "name": "transaction",
                   "target": null
                 },
                 {
-                  "line": 185,
+                  "line": 210,
                   "name": "exec",
                   "target": null
                 },
                 {
-                  "line": 191,
+                  "line": 216,
                   "name": "pragma",
                   "target": null
                 }
@@ -4531,7 +4825,7 @@
             {
               "calls": [
                 {
-                  "line": 241,
+                  "line": 266,
                   "name": "exec",
                   "target": null
                 }
@@ -4544,49 +4838,72 @@
             {
               "calls": [
                 {
-                  "line": 241,
+                  "line": 313,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 266,
                   "name": "exec",
                   "target": null,
                   "via": "snapshotPreMigration"
                 },
                 {
-                  "line": 81,
-                  "name": "prepare",
-                  "target": null,
+                  "line": 106,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  },
                   "via": "columnsOf"
                 },
                 {
-                  "line": 134,
+                  "line": 159,
                   "name": "transaction",
                   "target": null,
                   "via": "execMigrationIdempotent"
                 },
                 {
-                  "line": 134,
+                  "line": 159,
                   "name": "exec",
                   "target": null,
                   "via": "execMigrationIdempotent"
                 },
                 {
-                  "line": 183,
+                  "line": 383,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 391,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 208,
                   "name": "pragma",
                   "target": null,
                   "via": "execMigrationStrict"
                 },
                 {
-                  "line": 185,
+                  "line": 210,
                   "name": "transaction",
                   "target": null,
                   "via": "execMigrationStrict"
                 },
                 {
-                  "line": 185,
+                  "line": 210,
                   "name": "exec",
                   "target": null,
                   "via": "execMigrationStrict"
                 },
                 {
-                  "line": 191,
+                  "line": 216,
                   "name": "pragma",
                   "target": null,
                   "via": "execMigrationStrict"
@@ -4596,8 +4913,870 @@
               "invokedAtTopLevel": false,
               "isDefaultExport": false,
               "name": "openDb"
+            },
+            {
+              "calls": [
+                {
+                  "line": 630,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "upsertRepo"
+            },
+            {
+              "calls": [
+                {
+                  "line": 782,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "upsertDoc"
+            },
+            {
+              "calls": [
+                {
+                  "line": 814,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "upsertNote"
+            },
+            {
+              "calls": [
+                {
+                  "line": 882,
+                  "name": "includes",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "branch": "!(RELATION_TYPES as readonly string[]).includes(relationTyp…",
+                  "line": 884,
+                  "name": "join",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "addRelationship"
+            },
+            {
+              "calls": [
+                {
+                  "line": 912,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 912,
+                  "name": "decodeRepoRow",
+                  "passed": true,
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 915,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 919,
+                  "name": "decodeRepoRow",
+                  "passed": true,
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "resolveRepoByRef"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1023,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1023,
+                  "name": "decodeRepoRow",
+                  "passed": true,
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1026,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1027,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getRepo"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1107,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1114,
+                  "name": "decodeRepoRow",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "findRepos"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1127,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getRelated"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1142,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getRepoIdBySlug"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1148,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getAllRepos"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1175,
+                  "name": "queryCount",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1184,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1189,
+                  "name": "queryCount",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getStats"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1253,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getRig"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1259,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "listRigs"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1287,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getRepoLocalPaths"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1313,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1318,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1325,
+                  "name": "queryCount",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  },
+                  "via": "count"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "deleteRepoBySlug"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1449,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "setReplacedBy"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1471,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1479,
+                  "name": "decodeRepoRow",
+                  "passed": true,
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "findStaleArchived"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1549,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getLatestPublishedVersion"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1562,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "listPublishedVersions"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1593,
+                  "name": "includes",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "branch": "names.publisher_method !== undefined && names.publisher_met…",
+                  "line": 1596,
+                  "name": "join",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "line": 1601,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "setRepoPackageNames"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1636,
+                  "name": "includes",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "branch": "fields.status !== undefined && !(REPO_STATUSES as readonly …",
+                  "line": 1639,
+                  "name": "join",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "line": 1645,
+                  "name": "includes",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "branch": "fields.category !== undefined && fields.category !== null &…",
+                  "line": 1648,
+                  "name": "join",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "line": 1653,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "setRepoClassification"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1691,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 1695,
+                  "name": "decodeRepoRow",
+                  "passed": true,
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getReposByNpmPackage"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1847,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "upsertDepAuditState"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1847,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  },
+                  "via": "upsertDepAuditState"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "appendDepAuditHistory"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1963,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getDepAuditHistory"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1973,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getDepAuditState"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2020,
+                  "name": "includes",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "branch": "args.pin_quality !== undefined && args.pin_quality !== null…",
+                  "line": 2023,
+                  "name": "join",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "upsertWorkflowAction"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2061,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "listWorkflowActions"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2103,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "listWorkflowPermissions"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2142,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "listObservedToolchain"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2169,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                },
+                {
+                  "line": 2142,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  },
+                  "via": "listObservedToolchain"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getToolchainDrift"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2219,
+                  "name": "includes",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                },
+                {
+                  "branch": "!CI_STATUSES.includes(args.status)",
+                  "line": 2221,
+                  "name": "join",
+                  "target": {
+                    "file": "src/db/enums.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "setRepoCiStatus"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2284,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getPortfolioHealth"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2381,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "listDbHealthRuns"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2390,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getLatestDbHealthRun"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2497,
+                  "name": "queryAll",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "listSyncRuns"
+            },
+            {
+              "calls": [
+                {
+                  "line": 2537,
+                  "name": "queryOne",
+                  "target": {
+                    "file": "src/db/row-decoders.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "getRepoForgeVaultPath"
             }
           ]
+        },
+        {
+          "exports": [
+            "inspectDbForDoctor",
+            "openReadOnlyDb",
+            "restoreDatabase"
+          ],
+          "failurePaths": [
+            {
+              "in": "openReadOnlyDb",
+              "kind": "catch",
+              "line": 45
+            },
+            {
+              "in": "openReadOnlyDb",
+              "kind": "catch",
+              "line": 46
+            },
+            {
+              "in": "openReadOnlyDb",
+              "kind": "throw",
+              "line": 47
+            },
+            {
+              "in": "inspectDbForDoctor",
+              "kind": "catch",
+              "line": 176
+            },
+            {
+              "in": "inspectDbForDoctor",
+              "kind": "catch",
+              "line": 183
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 223
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "throw",
+              "line": 225
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "throw",
+              "line": 234
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 236
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 237
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "throw",
+              "line": 239
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 241
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 257
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 264
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 268
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "throw",
+              "line": 269
+            },
+            {
+              "in": "restoreDatabase",
+              "kind": "catch",
+              "line": 276
+            }
+          ],
+          "hash": "c989ba32b9b8c46e09568c8a8b2b7269fb8e8bb59bb759e70070744790121e9d",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 9,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/better-sqlite3",
+              "specifier": "better-sqlite3",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 10,
+              "names": [
+                {
+                  "name": "Database",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/better-sqlite3",
+              "specifier": "better-sqlite3",
+              "typeOnly": true
+            }
+          ],
+          "importsFiles": [
+            "src/db/row-decoders.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/better-sqlite3"
+            }
+          ],
+          "path": "src/db/lifecycle.ts"
         },
         {
           "hash": "2d82ba9af2f734dd4ed01b9bbba928266ceb869c95909c0f9962b4a440eb9846",
@@ -4612,7 +5791,7 @@
           "path": "src/db/migration-004-findings-idempotent.sql"
         },
         {
-          "hash": "26c22f35cb503ed8df6fe0f7fbb0c6b211a933e547b1cc87a6fc22e3cd6313cd",
+          "hash": "89d6e612523dd22512a3789b0ff4e2349130de2d60e9ed477a0cbcb3d9b7d3c2",
           "path": "src/db/migration-005-fts-triggers.sql"
         },
         {
@@ -4640,7 +5819,114 @@
           "path": "src/db/migration-011-cross-tool-vocab.sql"
         },
         {
-          "hash": "709f0750a4631931d9855949e75158e2f528f4c34516f9982bbe6eeb857f67b7",
+          "entry": "queryOne",
+          "entryRule": 4,
+          "exports": [
+            "decodeRepoRow",
+            "queryAll",
+            "queryCount",
+            "queryOne"
+          ],
+          "failurePaths": [
+            {
+              "in": "asRecord",
+              "kind": "throw",
+              "line": 90
+            },
+            {
+              "in": "reqString",
+              "kind": "throw",
+              "line": 98
+            },
+            {
+              "in": "reqNumber",
+              "kind": "throw",
+              "line": 106
+            },
+            {
+              "in": "optString",
+              "kind": "throw",
+              "line": 115
+            },
+            {
+              "in": "optNumber",
+              "kind": "throw",
+              "line": 124
+            },
+            {
+              "in": "queryCount",
+              "kind": "throw",
+              "line": 221
+            }
+          ],
+          "hash": "a8ae56b59a2dba5c8be5bb11f796641c0ce26a6d6d874e407c5071cb3e2e4fd7",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 8,
+              "names": [
+                {
+                  "name": "Database",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/better-sqlite3",
+              "specifier": "better-sqlite3",
+              "typeOnly": true
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/better-sqlite3"
+            }
+          ],
+          "path": "src/db/row-decoders.ts",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 183,
+                  "name": "prepare",
+                  "target": null
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "queryOne"
+            },
+            {
+              "calls": [
+                {
+                  "line": 199,
+                  "name": "prepare",
+                  "target": null
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "queryAll"
+            },
+            {
+              "calls": [
+                {
+                  "line": 183,
+                  "name": "prepare",
+                  "target": null,
+                  "via": "queryOne"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "queryCount"
+            }
+          ]
+        },
+        {
+          "hash": "44bdeda98cab00be92eccf9150753823b279c587e120f86d82805aa2803916fb",
           "path": "src/db/schema.sql"
         },
         {
@@ -4710,9 +5996,28 @@
             "getRepoDiff",
             "renderRepoDiffText"
           ],
-          "hash": "b5b87f56ee44d0815cd582cef52e65b68b7675220e59f79c17789e458d1cbc4d",
+          "failurePaths": [
+            {
+              "in": "normalizeBound",
+              "kind": "throw",
+              "line": 212
+            },
+            {
+              "in": "normalizeBound",
+              "kind": "throw",
+              "line": 224
+            },
+            {
+              "in": "resolveWindow",
+              "kind": "throw",
+              "line": 250
+            }
+          ],
+          "hash": "21e1ecaea918e241d363d079b4871001636259513937dd7cb60b06c7c6d25948",
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts",
+            "src/errors.ts"
           ],
           "path": "src/health/diff.ts"
         },
@@ -4725,17 +6030,18 @@
             {
               "in": "buildRepoDoctor",
               "kind": "catch",
-              "line": 87
+              "line": 88
             },
             {
               "in": "parseList",
               "kind": "catch",
-              "line": 121
+              "line": 122
             }
           ],
-          "hash": "f951cd55a1529a766dca6746de2a4336a128648d4ab0dc59b9696ee93cfb1431",
+          "hash": "132c37a19cd6321a9d3823c8e62c646858b466f60c5f681d4a2760e2b4df6667",
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "path": "src/health/doctor.ts"
         },
@@ -4748,12 +6054,13 @@
             {
               "in": "parseCveIds",
               "kind": "catch",
-              "line": 214
+              "line": 253
             }
           ],
-          "hash": "1e6a6bb0a7c37a1b40bfdee51a25fb9d4739201bfd99c0b4de4cbb15cc78b6e0",
+          "hash": "cfc5171e6a5defc500487b9d4f79017958142a997b6fbe63672985ea9bdf0a0f",
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "path": "src/health/feed.ts"
         },
@@ -4766,12 +6073,13 @@
             {
               "in": "checkStaleLocalPath",
               "kind": "catch",
-              "line": 207
+              "line": 206
             }
           ],
-          "hash": "cc8585a86139179d4ee011b29423d96b5a5f73ccc8211ce534f452b338c533d9",
+          "hash": "f589069e90568206a3bdb67026c049e77a2a5c272beec6e5327b3993c394578e",
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "path": "src/health/fsck.ts"
         },
@@ -4803,25 +6111,30 @@
             {
               "in": "parseCveCount",
               "kind": "catch",
-              "line": 164
+              "line": 169
             }
           ],
-          "hash": "164502c565edcd68fc71257573ded22a75377dc7739011724e124ebce5ea8d75",
+          "hash": "7e550c38a44a4d59e428015831d2e441e883636e6ccf5774785fec9f4bb067c9",
           "importOrder": [
             "src/db/init.ts",
+            "src/db/row-decoders.ts",
             "src/colors.ts"
           ],
           "importsFiles": [
             "src/colors.ts",
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "path": "src/health/table.ts"
         },
         {
-          "hash": "9e273661640462b6a01ae7f364208db53c24b8eb552186772e539602e532a44b",
+          "hash": "7328367729652f086d2ceb30daa79a671b1b07f29c331cbf81d66b136b0a5f2b",
           "importOrder": [
             "src/config.ts",
+            "src/errors.ts",
+            "src/db/enums.ts",
             "src/db/init.ts",
+            "src/db/lifecycle.ts",
             "src/sync/publish.ts",
             "src/sync/build-health.ts",
             "src/health/index.ts",
@@ -4841,7 +6154,10 @@
             "src/audit/queries.ts",
             "src/compass.ts",
             "src/config.ts",
+            "src/db/enums.ts",
             "src/db/init.ts",
+            "src/db/lifecycle.ts",
+            "src/errors.ts",
             "src/games/index.ts",
             "src/health/index.ts",
             "src/search/fts.ts",
@@ -4854,52 +6170,78 @@
           "path": "src/index.ts",
           "reexportsAll": [
             "src/games/index.ts"
-          ]
+          ],
+          "reexportsOnly": true
         },
         {
-          "entry": "main",
+          "entry": "startMcpServer",
           "entryRule": 1,
+          "exports": [
+            "createMcpServer",
+            "startMcpServer"
+          ],
           "failurePaths": [
-            {
-              "kind": "catch",
-              "line": 141
-            },
-            {
-              "kind": "throw",
-              "line": 144
-            },
-            {
-              "kind": "catch",
-              "line": 177
-            },
-            {
-              "kind": "catch",
-              "line": 180
-            },
-            {
-              "kind": "catch",
-              "line": 183
-            },
-            {
-              "kind": "catch",
-              "line": 790
-            },
             {
               "in": "tryParse",
               "kind": "catch",
-              "line": 1205
+              "line": 91
+            },
+            {
+              "in": "createMcpServer",
+              "kind": "catch",
+              "line": 157
+            },
+            {
+              "in": "createMcpServer",
+              "kind": "throw",
+              "line": 160
+            },
+            {
+              "in": "createMcpServer",
+              "kind": "catch",
+              "line": 181
+            },
+            {
+              "in": "createMcpServer",
+              "kind": "catch",
+              "line": 184
+            },
+            {
+              "in": "createMcpServer",
+              "kind": "catch",
+              "line": 187
+            },
+            {
+              "in": "createMcpServer",
+              "kind": "catch",
+              "line": 699
+            },
+            {
+              "in": "createMcpServer",
+              "kind": "catch",
+              "line": 851
+            },
+            {
+              "in": "close",
+              "kind": "catch",
+              "line": 998
             },
             {
               "in": "shutdown",
               "kind": "catch",
-              "line": 1221
+              "line": 1015
+            },
+            {
+              "in": "isDirectEntrypoint",
+              "kind": "catch",
+              "line": 1031
             }
           ],
-          "hash": "6edf428e8a7e42c3361d6c9ce199ed04d21f5291bf7fcfc0a6caa8209d6b2f63",
+          "hash": "509080647930cb5c2a4dd17dbc5f7f3e4767e27feaec0b4a5dd695ded8c8b253",
           "importNames": [
             {
               "form": "import",
-              "line": 37,
+              "line": 10,
               "names": [
                 {
                   "name": "McpServer"
@@ -4911,7 +6253,7 @@
             },
             {
               "form": "import",
-              "line": 38,
+              "line": 11,
               "names": [
                 {
                   "name": "StdioServerTransport"
@@ -4923,7 +6265,7 @@
             },
             {
               "form": "import",
-              "line": 40,
+              "line": 15,
               "names": [
                 {
                   "name": "z"
@@ -4934,27 +6276,14 @@
               "typeOnly": false
             }
           ],
-          "importOrder": [
-            "src/db/init.ts",
-            "src/search/fts.ts",
-            "src/sync/index.ts",
-            "src/sync/dogfood.ts",
-            "src/sync/dogfood-suggest.ts",
-            "src/audit/controls.ts",
-            "src/audit/import.ts",
-            "src/audit/queries.ts",
-            "src/health/index.ts",
-            "src/config.ts",
-            "src/index.ts"
-          ],
           "importsFiles": [
             "src/audit/controls.ts",
             "src/audit/import.ts",
             "src/audit/queries.ts",
             "src/config.ts",
             "src/db/init.ts",
+            "src/db/row-decoders.ts",
             "src/health/index.ts",
-            "src/index.ts",
             "src/search/fts.ts",
             "src/sync/dogfood-suggest.ts",
             "src/sync/dogfood.ts",
@@ -4966,7 +6295,7 @@
               "purl": "pkg:npm/%40modelcontextprotocol/sdk"
             },
             {
-              "manifest": null,
+              "manifest": "package.json",
               "purl": "pkg:npm/zod"
             }
           ],
@@ -4975,8 +6304,8 @@
             {
               "calls": [
                 {
-                  "line": 1184,
-                  "name": "getDb",
+                  "line": 79,
+                  "name": "resolveRepoByRef",
                   "target": {
                     "file": "src/db/init.ts"
                   }
@@ -4985,23 +6314,177 @@
               "exported": false,
               "invokedAtTopLevel": false,
               "isDefaultExport": false,
-              "name": "resolveRepoRef"
+              "name": "resolveRepoOrError"
             },
             {
               "calls": [
                 {
-                  "line": 1184,
-                  "name": "getDb",
+                  "line": 132,
+                  "name": "resolveConfig",
+                  "target": {
+                    "file": "src/config.ts"
+                  }
+                },
+                {
+                  "line": 135,
+                  "name": "openDb",
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 576,
+                  "name": "DOMAINS",
+                  "passed": true,
+                  "target": {
+                    "file": "src/audit/controls.ts"
+                  }
+                },
+                {
+                  "line": 936,
+                  "name": "PUBLISHED_VERSION_CHANNELS",
+                  "passed": true,
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 983,
+                  "name": "DOMAINS",
+                  "passed": true,
+                  "target": {
+                    "file": "src/audit/controls.ts"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "createMcpServer"
+            },
+            {
+              "calls": [
+                {
+                  "line": 132,
+                  "name": "resolveConfig",
+                  "target": {
+                    "file": "src/config.ts"
+                  },
+                  "via": "createMcpServer"
+                },
+                {
+                  "inner": [
+                    {
+                      "line": 313,
+                      "name": "queryOne",
+                      "target": {
+                        "file": "src/db/row-decoders.ts"
+                      }
+                    },
+                    {
+                      "line": 266,
+                      "name": "exec",
+                      "target": null,
+                      "via": "snapshotPreMigration"
+                    },
+                    {
+                      "line": 106,
+                      "name": "queryAll",
+                      "target": {
+                        "file": "src/db/row-decoders.ts"
+                      },
+                      "via": "columnsOf"
+                    },
+                    {
+                      "line": 159,
+                      "name": "transaction",
+                      "target": null,
+                      "via": "execMigrationIdempotent"
+                    },
+                    {
+                      "line": 159,
+                      "name": "exec",
+                      "target": null,
+                      "via": "execMigrationIdempotent"
+                    },
+                    {
+                      "line": 383,
+                      "name": "queryAll",
+                      "target": {
+                        "file": "src/db/row-decoders.ts"
+                      }
+                    },
+                    {
+                      "line": 391,
+                      "name": "queryOne",
+                      "target": {
+                        "file": "src/db/row-decoders.ts"
+                      }
+                    },
+                    {
+                      "line": 208,
+                      "name": "pragma",
+                      "target": null,
+                      "via": "execMigrationStrict"
+                    },
+                    {
+                      "line": 210,
+                      "name": "transaction",
+                      "target": null,
+                      "via": "execMigrationStrict"
+                    },
+                    {
+                      "line": 210,
+                      "name": "exec",
+                      "target": null,
+                      "via": "execMigrationStrict"
+                    },
+                    {
+                      "line": 216,
+                      "name": "pragma",
+                      "target": null,
+                      "via": "execMigrationStrict"
+                    }
+                  ],
+                  "line": 135,
+                  "name": "openDb",
                   "target": {
                     "file": "src/db/init.ts"
                   },
-                  "via": "resolveRepoRef"
+                  "via": "createMcpServer"
+                },
+                {
+                  "line": 576,
+                  "name": "DOMAINS",
+                  "passed": true,
+                  "target": {
+                    "file": "src/audit/controls.ts"
+                  },
+                  "via": "createMcpServer"
+                },
+                {
+                  "line": 936,
+                  "name": "PUBLISHED_VERSION_CHANNELS",
+                  "passed": true,
+                  "target": {
+                    "file": "src/db/init.ts"
+                  },
+                  "via": "createMcpServer"
+                },
+                {
+                  "line": 983,
+                  "name": "DOMAINS",
+                  "passed": true,
+                  "target": {
+                    "file": "src/audit/controls.ts"
+                  },
+                  "via": "createMcpServer"
                 }
               ],
-              "exported": false,
-              "invokedAtTopLevel": false,
+              "exported": true,
+              "invokedAtTopLevel": true,
               "isDefaultExport": false,
-              "name": "resolveId"
+              "name": "startMcpServer"
             }
           ]
         },
@@ -5015,17 +6498,18 @@
             {
               "in": "search",
               "kind": "catch",
-              "line": 143
+              "line": 142
             },
             {
               "in": "search",
               "kind": "catch",
-              "line": 186
+              "line": 185
             }
           ],
-          "hash": "0d15302c7672a1803f0922809aedb451c9d969d9f9e1eea38ff9ab2d9015a883",
+          "hash": "98f5b3128466d3c87fa615e6597a9e9d5265def550dcd3b1ef7bed0f5c81803b",
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "path": "src/search/fts.ts"
         },
@@ -5033,6 +6517,7 @@
           "entry": "syncBuildHealthForRepo",
           "entryRule": 4,
           "exports": [
+            "createWorkflowActionCache",
             "observeToolchain",
             "scanWorkflowActions",
             "scanWorkflowPermissions",
@@ -5044,87 +6529,88 @@
             {
               "in": "syncNpmAudit",
               "kind": "catch",
-              "line": 142
+              "line": 158
             },
             {
               "in": "syncNpmAudit",
               "kind": "catch",
-              "line": 169
+              "line": 190
             },
             {
               "in": "scanWorkflowActions",
               "kind": "catch",
-              "line": 287
+              "line": 341
             },
             {
               "in": "scanWorkflowActions",
               "kind": "catch",
-              "line": 307
+              "line": 359
             },
             {
               "in": "resolveActionSha",
               "kind": "catch",
-              "line": 407
+              "line": 466
             },
             {
               "in": "probeImmutablePublisher",
               "kind": "catch",
-              "line": 439
+              "line": 485
             },
             {
               "in": "syncCiStatus",
               "kind": "catch",
-              "line": 513
+              "line": 554
             },
             {
               "in": "syncCiStatus",
               "kind": "catch",
-              "line": 522
+              "line": 563
             },
             {
               "in": "scanWorkflowPermissions",
               "kind": "catch",
-              "line": 618
+              "line": 659
             },
             {
               "in": "scanWorkflowPermissions",
               "kind": "catch",
-              "line": 630
+              "line": 671
             },
             {
               "in": "runVersion",
               "kind": "catch",
-              "line": 766
+              "line": 798
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 832
+              "line": 899
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 853
+              "line": 924
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 870
+              "line": 945
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 900
+              "line": 973
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 918
+              "line": 996
             }
           ],
-          "hash": "8fd669353a02fc08dd05a060e80469413bedb9c2d6ac8c173bd4aea11f209101",
+          "hash": "8bf3a3f54ecafea8f0e28d36d92115fe5bbdb11fa9a8412f41b02fef407030d4",
           "importsFiles": [
             "src/db/init.ts",
+            "src/sync/concurrency.ts",
             "src/sync/exec-bin.ts",
             "src/sync/github.ts",
             "src/sync/publish.ts"
@@ -5134,10 +6620,17 @@
             {
               "calls": [
                 {
-                  "line": 140,
+                  "line": 155,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
+                  }
+                },
+                {
+                  "line": 151,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
                   }
                 }
               ],
@@ -5149,12 +6642,27 @@
             {
               "calls": [
                 {
-                  "line": 341,
+                  "line": 386,
                   "name": "isGitHubSegment",
                   "passed": true,
                   "target": {
                     "file": "src/sync/github.ts"
                   }
+                },
+                {
+                  "line": 420,
+                  "name": "mapWithConcurrency",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  }
+                },
+                {
+                  "line": 456,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  },
+                  "via": "resolveActionSha"
                 }
               ],
               "exported": true,
@@ -5165,17 +6673,54 @@
             {
               "calls": [
                 {
-                  "line": 477,
+                  "line": 456,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "resolveActionSha"
+            },
+            {
+              "calls": [
+                {
+                  "line": 473,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "probeImmutablePublisher"
+            },
+            {
+              "calls": [
+                {
+                  "line": 523,
                   "name": "isGitHubSegment",
                   "target": {
                     "file": "src/sync/github.ts"
                   }
                 },
                 {
-                  "line": 485,
-                  "name": "withTransientRetrySync",
+                  "line": 527,
+                  "name": "withTransientRetry",
                   "target": {
                     "file": "src/sync/publish.ts"
+                  }
+                },
+                {
+                  "line": 529,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
                   }
                 }
               ],
@@ -5187,10 +6732,18 @@
             {
               "calls": [
                 {
-                  "line": 763,
+                  "line": 795,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
+                  },
+                  "via": "runVersion"
+                },
+                {
+                  "line": 791,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
                   },
                   "via": "runVersion"
                 }
@@ -5203,10 +6756,17 @@
             {
               "calls": [
                 {
-                  "line": 763,
+                  "line": 795,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
+                  }
+                },
+                {
+                  "line": 791,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
                   }
                 }
               ],
@@ -5218,7 +6778,7 @@
             {
               "calls": [
                 {
-                  "line": 140,
+                  "line": 155,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -5226,14 +6786,15 @@
                   "via": "syncNpmAudit"
                 },
                 {
-                  "line": 819,
-                  "name": "appendDepAuditHistory",
+                  "line": 151,
+                  "name": "execFileAsync",
                   "target": {
-                    "file": "src/db/init.ts"
-                  }
+                    "file": "src/sync/concurrency.ts"
+                  },
+                  "via": "syncNpmAudit"
                 },
                 {
-                  "line": 341,
+                  "line": 386,
                   "name": "isGitHubSegment",
                   "passed": true,
                   "target": {
@@ -5242,21 +6803,23 @@
                   "via": "scanWorkflowActions"
                 },
                 {
-                  "line": 842,
-                  "name": "upsertWorkflowAction",
+                  "line": 420,
+                  "name": "mapWithConcurrency",
                   "target": {
-                    "file": "src/db/init.ts"
-                  }
+                    "file": "src/sync/concurrency.ts"
+                  },
+                  "via": "scanWorkflowActions"
                 },
                 {
-                  "line": 863,
-                  "name": "upsertWorkflowPermissions",
+                  "line": 456,
+                  "name": "execFileAsync",
                   "target": {
-                    "file": "src/db/init.ts"
-                  }
+                    "file": "src/sync/concurrency.ts"
+                  },
+                  "via": "resolveActionSha"
                 },
                 {
-                  "line": 477,
+                  "line": 523,
                   "name": "isGitHubSegment",
                   "target": {
                     "file": "src/sync/github.ts"
@@ -5264,29 +6827,23 @@
                   "via": "syncCiStatus"
                 },
                 {
-                  "line": 485,
-                  "name": "withTransientRetrySync",
+                  "line": 527,
+                  "name": "withTransientRetry",
                   "target": {
                     "file": "src/sync/publish.ts"
                   },
                   "via": "syncCiStatus"
                 },
                 {
-                  "line": 879,
-                  "name": "setRepoCiStatus",
+                  "line": 529,
+                  "name": "execFileAsync",
                   "target": {
-                    "file": "src/db/init.ts"
-                  }
+                    "file": "src/sync/concurrency.ts"
+                  },
+                  "via": "syncCiStatus"
                 },
                 {
-                  "line": 891,
-                  "name": "upsertFact",
-                  "target": {
-                    "file": "src/db/init.ts"
-                  }
-                },
-                {
-                  "line": 763,
+                  "line": 795,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -5294,7 +6851,57 @@
                   "via": "runVersion"
                 },
                 {
-                  "line": 910,
+                  "line": 791,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  },
+                  "via": "runVersion"
+                },
+                {
+                  "line": 876,
+                  "name": "getDb",
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 887,
+                  "name": "appendDepAuditHistory",
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 912,
+                  "name": "upsertWorkflowAction",
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 937,
+                  "name": "upsertWorkflowPermissions",
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 957,
+                  "name": "setRepoCiStatus",
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 963,
+                  "name": "upsertFact",
+                  "target": {
+                    "file": "src/db/init.ts"
+                  }
+                },
+                {
+                  "line": 987,
                   "name": "upsertObservedToolchain",
                   "target": {
                     "file": "src/db/init.ts"
@@ -5310,19 +6917,33 @@
         },
         {
           "exports": [
+            "execFileAsync",
+            "mapWithConcurrency"
+          ],
+          "hash": "a96c4198392203bd39b853dc0bd4cc8d8a16e2c54c190412908176d9331bed11",
+          "path": "src/sync/concurrency.ts"
+        },
+        {
+          "exports": [
             "suggestByRepo",
             "suggestBySurface"
           ],
           "failurePaths": [
             {
+              "in": "suggestBySurface",
+              "kind": "catch",
+              "line": 165
+            },
+            {
               "in": "queryFacts",
               "kind": "catch",
-              "line": 169
+              "line": 217
             }
           ],
-          "hash": "c0834743100b319f14442ff7bc8dfe7ee29d8a64032b10e6a32cbc590900f79d",
+          "hash": "6851f8dd61d49e172e7b3e760cd5199b414780f9297b4e14ad1f4576d4a8e926",
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "path": "src/sync/dogfood-suggest.ts"
         },
@@ -5334,42 +6955,42 @@
             {
               "in": "fetchJson",
               "kind": "throw",
-              "line": 139
+              "line": 141
             },
             {
               "in": "loadIndex",
               "kind": "catch",
-              "line": 160
-            },
-            {
-              "in": "loadIndex",
-              "kind": "throw",
-              "line": 161
-            },
-            {
-              "in": "loadIndex",
-              "kind": "catch",
-              "line": 168
+              "line": 162
             },
             {
               "in": "loadIndex",
               "kind": "throw",
-              "line": 169
+              "line": 163
+            },
+            {
+              "in": "loadIndex",
+              "kind": "catch",
+              "line": 170
+            },
+            {
+              "in": "loadIndex",
+              "kind": "throw",
+              "line": 171
             },
             {
               "in": "syncDogfood",
               "kind": "catch",
-              "line": 344
+              "line": 350
             },
             {
               "in": "syncDogfood",
               "kind": "catch",
-              "line": 357
+              "line": 363
             },
             {
               "in": "syncDogfood",
               "kind": "catch",
-              "line": 372
+              "line": 378
             },
             {
               "in": "loadIntelligenceExport",
@@ -5377,9 +6998,11 @@
               "line": 428
             }
           ],
-          "hash": "52b8b95e19800fba35c6e5f39a7fa8d98eaf00a73806198a876f3531ae8cb972",
+          "hash": "33b4cf13bdbf0ee3d68d8620e42d3a2d61c65f10c3a3825396af8a9f2a45fe9c",
           "importsFiles": [
             "src/db/init.ts",
+            "src/db/row-decoders.ts",
+            "src/sync/concurrency.ts",
             "src/sync/swarm.ts"
           ],
           "path": "src/sync/dogfood.ts"
@@ -5403,47 +7026,54 @@
             {
               "in": "validateGhIdentifier",
               "kind": "throw",
-              "line": 29
+              "line": 30
             },
             {
               "in": "validateGhIdentifier",
               "kind": "throw",
-              "line": 32
+              "line": 33
             },
             {
               "in": "fetchGitHubReposSimple",
               "kind": "catch",
-              "line": 155
+              "line": 148
             },
             {
               "in": "fetchGitHubReposSimple",
               "kind": "catch",
-              "line": 171
+              "line": 164
             },
             {
               "in": "fetchReleases",
               "kind": "catch",
-              "line": 240
+              "line": 232
             },
             {
               "in": "fetchReleases",
               "kind": "catch",
-              "line": 246
+              "line": 238
             },
             {
               "in": "syncGitHub",
               "kind": "catch",
-              "line": 436
+              "line": 410
             },
             {
               "in": "syncGitHub",
               "kind": "catch",
-              "line": 496
+              "line": 443
             }
           ],
-          "hash": "6d54728f62e1c110b8cf85003b2a07448fc8ac0489dbf18f0c97b3b7ce48a045",
+          "hash": "0380687263f6b56aa004b6c6ca7c72b41e092dbc490459dac447701a3018d824",
+          "importOrder": [
+            "src/sync/concurrency.ts",
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
+          ],
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts",
+            "src/sync/concurrency.ts"
           ],
           "path": "src/sync/github.ts"
         },
@@ -5455,24 +7085,25 @@
             {
               "in": "fullSync",
               "kind": "catch",
-              "line": 195
+              "line": 197
             },
             {
               "in": "fullSync",
               "kind": "catch",
-              "line": 209
+              "line": 211
             },
             {
               "in": "fullSync",
               "kind": "throw",
-              "line": 214
+              "line": 216
             }
           ],
-          "hash": "92388aaa061b17001fd091de6543b5bd64342b11817f63bb0de7e93604e7842e",
+          "hash": "e5422de9a89305e1875e12a61605f807bc4d7549fe1046ce9d20676e3a42a07f",
           "importOrder": [
             "src/sync/github.ts",
             "src/sync/local.ts",
             "src/db/init.ts",
+            "src/db/row-decoders.ts",
             "src/config.ts",
             "src/sync/publish.ts",
             "src/sync/build-health.ts"
@@ -5480,6 +7111,7 @@
           "importsFiles": [
             "src/config.ts",
             "src/db/init.ts",
+            "src/db/row-decoders.ts",
             "src/sync/build-health.ts",
             "src/sync/github.ts",
             "src/sync/local.ts",
@@ -5497,49 +7129,59 @@
           ],
           "failurePaths": [
             {
+              "in": "resolveContainedPath",
+              "kind": "catch",
+              "line": 77
+            },
+            {
               "in": "tryReadJson",
               "kind": "catch",
-              "line": 61
+              "line": 87
             },
             {
               "in": "tryReadText",
               "kind": "catch",
-              "line": 69
+              "line": 99
             },
             {
               "in": "getGitRemote",
               "kind": "catch",
-              "line": 81
+              "line": 114
             },
             {
               "in": "scanLocalRepo",
               "kind": "throw",
-              "line": 108
+              "line": 143
             },
             {
               "in": "search",
               "kind": "catch",
-              "line": 299
+              "line": 333
             },
             {
               "in": "indexDocs",
               "kind": "catch",
-              "line": 353
+              "line": 389
             },
             {
               "in": "walk",
               "kind": "catch",
-              "line": 462
+              "line": 487
             },
             {
-              "in": "walk",
+              "in": "scanDirectory",
               "kind": "catch",
-              "line": 489
+              "line": 520
             }
           ],
-          "hash": "77d0b9f5a1dcb79cefa39acc83261cdfb7423c8cf2120c88b2b691bcd471870b",
-          "importsFiles": [
+          "hash": "8ce4acb113cbba6c918dc6b1392a2e3fa79ec8155c8b0b300d1fdc62c97432a4",
+          "importOrder": [
+            "src/sync/concurrency.ts",
             "src/db/init.ts"
+          ],
+          "importsFiles": [
+            "src/db/init.ts",
+            "src/sync/concurrency.ts"
           ],
           "path": "src/sync/local.ts"
         },
@@ -5550,133 +7192,109 @@
             "syncNpmVersion",
             "syncPublishStateForRepo",
             "syncPyPIVersion",
-            "withTransientRetry",
-            "withTransientRetrySync"
+            "withTransientRetry"
           ],
           "failurePaths": [
             {
-              "in": "withTransientRetrySync",
-              "kind": "catch",
-              "line": 109
-            },
-            {
-              "in": "withTransientRetrySync",
-              "kind": "throw",
-              "line": 111
-            },
-            {
               "in": "withTransientRetry",
               "kind": "catch",
-              "line": 143
+              "line": 98
             },
             {
               "in": "withTransientRetry",
               "kind": "throw",
-              "line": 148
+              "line": 103
             },
             {
               "in": "validateNpmName",
               "kind": "throw",
-              "line": 174
+              "line": 129
             },
             {
               "in": "validateNpmName",
               "kind": "throw",
-              "line": 181
+              "line": 136
             },
             {
               "in": "validatePypiName",
               "kind": "throw",
-              "line": 195
+              "line": 150
             },
             {
               "in": "validatePypiName",
               "kind": "throw",
-              "line": 198
+              "line": 153
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 231
+              "line": 186
             },
             {
               "in": "syncNpmVersion",
               "kind": "throw",
-              "line": 256
+              "line": 211
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 270
+              "line": 225
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 284
+              "line": 239
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 348
+              "line": 303
             },
             {
               "in": "syncPyPIVersion",
               "kind": "throw",
-              "line": 373
+              "line": 328
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 387
+              "line": 342
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 401
+              "line": 356
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 473
+              "line": 428
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 491
+              "line": 446
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 502
-            },
-            {
-              "in": "apply",
-              "kind": "catch",
-              "line": 581
+              "line": 457
             },
             {
               "in": "syncPublishStateForRepo",
               "kind": "catch",
-              "line": 592
-            },
-            {
-              "in": "syncPublishStateForRepo",
-              "kind": "catch",
-              "line": 603
-            },
-            {
-              "in": "syncPublishStateForRepo",
-              "kind": "catch",
-              "line": 615
+              "line": 585
             }
           ],
-          "hash": "382d22b589f3cad41b85376da1a66f199aed21a964e7de39af7ab4c85c857f92",
+          "hash": "34a4cf6c8dec08a6b2fc26949455624d9e0f31e021b7db5731fed84fb63d9d70",
           "importOrder": [
             "src/sync/github.ts",
+            "src/sync/concurrency.ts",
             "src/db/init.ts"
           ],
           "importsFiles": [
             "src/db/init.ts",
+            "src/sync/concurrency.ts",
             "src/sync/github.ts"
           ],
           "path": "src/sync/publish.ts"
@@ -5689,10 +7307,10 @@
             {
               "in": "syncSwarmControlPlane",
               "kind": "catch",
-              "line": 210
+              "line": 209
             }
           ],
-          "hash": "3064f2e99236348c20d5e004d1b1a2ba750a7a6d34fda4151b87f665bbaf4d4b",
+          "hash": "d13b46815787723a352fb18fa50bea168ef6eff8bc5bacac6d2bb1d7ea53ca04",
           "importNames": [
             {
               "form": "import",
@@ -5708,7 +7326,8 @@
             }
           ],
           "importsFiles": [
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
           ],
           "packages": [
             {
@@ -5730,11 +7349,11 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 76,
+          "reads": 55,
           "where": [
             "caller"
           ],
-          "writes": 2
+          "writes": 6
         },
         {
           "reads": 1,
@@ -5807,26 +7426,21 @@
           "writes": 1
         }
       ],
-      "outsideReads": 90,
-      "outsideWrites": 6,
+      "outsideReads": 69,
+      "outsideWrites": 10,
       "role": "code",
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 51,
+      "testedBy": 56,
       "unresolvedNamed": [
         {
           "path": "src/cli.ts",
           "specifier": null,
           "why": "dynamic"
-        },
-        {
-          "path": "src/mcp/server.ts",
-          "specifier": "zod",
-          "why": "undeclared"
         }
       ],
-      "unresolvedSites": 2
+      "unresolvedSites": 1
     },
     {
       "dynamicReads": 0,
@@ -5924,7 +7538,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "81fea7cdda6b60c242d4264b898da7f680e7d4585fcae27257fa0efa2251775d",
+          "hash": "9a6b4abe5b840cf66941c4b95a7d2a49c5ea30a0dbb0856a90fcc2984ddb7eb5",
           "importNames": [
             {
               "form": "import",
@@ -5955,13 +7569,15 @@
             "src/db/init.ts",
             "src/audit/controls.ts",
             "src/audit/import.ts",
+            "src/errors.ts",
             "src/audit/queries.ts"
           ],
           "importsFiles": [
             "src/audit/controls.ts",
             "src/audit/import.ts",
             "src/audit/queries.ts",
-            "src/db/init.ts"
+            "src/db/init.ts",
+            "src/errors.ts"
           ],
           "packages": [
             {
@@ -6380,7 +7996,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "965c6f18ba7722eaae3df499b995f0836d3cbe544140423cf5dd09502fefa961",
+          "hash": "fed37461d923c33ccba7daba64b1c4848525db1658d8c3bfe2de4c07712dae99",
           "importNames": [
             {
               "form": "import",
@@ -6420,6 +8036,63 @@
             }
           ],
           "path": "test/config.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "hash": "853bf1a39efaa68d98731f2032c0ce608791de6ba073db0f4aa318f2e228899c",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 5,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "beforeEach"
+                },
+                {
+                  "name": "afterEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 6,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/better-sqlite3",
+              "specifier": "better-sqlite3",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/db/init.ts",
+            "src/db/lifecycle.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/better-sqlite3"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/db-lifecycle.test.ts",
           "testFramework": "vitest"
         },
         {
@@ -6463,7 +8136,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "1d2e32113a98b085d8edb7307ff890c14048ab737091508a54807c2d8c9f6c39",
+          "hash": "2a9ea71e4120c6d1ebcd8a43d70e656542a67513d6189c7564a124cf1f10c3b0",
           "importNames": [
             {
               "form": "import",
@@ -6490,8 +8163,14 @@
               "typeOnly": false
             }
           ],
+          "importOrder": [
+            "src/db/init.ts",
+            "src/health/diff.ts",
+            "src/errors.ts"
+          ],
           "importsFiles": [
             "src/db/init.ts",
+            "src/errors.ts",
             "src/health/diff.ts"
           ],
           "packages": [
@@ -6501,6 +8180,48 @@
             }
           ],
           "path": "test/diff.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "hash": "2ec3825893d6f1000cb6c5b450816604270cfa330f105bde84b1d96b8bef76ab",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 7,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "src/index.ts",
+            "src/db/enums.ts"
+          ],
+          "importsFiles": [
+            "src/db/enums.ts",
+            "src/index.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/docs-parity.test.ts",
+          "spawns": [
+            "src/cli.ts"
+          ],
           "testFramework": "vitest"
         },
         {
@@ -6592,7 +8313,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "d1fc80120405e77d1161243fbc7ccb2757a00eb89aae0f18c4e40b11394b1dee",
+          "hash": "cff1b70496108cf54e34b75c3269b7d139cf6d9f1ab9ef20cf501def03dca26f",
           "importNames": [
             {
               "form": "import",
@@ -6612,6 +8333,9 @@
                 },
                 {
                   "name": "afterEach"
+                },
+                {
+                  "name": "vi"
                 }
               ],
               "purl": "pkg:npm/vitest",
@@ -6816,7 +8540,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "50909ec3cfb303dcc40e6fb2a1d65f744761fb75795d86467b5af764d04177d1",
+          "hash": "22f8b9a12c4fb92ecdfcc2524ca5ad2842741a3bcbe52abd959e6569eefbcc14",
           "importNames": [
             {
               "form": "import",
@@ -6836,6 +8560,9 @@
                 },
                 {
                   "name": "afterEach"
+                },
+                {
+                  "name": "vi"
                 }
               ],
               "purl": "pkg:npm/vitest",
@@ -6967,6 +8694,56 @@
             }
           ],
           "path": "test/fsck.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "hash": "d263b6353d34f9202a8f92a0b9b500809004a5c64a76103e805506a59f8ecba2",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 5,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "beforeEach"
+                },
+                {
+                  "name": "afterEach"
+                },
+                {
+                  "name": "vi"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "src/db/init.ts",
+            "src/search/fts.ts",
+            "src/health/fsck.ts"
+          ],
+          "importsFiles": [
+            "src/db/init.ts",
+            "src/health/fsck.ts",
+            "src/search/fts.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/fts-integrity.test.ts",
           "testFramework": "vitest"
         },
         {
@@ -7132,11 +8909,11 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "c06ea33ad92ece25e7046a296b24143f78e0567e8bf0d8aa865d41cf4f9621c7",
+          "hash": "8e45f1382c5d6fe105fb4e12d0f47c55e95568ebda17ac7da24670be55596e9b",
           "importNames": [
             {
               "form": "import",
-              "line": 14,
+              "line": 8,
               "names": [
                 {
                   "name": "describe"
@@ -7260,7 +9037,87 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "b64fcc35c950f03aab4c7f5c05ef5fadf835433c13a01b764f60761afb53ef66",
+          "hash": "b3951ab6324eee6db84d33eb8fea36207c377afbeaa1676bd3305e6836470268",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 10,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "vi"
+                },
+                {
+                  "name": "beforeEach"
+                },
+                {
+                  "name": "afterEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 14,
+              "names": [
+                {
+                  "name": "Client"
+                }
+              ],
+              "purl": "pkg:npm/%40modelcontextprotocol/sdk",
+              "specifier": "@modelcontextprotocol/sdk/client/index.js",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 15,
+              "names": [
+                {
+                  "name": "InMemoryTransport"
+                }
+              ],
+              "purl": "pkg:npm/%40modelcontextprotocol/sdk",
+              "specifier": "@modelcontextprotocol/sdk/inMemory.js",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "src/db/init.ts",
+            "src/audit/controls.ts",
+            "src/audit/import.ts",
+            "src/mcp/server.ts"
+          ],
+          "importsFiles": [
+            "src/audit/controls.ts",
+            "src/audit/import.ts",
+            "src/db/init.ts",
+            "src/mcp/server.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/%40modelcontextprotocol/sdk"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/mcp-inprocess.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "hash": "2043e502e87740a6443b21fd0ecfd9af2eee9eec221dc0f7e2a978d5d0a740a4",
           "importNames": [
             {
               "form": "import",
@@ -7598,7 +9455,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "8fa4201253ed72a37674580c7b5179e6a83751480b1700484134760e24d2e0ca",
+          "hash": "df1bbe7b729983f4803d2a2434e622d9fd7f2fa4403cbf8211db59b3395c444e",
           "importNames": [
             {
               "form": "import",
@@ -7803,6 +9660,66 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "a2620c0b98cc532098747e94722e6aca1ff71dd6b11a7bb31906e424c985c5be",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 10,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "beforeEach"
+                },
+                {
+                  "name": "afterEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 11,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/better-sqlite3",
+              "specifier": "better-sqlite3",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/db/init.ts",
+            "src/db/row-decoders.ts"
+          ],
+          "names": [
+            "src/db/enums.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/better-sqlite3"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/schema-parity.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "d1460a05fa10a56c7b7da506f05468c65062bef4c582ef466ab0b0018202c2e8",
           "importNames": [
             {
@@ -7843,11 +9760,11 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "0492c89b724872776012a58ecf0b6f567d10eadc8b50fb315623a5cd7d2076bd",
+          "hash": "34f2183000209615033de0e38ef841ed359a5c3a7bf441ce82ae56e9a265d231",
           "importNames": [
             {
               "form": "import",
-              "line": 18,
+              "line": 8,
               "names": [
                 {
                   "name": "describe"
@@ -7887,11 +9804,11 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "1b7e66b406fe646eb95c43fe46d3f7fffe53eaabd343361b53df78a309bad88b",
+          "hash": "976365bdba1b725fff673b2240d076c93f45bd42ebc7245fba2428eacfadb85f",
           "importNames": [
             {
               "form": "import",
-              "line": 11,
+              "line": 7,
               "names": [
                 {
                   "name": "describe"
@@ -7975,11 +9892,11 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "cfb162dcad0c7e637ef3a7ef402e37f68d2222b7acc6729e5b995f9abf1a7fce",
+          "hash": "8adeb568021da07cb85221e93bcceaa7c6aa40003b88f8be0f39dd6bb0c5363b",
           "importNames": [
             {
               "form": "import",
-              "line": 23,
+              "line": 5,
               "names": [
                 {
                   "name": "describe"
@@ -8019,7 +9936,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "52d362df4ffc78f6180f54501083b59a618140e53326992c9b801e4add56c66d",
+          "hash": "b44af9f7438febc72d4c2cb7303cbde23d2d077269b05e2e4c52889eb9d5974e",
           "importNames": [
             {
               "form": "import",
@@ -8063,7 +9980,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "63dfe5557481557a594cbf005c9a80a69601fcff38409431043de53c5a73e1e9",
+          "hash": "dfdad6fbdebcd07819fce2930ef63224b9d0c8e8e1edb80d546c3b0cb0394b4a",
           "importNames": [
             {
               "form": "import",
@@ -8281,39 +10198,6 @@
       ],
       "elsewhere": [],
       "file": ".github/workflows/ci.yml",
-      "findings": [
-        {
-          "job": "build-and-test",
-          "legs": 2,
-          "lines": [
-            {
-              "file": ".github/workflows/ci.yml",
-              "line": 86
-            },
-            {
-              "file": ".github/workflows/ci.yml",
-              "line": 94
-            },
-            {
-              "file": "package-lock.json",
-              "line": 4114
-            }
-          ],
-          "package": "tsdown",
-          "pinnedBy": {
-            "step": "9",
-            "version": "${{ matrix.node-version }}"
-          },
-          "pins": [
-            "20"
-          ],
-          "requires": "^22.18.0 || ^24.11.0 || >=26.0.0",
-          "rule": "D1",
-          "step": "11",
-          "tool": "tsdown",
-          "version": "0.23.10"
-        }
-      ],
       "jobs": [
         {
           "basis": "declared",
@@ -8345,12 +10229,12 @@
             {
               "ranges": [
                 {
-                  "from": "20",
-                  "range": ">=20.0.0 <21.0.0-0"
-                },
-                {
                   "from": "22",
                   "range": ">=22.0.0 <23.0.0-0"
+                },
+                {
+                  "from": "24",
+                  "range": ">=24.0.0 <25.0.0-0"
                 }
               ],
               "step": "9",
@@ -8393,12 +10277,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 37
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 52
+          "files": 57
         }
       ],
       "readers": [],
@@ -8442,7 +10326,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 52,
+          "files": 57,
           "job": "build-and-test",
           "junit": true,
           "runner": "vitest",
@@ -8600,7 +10484,7 @@
         {
           "boundary": "site",
           "depth": 0,
-          "files": 5
+          "files": 7
         }
       ],
       "readers": [],
@@ -8976,12 +10860,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 37
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 52
+          "files": 57
         }
       ],
       "readers": [],
@@ -9048,7 +10932,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 52,
+          "files": 57,
           "job": "verify",
           "runner": "vitest",
           "step": "Verify (build + typecheck + lint + test + scripts)",
@@ -9165,7 +11049,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 35
         }
       ],
       "readers": [],
@@ -9207,15 +11091,14 @@
       "name": "rk",
       "permissions": [],
       "programs": [
-        "gh",
-        "git"
+        "gh"
       ],
       "pushes": false,
       "reach": [
         {
           "boundary": "src",
           "depth": 0,
-          "files": 33
+          "files": 36
         }
       ],
       "readers": [],
@@ -9253,8 +11136,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "3583669c2ad5845470e5c38a2032af414ff8322d",
-    "tracked": 786
+    "commit": "f015fac66476e53708787bbfdf5aa26aca105be2",
+    "tracked": 797
   },
   "landings": [
     {
@@ -9288,6 +11171,12 @@
         {
           "by": "test/build-health.test.ts",
           "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
           "confidence": "ast",
           "fromTests": true
         },
@@ -9330,6 +11219,18 @@
         {
           "by": "test/build-health.test.ts",
           "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "existsSync",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
           "confidence": "ast",
           "fromTests": true
         }
@@ -9376,6 +11277,18 @@
     {
       "readers": [
         {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "HANDBOOK.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "sbom.json",
           "call": "raw-url",
           "confidence": "text",
@@ -9391,6 +11304,12 @@
         {
           "by": "test/db.test.ts",
           "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
           "confidence": "ast",
           "fromTests": true
         },
@@ -9513,6 +11432,12 @@
           "fromTests": true
         },
         {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
           "by": "test/version.test.ts",
           "call": "readFileSync",
           "confidence": "ast",
@@ -9568,6 +11493,66 @@
     {
       "readers": [
         {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/content/docs/handbook/beginners.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/content/docs/handbook/mcp-server.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/content/docs/handbook/reference.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/content/docs/handbook/usage.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readdirSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "src",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "tsdown.config.ts",
           "call": "literal",
           "confidence": "ast"
@@ -9610,6 +11595,12 @@
           "call": "readdirSync",
           "confidence": "ast",
           "fromTests": true
+        },
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
         }
       ],
       "target": "src/db",
@@ -9633,6 +11624,90 @@
     },
     {
       "readers": [
+        {
+          "by": "test/schema-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "src/db/migration-006-lifecycle-paths.sql",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/schema-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "src/db/migration-007-publish-state.sql",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/schema-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "src/db/migration-008-build-health.sql",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/schema-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "src/db/migration-009-build-health-extensions.sql",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/schema-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "src/db/migration-011-cross-tool-vocab.sql",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/db-lifecycle.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "test/schema-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "src/db/schema.sql",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        },
         {
           "by": "tsdown.config.ts",
           "call": "literal",
@@ -9749,7 +11824,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "2.2.1"
+      "version": "2.3.0"
     },
     {
       "name": "site",
@@ -9775,7 +11850,7 @@
       "manifest": "package.json",
       "name": "@modelcontextprotocol/sdk",
       "purl": "pkg:npm/%40modelcontextprotocol/sdk",
-      "range": "^1.12.1",
+      "range": "^1.29.0",
       "version": "1.32.2",
       "versionFrom": "package-lock.json"
     },
@@ -9797,6 +11872,16 @@
       "purl": "pkg:npm/commander",
       "range": "^15.0.0",
       "version": "15.1.0",
+      "versionFrom": "package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "package.json",
+      "name": "zod",
+      "purl": "pkg:npm/zod",
+      "range": "^4.0.0",
+      "version": "4.6.7",
       "versionFrom": "package-lock.json"
     },
     {
@@ -9915,8 +12000,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.4.1",
-      "version": "2.4.1",
+      "range": "^2.4.2",
+      "version": "2.4.3",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -10001,11 +12086,11 @@
       "name": "@mcptoolshop/repo-knowledge",
       "purl": "pkg:npm/%40mcptoolshop/repo-knowledge",
       "repository": "https://github.com/mcp-tool-shop-org/repo-knowledge",
-      "version": "2.2.1"
+      "version": "2.3.0"
     }
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 59,
+  "testFiles": 64,
   "unassigned": []
 }

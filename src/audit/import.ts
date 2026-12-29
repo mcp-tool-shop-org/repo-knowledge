@@ -11,12 +11,60 @@
  * This module validates and imports them into SQLite.
  * Raw artifacts stay on disk; only references enter the DB.
  */
-import { readFileSync, existsSync } from 'fs';
-import { join, resolve, sep } from 'path';
+import { readFileSync, existsSync, lstatSync, realpathSync, statSync } from 'fs';
+import { join, resolve, sep, relative, isAbsolute } from 'path';
 import { createHash } from 'crypto';
 import type { Database as DatabaseType } from 'better-sqlite3';
 import { getDb, getRepoIdBySlug } from '../db/init.js';
+import { RepoKnowledgeError } from '../errors.js';
 import { DOMAINS } from './controls.js';
+
+function isCanonicalInside(realRoot: string, realTarget: string): boolean {
+  const normalizedRoot = process.platform === 'win32' ? realRoot.toLowerCase() : realRoot;
+  const normalizedTarget = process.platform === 'win32' ? realTarget.toLowerCase() : realTarget;
+  const rel = relative(normalizedRoot, normalizedTarget);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
+/**
+ * Resolve an artifact path canonically via lstatSync + realpathSync.
+ * Returns null if the artifact file genuinely does not exist (ordinary missing
+ * file); throws RepoKnowledgeError if the path is a dangling symlink or
+ * resolves outside `realAuditDir`.
+ */
+function resolveCanonicalArtifactPath(
+  realAuditDir: string,
+  resolvedAuditDir: string,
+  apath: string,
+): string | null {
+  const candidate = resolve(resolvedAuditDir, apath);
+  try {
+    lstatSync(candidate);
+  } catch (e: unknown) {
+    if ((e as NodeJS.ErrnoException)?.code === 'ENOENT') return null;
+    throw new RepoKnowledgeError('ARTIFACT_PATH_ESCAPE', `Artifact path escapes audit dir: ${apath}`, {
+      cause: (e as Error)?.message ?? String(e),
+    });
+  }
+
+  let realTarget: string;
+  try {
+    realTarget = realpathSync(candidate);
+  } catch (e: unknown) {
+    // lstatSync succeeded but realpathSync failed (e.g. dangling symlink).
+    throw new RepoKnowledgeError('ARTIFACT_PATH_ESCAPE', `Artifact path escapes audit dir: ${apath}`, {
+      hint: 'Dangling symlinks are rejected during audit import.',
+      cause: (e as Error)?.message ?? String(e),
+    });
+  }
+
+  if (!isCanonicalInside(realAuditDir, realTarget)) {
+    throw new RepoKnowledgeError('ARTIFACT_PATH_ESCAPE', `Artifact path escapes audit dir: ${apath}`, {
+      hint: 'Symlinks pointing outside the audit directory are rejected.',
+    });
+  }
+  return realTarget;
+}
 
 /**
  * F-AG-019: filename-named JSON read helper. Centralises the
@@ -350,7 +398,12 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
   // This way a corrupt metrics.json doesn't leave a run + controls row
   // already written; either the whole import lands or none of it does.
   const runPath = join(auditDir, 'run.json');
-  if (!existsSync(runPath)) throw new Error(`Missing run.json in ${auditDir}`);
+  if (!existsSync(runPath)) {
+    throw new RepoKnowledgeError('AUDIT_RUN_MISSING', `Missing run.json in ${auditDir}`, {
+      hint: 'An audit directory must contain run.json; controls.json, findings.json, metrics.json, and artifacts.json are optional.',
+    });
+  }
+  const realAuditDir = realpathSync(resolvedAuditDir);
   const run = readJson(runPath) as AuditRunInput;
 
   const controlsPath = join(auditDir, 'controls.json');
@@ -428,8 +481,11 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
       }
       const resolved = resolve(resolvedAuditDir, apath);
       if (!resolved.startsWith(resolvedAuditDir + sep) && resolved !== resolvedAuditDir) {
-        throw new Error(`Artifact path escapes audit dir: ${apath}`);
+        throw new RepoKnowledgeError('ARTIFACT_PATH_ESCAPE', `Artifact path escapes audit dir: ${apath}`);
       }
+      // Canonical realpath containment check: rejects file symlinks, symlinked
+      // subdirectories escaping the audit dir, and dangling symlinks.
+      resolveCanonicalArtifactPath(realAuditDir, resolvedAuditDir, apath);
     });
     artifacts = raw as ArtifactInput[];
   }
@@ -560,12 +616,13 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
       `);
       for (const a of artifacts) {
         // Compute checksum if file exists and no checksum provided.
-        // Path-escape check already happened in pre-validation above.
+        // Re-verify canonical containment right before reading and require a
+        // regular file so symlinks cannot escape between pre-check and read.
         let checksum = a.checksum || null;
         let sizeBytes = a.size_bytes || null;
-        const fullPath = join(auditDir, a.path);
-        if (existsSync(fullPath) && !checksum) {
-          const content = readFileSync(fullPath);
+        const realTarget = resolveCanonicalArtifactPath(realAuditDir, resolvedAuditDir, a.path);
+        if (realTarget && !checksum && statSync(realTarget).isFile()) {
+          const content = readFileSync(realTarget);
           checksum = createHash('md5').update(content).digest('hex');
           sizeBytes = content.length;
         }

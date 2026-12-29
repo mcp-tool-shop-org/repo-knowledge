@@ -25,6 +25,8 @@
  * acknowledged rather than missing.
  */
 import { getDb, getRepoIdBySlug } from '../db/init.js';
+import { queryAll, queryOne } from '../db/row-decoders.js';
+import { RepoKnowledgeError } from '../errors.js';
 
 export interface NoteAddedEntry {
   id: number;
@@ -110,16 +112,18 @@ export interface RepoDiffOptions {
 
 function tableExists(table: string): boolean {
   const db = getDb();
-  const row = db.prepare(
-    "SELECT name FROM sqlite_master WHERE type='table' AND name = ?"
-  ).get(table) as { name: string } | undefined;
+  const row = queryOne<{ name: string }>(
+    db,
+    "SELECT name FROM sqlite_master WHERE type='table' AND name = ?",
+    [table],
+  );
   return !!row;
 }
 
 function hasColumn(table: string, column: string): boolean {
   if (!tableExists(table)) return false;
   const db = getDb();
-  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  const cols = queryAll<{ name: string }>(db, `PRAGMA table_info(${table})`);
   return cols.some(c => c.name === column);
 }
 
@@ -127,20 +131,20 @@ function getNotesInWindow(repo_id: number, since: string, until: string): NoteAd
   if (!tableExists('repo_notes')) return [];
   if (!hasColumn('repo_notes', 'created_at')) return [];
   const db = getDb();
-  return db.prepare(`
+  return queryAll<NoteAddedEntry>(db, `
     SELECT id, note_type, title, source, created_at
       FROM repo_notes
      WHERE repo_id = ?
        AND created_at >= ?
        AND created_at <= ?
      ORDER BY created_at DESC, id DESC
-  `).all(repo_id, since, until) as NoteAddedEntry[];
+  `, [repo_id, since, until]);
 }
 
 function getAuditRunsInWindow(repo_id: number, since: string, until: string): AuditRunEntry[] {
   if (!tableExists('audit_runs')) return [];
   const db = getDb();
-  return db.prepare(`
+  return queryAll<AuditRunEntry>(db, `
     SELECT id, started_at, completed_at, overall_status,
            overall_posture, scope_level
       FROM audit_runs
@@ -148,7 +152,7 @@ function getAuditRunsInWindow(repo_id: number, since: string, until: string): Au
        AND started_at >= ?
        AND started_at <= ?
      ORDER BY started_at DESC, id DESC
-  `).all(repo_id, since, until) as AuditRunEntry[];
+  `, [repo_id, since, until]);
 }
 
 function getDepAuditDelta(repo_id: number, since: string, until: string): DepAuditDelta {
@@ -156,7 +160,7 @@ function getDepAuditDelta(repo_id: number, since: string, until: string): DepAud
     return { from: null, to: null, delta: null, snapshots: [] };
   }
   const db = getDb();
-  const snapshots = db.prepare(`
+  const snapshots = queryAll<DepAuditSnapshotEntry>(db, `
     SELECT id, taken_at, severity_critical, severity_high,
            severity_moderate, severity_low, tool
       FROM repo_dep_audit_history
@@ -164,7 +168,7 @@ function getDepAuditDelta(repo_id: number, since: string, until: string): DepAud
        AND taken_at >= ?
        AND taken_at <= ?
      ORDER BY taken_at DESC, id DESC
-  `).all(repo_id, since, until) as DepAuditSnapshotEntry[];
+  `, [repo_id, since, until]);
 
   if (snapshots.length === 0) {
     return { from: null, to: null, delta: null, snapshots: [] };
@@ -188,59 +192,63 @@ function getDepAuditDelta(repo_id: number, since: string, until: string): DepAud
 function getPublishedVersionsInWindow(repo_id: number, since: string, until: string): PublishedVersionEntry[] {
   if (!tableExists('repo_published_versions')) return [];
   const db = getDb();
-  return db.prepare(`
+  return queryAll<PublishedVersionEntry>(db, `
     SELECT id, channel, version, published_at, synced_at, source
       FROM repo_published_versions
      WHERE repo_id = ?
        AND synced_at >= ?
        AND synced_at <= ?
      ORDER BY synced_at DESC, id DESC
-  `).all(repo_id, since, until) as PublishedVersionEntry[];
+  `, [repo_id, since, until]);
 }
 
-/**
- * hg-A-005: a date-only `--until` (e.g. '2026-06-20') was used verbatim
- * as an inclusive `<=` bound. SQLite stores timestamps as
- * 'YYYY-MM-DD HH:MM:SS', so a same-day row '2026-06-20 14:30:00' is
- * lexically GREATER than the bare '2026-06-20' and got excluded — the
- * `--until` day silently dropped its own rows. Normalize a date-only
- * value to end-of-day (datetime(until,'+1 day','-1 second') →
- * '2026-06-20 23:59:59') so the inclusive bound covers the whole day.
- * A value that already carries a time component is passed through
- * unchanged (still routed through datetime() for format parity).
- */
-function normalizeUntil(db: ReturnType<typeof getDb>, until: string): string {
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(until.trim());
-  const sql = dateOnly
-    ? "SELECT datetime(?, '+1 day', '-1 second') AS u"
-    : "SELECT datetime(?) AS u";
-  const row = db.prepare(sql).get(until) as { u: string | null };
-  // datetime() returns null on an unparseable input — fall back to the
-  // raw value rather than corrupting the bound to null.
-  return row.u ?? until;
+function normalizeBound(
+  db: ReturnType<typeof getDb>,
+  raw: string,
+  kind: 'since' | 'until',
+): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new RepoKnowledgeError(
+      'INVALID_DATE',
+      `Invalid ${kind} timestamp: "${raw}"`,
+      { hint: 'Use YYYY-MM-DD or an ISO-8601 timestamp (e.g. 2026-06-01T00:00:00Z).' },
+    );
+  }
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  const sql = kind === 'until' && dateOnly
+    ? "SELECT datetime(?, '+1 day', '-1 second') AS ts"
+    : 'SELECT datetime(?) AS ts';
+  const row = queryOne<{ ts: string | null }>(db, sql, [trimmed]);
+  if (!row?.ts) {
+    throw new RepoKnowledgeError(
+      'INVALID_DATE',
+      `Invalid ${kind} timestamp: "${raw}"`,
+      { hint: 'Use YYYY-MM-DD or an ISO-8601 timestamp (e.g. 2026-06-01T00:00:00Z).' },
+    );
+  }
+  return row.ts;
 }
 
 /**
  * Resolve the (since, until) window to concrete SQLite-comparable
- * strings. If neither bound is supplied, default to "last 7 days
- * ending now." If only `since` is supplied, until = now. If only
- * `until` is supplied, since = until - 7 days.
+ * strings. Both bounds are normalized through SQLite datetime() so
+ * ISO-8601 strings (with 'T' and 'Z') compare cleanly against SQLite's
+ * 'YYYY-MM-DD HH:MM:SS' timestamps, and unparseable values throw a
+ * descriptive validation error instead of silently yielding NULL.
  */
 function resolveWindow(opts: RepoDiffOptions): { since: string; until: string } {
   const db = getDb();
-  // Pull the current "now" string through SQLite so the comparison
-  // strings are in the same format as datetime('now') results stored
-  // by the writers.
-  const nowRow = db.prepare("SELECT datetime('now') AS now").get() as { now: string };
-  const now = nowRow.now;
-  const until = normalizeUntil(db, opts.until ?? now);
-  if (opts.since) {
-    return { since: opts.since, until };
+  const nowRow = queryOne<{ now: string }>(db, "SELECT datetime('now') AS now");
+  const now = nowRow!.now;
+  const until = opts.until !== undefined ? normalizeBound(db, opts.until, 'until') : now;
+  if (opts.since !== undefined) {
+    return { since: normalizeBound(db, opts.since, 'since'), until };
   }
-  // until - 7 days, resolved via SQLite so the math handles the
-  // calendar correctly. Pass `until` itself as the input modifier
-  // base.
-  const sinceRow = db.prepare("SELECT datetime(?, '-7 days') AS s").get(until) as { s: string };
+  const sinceRow = queryOne<{ s: string | null }>(db, "SELECT datetime(?, '-7 days') AS s", [until]);
+  if (!sinceRow?.s) {
+    throw new RepoKnowledgeError('INVALID_DATE', `Unable to compute window start from until="${until}"`);
+  }
   return { since: sinceRow.s, until };
 }
 

@@ -1,11 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync, cpSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, cpSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { openDb, closeDb, getDb, upsertRepo } from '../src/db/init.js';
 import { seedControls } from '../src/audit/controls.js';
 import { importAudit, importAuditInline } from '../src/audit/import.js';
+import { RepoKnowledgeError } from '../src/errors.js';
 import {
   getLatestAudit, getAuditPosture, getOpenFindings,
   getPortfolioPosture, findByAuditStatus, compareRuns,
@@ -683,4 +684,89 @@ it('leaves FTS rows alone on audit import and metadata-only updates', () => {
   expect(row.get()).toEqual({ slug: 'sample/project' });
   db.exec("UPDATE repos SET purpose='updated' WHERE slug='sample/project'");
   expect(row.get()).toBeUndefined();
+});
+
+describe('importAudit canonical symlink containment & structured errors (5f8abba6 + 214a284f)', () => {
+  it('throws RepoKnowledgeError when run.json is missing', () => {
+    const emptyDir = mkdtempSync(join(tmpDir, 'no-run-'));
+    try {
+      importAudit(emptyDir);
+      expect.unreachable('should throw');
+    } catch (err) {
+      expect(err).toBeInstanceOf(RepoKnowledgeError);
+      expect((err as RepoKnowledgeError).code).toBe('AUDIT_RUN_MISSING');
+    }
+  });
+
+  it('rejects escaping file symlink, escaping subdir symlink, and dangling symlink; allows interior symlink', () => {
+    const outsideDir = join(tmpDir, 'outside-audit');
+    mkdirSync(outsideDir, { recursive: true });
+    const secretFile = join(outsideDir, 'secret.txt');
+    writeFileSync(secretFile, 'SENSITIVE_DATA', 'utf-8');
+
+    const auditDir = join(tmpDir, 'symlink-audit');
+    mkdirSync(join(auditDir, 'reports'), { recursive: true });
+    cpSync(join(FIXTURES, 'run.json'), join(auditDir, 'run.json'));
+    const interiorTarget = join(auditDir, 'reports', 'real.json');
+    writeFileSync(interiorTarget, '{"ok":true}', 'utf-8');
+
+    let canSymlink = true;
+    try {
+      symlinkSync(secretFile, join(auditDir, 'escape-file.txt'));
+      symlinkSync(outsideDir, join(auditDir, 'escape-dir'), 'junction');
+      symlinkSync(join(outsideDir, 'missing.txt'), join(auditDir, 'dangling.txt'));
+      symlinkSync(interiorTarget, join(auditDir, 'interior-link.json'));
+    } catch {
+      canSymlink = false;
+    }
+
+    if (!canSymlink) {
+      // On unprivileged Windows without Developer Mode, symlinkSync for files may throw EPERM.
+      // Still verify escaping junction (which does not require elevation on Windows).
+      const jDir = join(tmpDir, 'junction-only');
+      mkdirSync(jDir, { recursive: true });
+      cpSync(join(FIXTURES, 'run.json'), join(jDir, 'run.json'));
+      symlinkSync(outsideDir, join(jDir, 'escape-dir'), 'junction');
+      writeFileSync(
+        join(jDir, 'artifacts.json'),
+        JSON.stringify([{ artifact_type: 'log', path: 'escape-dir/secret.txt' }]),
+      );
+      expect(() => importAudit(jDir)).toThrow(/escapes/i);
+      return;
+    }
+
+    // 1. Escaping file symlink → rejected
+    writeFileSync(
+      join(auditDir, 'artifacts.json'),
+      JSON.stringify([{ artifact_type: 'log', path: 'escape-file.txt' }]),
+    );
+    expect(() => importAudit(auditDir)).toThrow(/escapes/i);
+
+    // 2. Escaping directory symlink → rejected
+    writeFileSync(
+      join(auditDir, 'artifacts.json'),
+      JSON.stringify([{ artifact_type: 'log', path: 'escape-dir/secret.txt' }]),
+    );
+    expect(() => importAudit(auditDir)).toThrow(/escapes/i);
+
+    // 3. Dangling symlink → rejected
+    writeFileSync(
+      join(auditDir, 'artifacts.json'),
+      JSON.stringify([{ artifact_type: 'log', path: 'dangling.txt' }]),
+    );
+    expect(() => importAudit(auditDir)).toThrow(/dangling|escapes/i);
+
+    // 4. Valid interior symlink → accepted & imported with checksum
+    writeFileSync(
+      join(auditDir, 'artifacts.json'),
+      JSON.stringify([{ artifact_type: 'eslint_report', path: 'interior-link.json' }]),
+    );
+    const ok = importAudit(auditDir);
+    expect(ok.runId).toBeGreaterThan(0);
+    const art = getDb()
+      .prepare('SELECT checksum, size_bytes FROM audit_artifacts WHERE audit_run_id = ?')
+      .get(ok.runId) as { checksum: string | null; size_bytes: number | null };
+    expect(art.checksum).toHaveLength(32);
+    expect(art.size_bytes).toBeGreaterThan(0);
+  });
 });
