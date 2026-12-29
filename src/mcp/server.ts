@@ -542,7 +542,7 @@ server.tool(
 // ─── sync_repos ──────────────────────────────────────────────────────────────
 server.tool(
   'sync_repos',
-  'Trigger a full sync: GitHub metadata + local repo scan + FTS reindex.',
+  'Trigger a full sync: GitHub metadata + local repo scan with incremental search updates.',
   {
     owners: z.string().optional().default('')
       .describe('Comma-separated GitHub owners'),
@@ -586,13 +586,17 @@ server.tool(
   'Sync dogfood evidence from dogfood-lab/testing-os into repo_facts. One-way read — testing-os remains write authority.',
   {
     local_path: z.string().optional()
-      .describe('Local testing-os checkout path. If omitted, fetches from GitHub raw URL.'),
+      .describe('Unsupported over MCP. Omit to fetch public evidence.'),
   },
   { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   async ({ local_path }) => {
-    const result = await syncDogfood({
-      localPath: local_path || undefined,
-    });
+    if (local_path !== undefined) {
+      return {
+        isError: true,
+        content: [{ type: 'text' as const, text: 'Local checkout sync is CLI-only.' }],
+      };
+    }
+    const result = await syncDogfood({});
     return {
       content: [{
         type: 'text' as const,

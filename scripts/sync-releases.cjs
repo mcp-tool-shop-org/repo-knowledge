@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sync all GitHub releases into repo_releases table
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const Database = require('better-sqlite3');
 const path = require('path');
 
@@ -37,14 +37,14 @@ let ghFailures = 0;
 
 function gh(args) {
   try {
-    return execSync(`gh api --paginate ${args}`, {
+    return execFileSync('gh', ['api', '--paginate', ...args], {
       encoding: 'utf-8',
       maxBuffer: 50 * 1024 * 1024,
       timeout: 60000,
     });
   } catch (e) {
     ghFailures++;
-    // execSync surfaces gh's stderr on e.stderr; fall back to e.message.
+    // execFileSync surfaces gh's stderr on e.stderr; fall back to e.message.
     const detail = (e && e.stderr ? String(e.stderr).trim() : '') || (e && e.message) || 'unknown error';
     console.warn(`gh failed: api --paginate ${args}\n  ${detail}`);
     return null;
@@ -53,13 +53,19 @@ function gh(args) {
 
 function listRepos(owner, isOrg) {
   const endpoint = isOrg ? `/orgs/${owner}/repos` : `/users/${owner}/repos`;
-  const raw = gh(`"${endpoint}?per_page=100" -q ".[].full_name"`);
+  const raw = gh([endpoint + '?per_page=100', '-q', '.[].full_name']);
   if (!raw) return [];
   return raw.trim().split('\n').filter(Boolean);
 }
 
 function listReleases(fullName) {
-  const raw = gh(`"/repos/${fullName}/releases?per_page=100"`);
+  const parts = fullName.split('/');
+  if (parts.length !== 2 || !parts.every(part =>
+    /^[A-Za-z0-9_.][A-Za-z0-9_.-]*$/.test(part) && part !== '.' && part !== '..')) {
+    ghFailures++;
+    return [];
+  }
+  const raw = gh(['/repos/' + fullName + '/releases?per_page=100']);
   if (!raw) return [];
   try {
     // gh --paginate with JSON returns concatenated arrays, parse them

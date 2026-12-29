@@ -671,3 +671,16 @@ describe('unknown finding domain is normalized, not dropped (ai-rpg-engine v2.8)
     })).toThrow(/missing required field: domain/);
   });
 });
+
+it('leaves FTS rows alone on audit import and metadata-only updates', () => {
+  const db = getDb();
+  upsertRepo({ owner: 'sample', name: 'project', description: 'search term' });
+  db.exec("UPDATE repo_search SET rowid = 9999 WHERE slug = 'sample/project'");
+  const row = db.prepare('SELECT slug FROM repo_search WHERE rowid=9999');
+  importAudit(FIXTURES);
+  expect(row.get()).toEqual({ slug: 'sample/project' });
+  db.exec("UPDATE repos SET status=status WHERE slug='sample/project'");
+  expect(row.get()).toEqual({ slug: 'sample/project' });
+  db.exec("UPDATE repos SET purpose='updated' WHERE slug='sample/project'");
+  expect(row.get()).toBeUndefined();
+});

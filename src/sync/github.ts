@@ -24,15 +24,19 @@ import {
  * Reject empty strings up-front: gh accepts them but produces unhelpful
  * "No such repo" output that masks the real cause.
  */
-function validateGhIdentifier(value: string, kind: 'owner' | 'name'): void {
+export function validateGhIdentifier(value: string, kind: 'owner' | 'name'): void {
   if (!value || typeof value !== 'string') {
     throw new Error(`GitHub ${kind} is required (got: ${JSON.stringify(value)})`);
   }
-  if (!/^[A-Za-z0-9_.-]+$/.test(value)) {
+  if (!isGitHubSegment(value)) {
     throw new Error(
       `Invalid GitHub ${kind}: ${JSON.stringify(value)} — only A-Z, a-z, 0-9, ".", "-", "_" allowed`
     );
   }
+}
+
+export function isGitHubSegment(value: string): boolean {
+  return /^[A-Za-z0-9_.][A-Za-z0-9_.-]*$/.test(value) && value !== '.' && value !== '..';
 }
 
 export interface GitHubRepo {

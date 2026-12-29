@@ -1,24 +1,14 @@
 # repo-knowledge: how it works
 
-Mapped at 2026-12-17 from commit 58373e1 by Atlas 1.28.0.
+Mapped at 2026-12-29 from commit 3583669 by Atlas 1.28.0.
 
 ## What this is
 
-11 parts, mostly Markdown (647 files); code in TypeScript (89), JavaScript (10), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.
+11 parts, mostly Markdown (647 files); code in TypeScript (89), JavaScript (11), CSS (2) and Astro (1). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.
 
-## What changed since 2026-09-23 (8236017)
+## What changed since 2026-12-17 (58373e1)
 
-- src no longer imports the repository root.
-- CI's pull request trigger no longer names `.github/workflows/**`, `atlas/**`, `package-lock.json`, `package.json`, `site/astro.config.mjs`, `site/package-lock.json`, `site/package.json`, `src/**`, `test/**` and `tsconfig.json`.
-- CI's push trigger now also names `codecov.yml`, `eslint.config.js`, `scripts/postbuild.js`, `tsdown.config.ts` and `vitest.config.ts`.
-- Deploy site to GitHub Pages now also runs site/astro.config.mjs and site/src/.
-- And 3 more changes to doors.
-- dist is now written by scripts/postbuild.js.
-- .github/workflows/ci.yml is now read by test/build-health.test.ts, test/doctor.test.ts, test/feed.test.ts, test/health-commands.test.ts, test/migration-009.test.ts and test/table.test.ts.
-- .github/workflows/release.yml is now read by test/build-health.test.ts.
-- And 16 more new writers and readers of places.
-- data was generated and is now authored.
-- 9 files added, 1 removed and 774 changed content, across 10 parts.
+Nothing structural changed since 2026-12-17; 1 file added and 29 changed content.
 
 ## What comes in
 
@@ -59,15 +49,14 @@ CI writes only to dist/, which is not tracked.
 
 ## What tends to change together
 
-- **src/mcp/server.ts** and **test/mcp-server.test.ts** changed together in 6 of 7 commits, and the test part imports the src part.
-- **src/db/init.ts** and **test/migration-sequence.test.ts** changed together in 10 of 13 commits, and the test part imports the src part.
-- **src/index.ts** and **test/migration-sequence.test.ts** changed together in 7 of 10 commits, and the test part imports the src part.
-- **src/index.ts** and **src/sync/index.ts** changed together in 5 of 8 commits, inside the src part.
-- **test/migration-sequence.test.ts** and **test/publish-state.test.ts** changed together in 6 of 10 commits, inside the test part.
+- **src/mcp/server.ts** and **test/mcp-server.test.ts** changed together in 5 of 7 commits, and the test part imports the src part.
+- **src/db/init.ts** and **src/mcp/server.ts** changed together in 5 of 8 commits, inside the src part.
+- **src/db/init.ts** and **test/mcp-server.test.ts** changed together in 4 of 7 commits, and the test part imports the src part.
+- **src/cli.ts** and **src/db/init.ts** changed together in 6 of 12 commits, inside the src part.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
-Window: 180 days; a pair counts from 3 shared commits, since 3 source files reach 10 revisions; the floor rises to 10 when 25 do.
+Window: 180 days; a pair counts from 3 shared commits, since 1 source file reaches 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 
@@ -99,7 +88,7 @@ People write .claude/, .github/, assets/, data/, research/, site/ and templates/
 
 ## Where to start
 
-src/cli.ts → src/sync/publish.ts → src/db/init.ts
+src/cli.ts → src/sync/publish.ts → src/sync/github.ts → src/db/init.ts
 
 Read those in order to follow one run of rk end to end. This path follows rk (a command people run) from its entry, since CI runs only tests, scripts that import no code here and checks.
 
@@ -108,7 +97,7 @@ Read those in order to follow one run of rk end to end. This path follows rk (a 
 - 2 imports could not be resolved: `src/cli.ts` imports a path built at run time; `src/mcp/server.ts` imports `zod`, which is not declared.
 - 3 writes and 15 reads use paths built at run time and are not named here.
 - 1 write goes to places this repository does not track, so it is not listed as generated.
-- 2 writes and 77 reads go to a path their caller passes, not to this repository.
+- 2 writes and 76 reads go to a path their caller passes, not to this repository.
 - 4 writes and 14 reads go to the directory the command is run in (CHANGELOG.md, CONTRIBUTING.md, LICENSE and 6 more places), not to this repository.
 - 1 command is built at run time and not followed.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.

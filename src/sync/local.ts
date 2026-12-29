@@ -6,7 +6,7 @@ import { join, basename } from 'path';
 import { createHash } from 'crypto';
 import { execSync } from 'child_process';
 import {
-  upsertRepo, upsertTech, upsertFact, upsertDoc,
+  getDb, upsertRepo, upsertTech, upsertFact, upsertDoc,
 } from '../db/init.js';
 
 export interface TechProfile {
@@ -362,34 +362,36 @@ export function indexDocs(repoPath: string): DocEntry[] {
 export function ingestLocalRepo(repoPath: string): IngestResult {
   const scanned = scanLocalRepo(repoPath);
 
-  // Upsert repo (merge with existing GitHub data if present)
-  const repoId = upsertRepo({
-    owner: scanned.owner,
-    name: scanned.name,
-    local_path: scanned.local_path,
-    github_url: scanned.github_url,
-  });
+  return getDb().transaction(() => {
+    // Upsert repo (merge with existing GitHub data if present)
+    const repoId = upsertRepo({
+      owner: scanned.owner,
+      name: scanned.name,
+      local_path: scanned.local_path,
+      github_url: scanned.github_url,
+    });
 
-  // Tech fingerprint
-  upsertTech(repoId, scanned.tech);
+    // Tech fingerprint
+    upsertTech(repoId, scanned.tech);
 
-  // Language facts
-  for (const [lang] of Object.entries(scanned.tech.languages)) {
-    upsertFact(repoId, 'language', lang, 'true', 'detected');
-  }
-  for (const fw of scanned.tech.frameworks) {
-    upsertFact(repoId, 'framework', fw, 'true', 'detected');
-  }
-  if (scanned.tech.package_manager) {
-    upsertFact(repoId, 'package_manager', scanned.tech.package_manager, 'true', 'detected');
-  }
+    // Language facts
+    for (const [lang] of Object.entries(scanned.tech.languages)) {
+      upsertFact(repoId, 'language', lang, 'true', 'detected');
+    }
+    for (const fw of scanned.tech.frameworks) {
+      upsertFact(repoId, 'framework', fw, 'true', 'detected');
+    }
+    if (scanned.tech.package_manager) {
+      upsertFact(repoId, 'package_manager', scanned.tech.package_manager, 'true', 'detected');
+    }
 
-  // Documents
-  for (const doc of scanned.docs) {
-    upsertDoc(repoId, doc.path, doc.doc_type, doc.title, doc.content, doc.checksum);
-  }
+    // Documents
+    for (const doc of scanned.docs) {
+      upsertDoc(repoId, doc.path, doc.doc_type, doc.title, doc.content, doc.checksum);
+    }
 
-  return { repoId, name: `${scanned.owner}/${scanned.name}`, docs: scanned.docs.length };
+    return { repoId, name: `${scanned.owner}/${scanned.name}`, docs: scanned.docs.length };
+  })();
 }
 
 /**

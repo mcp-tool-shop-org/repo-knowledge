@@ -16,7 +16,6 @@ import { join, resolve, sep } from 'path';
 import { createHash } from 'crypto';
 import type { Database as DatabaseType } from 'better-sqlite3';
 import { getDb, getRepoIdBySlug } from '../db/init.js';
-import { rebuildIndex } from '../search/fts.js';
 import { DOMAINS } from './controls.js';
 
 /**
@@ -341,9 +340,7 @@ function validateControlIds(
  * the import is atomic — a partial failure (e.g. a corrupted findings.json
  * after run.json + controls.json already loaded) rolls back cleanly
  * rather than leaving an audit_runs row with no controls or metrics
- * attached. Pre-load + validate JSON OUTSIDE the transaction; rebuildIndex
- * also runs AFTER commit (it manipulates an FTS5 virtual table that
- * doesn't compose well inside a higher-level write tx).
+ * attached. Validate before the transaction. Audit tables are not FTS sources.
  */
 export function importAudit(auditDir: string, _artifactsRoot?: string): ImportResult {
   const db = getDb();
@@ -583,11 +580,6 @@ export function importAudit(auditDir: string, _artifactsRoot?: string): ImportRe
   });
   tx();
 
-  // Rebuild FTS5 index AFTER commit — FTS5 virtual-table writes don't
-  // compose cleanly inside a higher-level transaction that also writes
-  // to the source tables.
-  rebuildIndex();
-
   return { runId, controls: controlCount, findings: findingCount, artifacts: artifactCount, warnings: domainNorm.warnings };
 }
 
@@ -769,9 +761,6 @@ export function importAuditInline({ run, controls, findings, metrics, artifacts:
     }
   });
   tx();
-
-  // Rebuild FTS5 index AFTER commit
-  rebuildIndex();
 
   return { runId, controls: controlCount, findings: findingCount, warnings: domainWarnings };
 }

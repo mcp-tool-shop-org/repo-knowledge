@@ -472,3 +472,11 @@ describe('Sync end-to-end writes (F-TS-FT2)', () => {
     expect(npmRows.length).toBe(2);
   });
 });
+
+it.each(['-invalid', '.', '..'])('rejects invalid remote segment %s before I/O', async value => {
+  expect(syncGitHubReleases(value, 'sample')).toEqual([]);
+  expect(await syncNpmVersion(value)).toEqual([]);
+  expect(await syncPyPIVersion(value)).toEqual([]);
+  expect(mockExecFileSync).not.toHaveBeenCalled();
+  expect(fetchSpy).not.toHaveBeenCalled();
+});

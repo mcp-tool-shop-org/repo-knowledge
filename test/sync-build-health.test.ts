@@ -131,6 +131,13 @@ describe('scanWorkflowActions (per CISA Mar 2025 / OpenSSF 2024)', () => {
     writeFileSync(join(dir, filename), content);
   }
 
+  it('resolves each valid action once per scan and skips invalid identifiers', () => {
+    seedWorkflow(['uses: demo/action@v1', 'uses: demo/action@v1', 'uses: -invalid/action@v1'].join('\n'));
+    mockExecFileSync.mockReturnValue('a'.repeat(40));
+    expect(scanWorkflowActions(tmpDir, { resolveShas: true })).toHaveLength(3);
+    expect(mockExecFileSync).toHaveBeenCalledTimes(2);
+  });
+
   it('classifies pin_quality across the 5 tiers', () => {
     seedWorkflow([
       'jobs:',
