@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-29
+
+### Fixed
+- **Stale workflow pruning & non-zero strict sync/doctor errors (`#63`):** Removed deleted GitHub Actions workflows from persisted health scores and surfaced partial sync failures with non-zero exit codes in strict gates and `doctor` (`90.79%` patch coverage; WS05 verified `0 P0 / 0 P1`).
+
 ## [2.3.1] - 2026-12-29
 
 ### Security & Reliability
