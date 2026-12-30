@@ -534,8 +534,11 @@ describe('syncBuildHealthForRepo orchestration', () => {
   it('reports failed audit payloads with no history row', async () => {
     const id = upsertRepo({ owner: 'o', name: 'audit' });
     writeFileSync(join(tmpDir, 'package.json'), '{}');
-    for (const payload of ['null', 'broken', '{}']) {
-      setExecImpl(() => payload);
+    for (const payload of ['null', 'broken', '{}', '{"metadata":{}}', 'unavailable']) {
+      setExecImpl(() => {
+        if (payload === 'unavailable') throw new Error('npm unavailable');
+        return payload;
+      });
       const result = await syncBuildHealthForRepo(id, { local_path: tmpDir });
       expect(result.errors.join()).toContain('syncNpmAudit');
       expect(result.updated).not.toContain('dep_audit');
@@ -543,6 +546,10 @@ describe('syncBuildHealthForRepo orchestration', () => {
   });
 
   it('preserves last passing status when the CI transport fails', async () => {
+    const invalid = await syncBuildHealthForRepo(upsertRepo({ owner: 'o', name: 'invalid' }), {
+      owner: 'bad owner', name: 'invalid',
+    });
+    expect(invalid.errors.join()).toContain('Invalid GitHub repository');
     const repo = { owner: 'o', name: 'ci' };
     const id = upsertRepo(repo);
     setExecImpl(() => '[{"conclusion":"success","url":"good"}]');
