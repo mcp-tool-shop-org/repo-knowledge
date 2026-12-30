@@ -190,7 +190,7 @@ export async function fullSync(config: SyncConfig = {}): Promise<FullSyncResult>
       repos_updated: localTotal.scanned,
       repos_skipped: ghResult.skipped + localTotal.skipped,
       errors_json: aggregatedErrors.length > 0 ? JSON.stringify(aggregatedErrors) : null,
-      exit_code: 0,
+      exit_code: aggregatedErrors.length ? 1 : 0,
     });
 
     return { github: ghResult, local: localTotal, indexed, stats };

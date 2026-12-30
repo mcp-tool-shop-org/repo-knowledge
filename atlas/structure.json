@@ -2580,7 +2580,7 @@
           "path": "AUDIT-WORKLIST.md"
         },
         {
-          "hash": "ccc792f1504e370c853da88817881fefba6e1cdfd2ea91aa2094737f33915761",
+          "hash": "6d4c00bd25b4e0c32c773e4f39cfb2506be073befa59c185c05eae91b20283be",
           "path": "CHANGELOG.md"
         },
         {
@@ -2720,11 +2720,11 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "9ce25458d9e02e7a97f765f50bc872db74634d3995a0325810118d3361329f25",
+          "hash": "84524979fc037a422639281a2343e44d4c89a3536c4de63e784a8647e15ac5b5",
           "path": "package-lock.json"
         },
         {
-          "hash": "6d780170bf1ee7f0fdab2c8d55630733432ec750d02c449fb4a2c16e5a4e903d",
+          "hash": "caf46f9488b1baf2425444a960671f35be13221835b3b13835e8c954bfdc2d5b",
           "path": "package.json"
         },
         {
@@ -4018,73 +4018,73 @@
             },
             {
               "kind": "catch",
-              "line": 932
+              "line": 933
             },
             {
               "kind": "catch",
-              "line": 1105
+              "line": 1106
             },
             {
               "kind": "catch",
-              "line": 1274
+              "line": 1275
             },
             {
               "kind": "catch",
-              "line": 1327
+              "line": 1328
             },
             {
               "kind": "catch",
-              "line": 1449
+              "line": 1450
             },
             {
               "kind": "catch",
-              "line": 1534
+              "line": 1535
             },
             {
               "in": "buildConfigReport",
               "kind": "catch",
-              "line": 1731
+              "line": 1732
             },
             {
               "kind": "catch",
-              "line": 1860
+              "line": 1861
             },
             {
               "in": "refreshAllRepos",
               "kind": "catch",
-              "line": 2231
+              "line": 2232
             },
             {
               "kind": "catch",
-              "line": 2537
+              "line": 2538
             },
             {
               "kind": "catch",
-              "line": 2542
+              "line": 2543
             },
             {
               "kind": "catch",
-              "line": 2570
+              "line": 2571
             },
             {
               "in": "checkGhAuth",
               "kind": "catch",
-              "line": 2601
+              "line": 2602
             },
             {
               "kind": "catch",
-              "line": 2683
+              "line": 2684
             },
             {
               "kind": "catch",
-              "line": 2780
+              "line": 2781
             },
             {
               "kind": "throw",
-              "line": 2785
+              "line": 2786
             }
           ],
-          "hash": "c9cbe2c644f4caf013913d027357b41ed8a53066dd220d56152c9e5524046c38",
+          "hash": "e1c39bd333fc56f233f5dd36e4d393a407601aeaf4a869f56893729e4993dd22",
           "importNames": [
             {
               "form": "import",
@@ -4175,14 +4175,14 @@
             {
               "calls": [
                 {
-                  "line": 987,
+                  "line": 988,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 988,
+                  "line": 989,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -4197,14 +4197,14 @@
             {
               "calls": [
                 {
-                  "line": 1128,
+                  "line": 1129,
                   "name": "resolveRepoByRef",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 1133,
+                  "line": 1134,
                   "name": "closeDb",
                   "target": {
                     "file": "src/db/init.ts"
@@ -4219,7 +4219,7 @@
             {
               "calls": [
                 {
-                  "line": 1128,
+                  "line": 1129,
                   "name": "resolveRepoByRef",
                   "target": {
                     "file": "src/db/init.ts"
@@ -4227,7 +4227,7 @@
                   "via": "resolveRepoRow"
                 },
                 {
-                  "line": 1133,
+                  "line": 1134,
                   "name": "closeDb",
                   "target": {
                     "file": "src/db/init.ts"
@@ -4243,14 +4243,14 @@
             {
               "calls": [
                 {
-                  "line": 1569,
+                  "line": 1570,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 1570,
+                  "line": 1571,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -4265,35 +4265,35 @@
             {
               "calls": [
                 {
-                  "line": 1649,
+                  "line": 1650,
                   "name": "getAuditPosture",
                   "target": {
                     "file": "src/audit/queries.ts"
                   }
                 },
                 {
-                  "line": 1651,
+                  "line": 1652,
                   "name": "bold",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1654,
+                  "line": 1655,
                   "name": "colorByStatus",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1655,
+                  "line": 1656,
                   "name": "red",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1655,
+                  "line": 1656,
                   "name": "green",
                   "target": {
                     "file": "src/colors.ts"
@@ -4308,7 +4308,7 @@
             {
               "calls": [
                 {
-                  "line": 1736,
+                  "line": 1737,
                   "name": "resolveConfig",
                   "target": {
                     "file": "src/config.ts"
@@ -4323,14 +4323,14 @@
             {
               "calls": [
                 {
-                  "line": 1819,
+                  "line": 1820,
                   "name": "red",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1822,
+                  "line": 1823,
                   "name": "green",
                   "target": {
                     "file": "src/colors.ts"
@@ -4345,35 +4345,35 @@
             {
               "calls": [
                 {
-                  "line": 2205,
+                  "line": 2206,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 2206,
+                  "line": 2207,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 2217,
+                  "line": 2218,
                   "name": "createWorkflowActionCache",
                   "target": {
                     "file": "src/sync/build-health.ts"
                   }
                 },
                 {
-                  "line": 2219,
+                  "line": 2220,
                   "name": "mapWithConcurrency",
                   "target": {
                     "file": "src/sync/concurrency.ts"
                   }
                 },
                 {
-                  "line": 2219,
+                  "line": 2220,
                   "name": "DEFAULT_SYNC_CONCURRENCY",
                   "passed": true,
                   "target": {
@@ -4381,7 +4381,7 @@
                   }
                 },
                 {
-                  "line": 2221,
+                  "line": 2222,
                   "name": "syncBuildHealthForRepo",
                   "target": {
                     "file": "src/sync/build-health.ts"
@@ -5739,7 +5739,7 @@
               "line": 276
             }
           ],
-          "hash": "c989ba32b9b8c46e09568c8a8b2b7269fb8e8bb59bb759e70070744790121e9d",
+          "hash": "b52c1e3f614918d7be558e503c6df5dad37c38be6646d85397fd56dfa7a2081b",
           "importNames": [
             {
               "form": "import",
@@ -6529,108 +6529,156 @@
             {
               "in": "syncNpmAudit",
               "kind": "catch",
-              "line": 158
+              "line": 159
             },
             {
               "in": "syncNpmAudit",
               "kind": "catch",
-              "line": 190
+              "line": 191
             },
             {
-              "in": "scanWorkflowActions",
+              "in": "readWorkflows",
               "kind": "catch",
-              "line": 341
+              "line": 347
             },
             {
-              "in": "scanWorkflowActions",
-              "kind": "catch",
-              "line": 359
+              "in": "readWorkflows",
+              "kind": "throw",
+              "line": 350
             },
             {
               "in": "resolveActionSha",
               "kind": "catch",
-              "line": 466
+              "line": 468
             },
             {
               "in": "probeImmutablePublisher",
               "kind": "catch",
-              "line": 485
+              "line": 487
             },
             {
               "in": "syncCiStatus",
               "kind": "catch",
-              "line": 554
+              "line": 559
             },
             {
               "in": "syncCiStatus",
               "kind": "catch",
-              "line": 563
-            },
-            {
-              "in": "scanWorkflowPermissions",
-              "kind": "catch",
-              "line": 659
-            },
-            {
-              "in": "scanWorkflowPermissions",
-              "kind": "catch",
-              "line": 671
+              "line": 568
             },
             {
               "in": "runVersion",
               "kind": "catch",
-              "line": 798
+              "line": 791
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 899
+              "line": 890
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 924
+              "line": 908
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 945
+              "line": 938
             },
             {
               "in": "syncBuildHealthForRepo",
               "kind": "catch",
-              "line": 973
-            },
-            {
-              "in": "syncBuildHealthForRepo",
-              "kind": "catch",
-              "line": 996
+              "line": 961
             }
           ],
-          "hash": "8bf3a3f54ecafea8f0e28d36d92115fe5bbdb11fa9a8412f41b02fef407030d4",
+          "hash": "f46212410cbecf0f4b77b8b42d2f62344995cf464b2c09c732bc77fa6287f9c4",
           "importsFiles": [
             "src/db/init.ts",
             "src/sync/concurrency.ts",
             "src/sync/exec-bin.ts",
             "src/sync/github.ts",
-            "src/sync/publish.ts"
+            "src/sync/publish.ts",
+            "src/sync/report.ts"
           ],
           "path": "src/sync/build-health.ts",
           "sequences": [
             {
               "calls": [
                 {
-                  "line": 155,
+                  "branch": "!localPath || !existsSync(localPath)",
+                  "line": 137,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "line": 156,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
                   }
                 },
                 {
-                  "line": 151,
+                  "line": 152,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
+                  }
+                },
+                {
+                  "line": 168,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "branch": "exitedNonZero",
+                  "line": 175,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "line": 193,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "branch": "!parsed || typeof parsed !== 'object' || Array.isArray(pars…",
+                  "line": 197,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "branch": "'error' in payload && payload.error != null",
+                  "line": 222,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "branch": "!rawMeta || typeof rawMeta !== 'object' || Array.isArray(ra…",
+                  "line": 228,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "branch": "!rawVulns || typeof rawVulns !== 'object' || Array.isArray(…",
+                  "line": 233,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
                   }
                 }
               ],
@@ -6642,22 +6690,24 @@
             {
               "calls": [
                 {
-                  "line": 386,
+                  "line": 388,
                   "name": "isGitHubSegment",
                   "passed": true,
                   "target": {
                     "file": "src/sync/github.ts"
-                  }
+                  },
+                  "via": "parseActions"
                 },
                 {
-                  "line": 420,
+                  "line": 422,
                   "name": "mapWithConcurrency",
                   "target": {
                     "file": "src/sync/concurrency.ts"
-                  }
+                  },
+                  "via": "parseActions"
                 },
                 {
-                  "line": 456,
+                  "line": 458,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6673,7 +6723,38 @@
             {
               "calls": [
                 {
-                  "line": 456,
+                  "line": 388,
+                  "name": "isGitHubSegment",
+                  "passed": true,
+                  "target": {
+                    "file": "src/sync/github.ts"
+                  }
+                },
+                {
+                  "line": 422,
+                  "name": "mapWithConcurrency",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  }
+                },
+                {
+                  "line": 458,
+                  "name": "execFileAsync",
+                  "target": {
+                    "file": "src/sync/concurrency.ts"
+                  },
+                  "via": "resolveActionSha"
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "parseActions"
+            },
+            {
+              "calls": [
+                {
+                  "line": 458,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6688,7 +6769,7 @@
             {
               "calls": [
                 {
-                  "line": 473,
+                  "line": 475,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6703,24 +6784,55 @@
             {
               "calls": [
                 {
-                  "line": 523,
+                  "line": 525,
                   "name": "isGitHubSegment",
                   "target": {
                     "file": "src/sync/github.ts"
                   }
                 },
                 {
-                  "line": 527,
+                  "branch": "!owner || !repo || !isGitHubSegment(owner) || !isGitHubSegm…",
+                  "line": 526,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "line": 532,
                   "name": "withTransientRetry",
                   "target": {
                     "file": "src/sync/publish.ts"
                   }
                 },
                 {
-                  "line": 529,
+                  "line": 534,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
+                  }
+                },
+                {
+                  "branch": "!outcome.ok",
+                  "line": 553,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "line": 561,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  }
+                },
+                {
+                  "branch": "!Array.isArray(parsed)",
+                  "line": 572,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
                   }
                 }
               ],
@@ -6732,7 +6844,7 @@
             {
               "calls": [
                 {
-                  "line": 795,
+                  "line": 788,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -6740,7 +6852,7 @@
                   "via": "runVersion"
                 },
                 {
-                  "line": 791,
+                  "line": 784,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6756,14 +6868,14 @@
             {
               "calls": [
                 {
-                  "line": 795,
+                  "line": 788,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
                   }
                 },
                 {
-                  "line": 791,
+                  "line": 784,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6778,7 +6890,16 @@
             {
               "calls": [
                 {
-                  "line": 155,
+                  "branch": "!localPath || !existsSync(localPath)",
+                  "line": 137,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "line": 156,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -6786,7 +6907,7 @@
                   "via": "syncNpmAudit"
                 },
                 {
-                  "line": 151,
+                  "line": 152,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6794,24 +6915,85 @@
                   "via": "syncNpmAudit"
                 },
                 {
-                  "line": 386,
+                  "line": 168,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "branch": "exitedNonZero",
+                  "line": 175,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "line": 193,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "branch": "!parsed || typeof parsed !== 'object' || Array.isArray(pars…",
+                  "line": 197,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "branch": "'error' in payload && payload.error != null",
+                  "line": 222,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "branch": "!rawMeta || typeof rawMeta !== 'object' || Array.isArray(ra…",
+                  "line": 228,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "branch": "!rawVulns || typeof rawVulns !== 'object' || Array.isArray(…",
+                  "line": 233,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncNpmAudit"
+                },
+                {
+                  "line": 388,
                   "name": "isGitHubSegment",
                   "passed": true,
                   "target": {
                     "file": "src/sync/github.ts"
                   },
-                  "via": "scanWorkflowActions"
+                  "via": "parseActions"
                 },
                 {
-                  "line": 420,
+                  "line": 422,
                   "name": "mapWithConcurrency",
                   "target": {
                     "file": "src/sync/concurrency.ts"
                   },
-                  "via": "scanWorkflowActions"
+                  "via": "parseActions"
                 },
                 {
-                  "line": 456,
+                  "line": 458,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6819,7 +7001,7 @@
                   "via": "resolveActionSha"
                 },
                 {
-                  "line": 523,
+                  "line": 525,
                   "name": "isGitHubSegment",
                   "target": {
                     "file": "src/sync/github.ts"
@@ -6827,7 +7009,16 @@
                   "via": "syncCiStatus"
                 },
                 {
-                  "line": 527,
+                  "branch": "!owner || !repo || !isGitHubSegment(owner) || !isGitHubSegm…",
+                  "line": 526,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncCiStatus"
+                },
+                {
+                  "line": 532,
                   "name": "withTransientRetry",
                   "target": {
                     "file": "src/sync/publish.ts"
@@ -6835,7 +7026,7 @@
                   "via": "syncCiStatus"
                 },
                 {
-                  "line": 529,
+                  "line": 534,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6843,7 +7034,33 @@
                   "via": "syncCiStatus"
                 },
                 {
-                  "line": 795,
+                  "branch": "!outcome.ok",
+                  "line": 553,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncCiStatus"
+                },
+                {
+                  "line": 561,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncCiStatus"
+                },
+                {
+                  "branch": "!Array.isArray(parsed)",
+                  "line": 572,
+                  "name": "reportFailure",
+                  "target": {
+                    "file": "src/sync/report.ts"
+                  },
+                  "via": "syncCiStatus"
+                },
+                {
+                  "line": 788,
                   "name": "needsShellFor",
                   "target": {
                     "file": "src/sync/exec-bin.ts"
@@ -6851,7 +7068,7 @@
                   "via": "runVersion"
                 },
                 {
-                  "line": 791,
+                  "line": 784,
                   "name": "execFileAsync",
                   "target": {
                     "file": "src/sync/concurrency.ts"
@@ -6859,50 +7076,15 @@
                   "via": "runVersion"
                 },
                 {
-                  "line": 876,
+                  "line": 867,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 887,
+                  "line": 878,
                   "name": "appendDepAuditHistory",
-                  "target": {
-                    "file": "src/db/init.ts"
-                  }
-                },
-                {
-                  "line": 912,
-                  "name": "upsertWorkflowAction",
-                  "target": {
-                    "file": "src/db/init.ts"
-                  }
-                },
-                {
-                  "line": 937,
-                  "name": "upsertWorkflowPermissions",
-                  "target": {
-                    "file": "src/db/init.ts"
-                  }
-                },
-                {
-                  "line": 957,
-                  "name": "setRepoCiStatus",
-                  "target": {
-                    "file": "src/db/init.ts"
-                  }
-                },
-                {
-                  "line": 963,
-                  "name": "upsertFact",
-                  "target": {
-                    "file": "src/db/init.ts"
-                  }
-                },
-                {
-                  "line": 987,
-                  "name": "upsertObservedToolchain",
                   "target": {
                     "file": "src/db/init.ts"
                   }
@@ -6911,7 +7093,8 @@
               "exported": true,
               "invokedAtTopLevel": false,
               "isDefaultExport": false,
-              "name": "syncBuildHealthForRepo"
+              "name": "syncBuildHealthForRepo",
+              "truncated": true
             }
           ]
         },
@@ -7026,46 +7209,47 @@
             {
               "in": "validateGhIdentifier",
               "kind": "throw",
-              "line": 30
+              "line": 31
             },
             {
               "in": "validateGhIdentifier",
               "kind": "throw",
-              "line": 33
+              "line": 34
             },
             {
               "in": "fetchGitHubReposSimple",
               "kind": "catch",
-              "line": 148
+              "line": 150
             },
             {
               "in": "fetchGitHubReposSimple",
               "kind": "catch",
-              "line": 164
+              "line": 166
             },
             {
               "in": "fetchReleases",
               "kind": "catch",
-              "line": 232
+              "line": 234
             },
             {
               "in": "fetchReleases",
               "kind": "catch",
-              "line": 238
+              "line": 240
             },
             {
               "in": "syncGitHub",
               "kind": "catch",
-              "line": 410
+              "line": 412
             },
             {
               "in": "syncGitHub",
               "kind": "catch",
-              "line": 443
+              "line": 445
             }
           ],
-          "hash": "0380687263f6b56aa004b6c6ca7c72b41e092dbc490459dac447701a3018d824",
+          "hash": "6da0d9a7ee3a2a50b0d6baaa22163658aa57b6f45d79594bb3c112af91b5974e",
           "importOrder": [
+            "src/sync/report.ts",
             "src/sync/concurrency.ts",
             "src/db/init.ts",
             "src/db/row-decoders.ts"
@@ -7073,7 +7257,8 @@
           "importsFiles": [
             "src/db/init.ts",
             "src/db/row-decoders.ts",
-            "src/sync/concurrency.ts"
+            "src/sync/concurrency.ts",
+            "src/sync/report.ts"
           ],
           "path": "src/sync/github.ts"
         },
@@ -7098,7 +7283,7 @@
               "line": 216
             }
           ],
-          "hash": "e5422de9a89305e1875e12a61605f807bc4d7549fe1046ce9d20676e3a42a07f",
+          "hash": "ac42396815fd06b31c13f41bbcb24d2a5f9d9ec69316f302ca7bd28aef397010",
           "importOrder": [
             "src/sync/github.ts",
             "src/sync/local.ts",
@@ -7198,96 +7383,97 @@
             {
               "in": "withTransientRetry",
               "kind": "catch",
-              "line": 98
+              "line": 99
             },
             {
               "in": "withTransientRetry",
               "kind": "throw",
-              "line": 103
+              "line": 104
             },
             {
               "in": "validateNpmName",
               "kind": "throw",
-              "line": 129
+              "line": 130
             },
             {
               "in": "validateNpmName",
               "kind": "throw",
-              "line": 136
+              "line": 137
             },
             {
               "in": "validatePypiName",
               "kind": "throw",
-              "line": 150
+              "line": 151
             },
             {
               "in": "validatePypiName",
               "kind": "throw",
-              "line": 153
+              "line": 154
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 186
+              "line": 187
             },
             {
               "in": "syncNpmVersion",
               "kind": "throw",
-              "line": 211
+              "line": 212
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 225
+              "line": 226
             },
             {
               "in": "syncNpmVersion",
               "kind": "catch",
-              "line": 239
+              "line": 240
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 303
+              "line": 304
             },
             {
               "in": "syncPyPIVersion",
               "kind": "throw",
-              "line": 328
+              "line": 329
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 342
+              "line": 343
             },
             {
               "in": "syncPyPIVersion",
               "kind": "catch",
-              "line": 356
+              "line": 357
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 428
+              "line": 429
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 446
+              "line": 447
             },
             {
               "in": "syncGitHubReleases",
               "kind": "catch",
-              "line": 457
+              "line": 458
             },
             {
               "in": "syncPublishStateForRepo",
               "kind": "catch",
-              "line": 585
+              "line": 586
             }
           ],
-          "hash": "34a4cf6c8dec08a6b2fc26949455624d9e0f31e021b7db5731fed84fb63d9d70",
+          "hash": "448d554349d0c0333f1c170d849131fe42d9eeb214b32f037c07141e79f97187",
           "importOrder": [
+            "src/sync/report.ts",
             "src/sync/github.ts",
             "src/sync/concurrency.ts",
             "src/db/init.ts"
@@ -7295,9 +7481,17 @@
           "importsFiles": [
             "src/db/init.ts",
             "src/sync/concurrency.ts",
-            "src/sync/github.ts"
+            "src/sync/github.ts",
+            "src/sync/report.ts"
           ],
           "path": "src/sync/publish.ts"
+        },
+        {
+          "exports": [
+            "reportFailure"
+          ],
+          "hash": "a1c114c1301b5c31fef8b0353d9072a6d5f4b74a5ba22d7637e95c9daccf9586",
+          "path": "src/sync/report.ts"
         },
         {
           "exports": [
@@ -7349,11 +7543,18 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 55,
+          "reads": 51,
           "where": [
             "caller"
           ],
           "writes": 6
+        },
+        {
+          "reads": 1,
+          "where": [
+            "cwd:.github/"
+          ],
+          "writes": 0
         },
         {
           "reads": 1,
@@ -7426,13 +7627,13 @@
           "writes": 1
         }
       ],
-      "outsideReads": 69,
+      "outsideReads": 66,
       "outsideWrites": 10,
       "role": "code",
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 56,
+      "testedBy": 57,
       "unresolvedNamed": [
         {
           "path": "src/cli.ts",
@@ -7483,8 +7684,8 @@
     },
     {
       "dynamicReads": 0,
-      "dynamicSpawns": 0,
-      "dynamicSpawnsInTests": 0,
+      "dynamicSpawns": 1,
+      "dynamicSpawnsInTests": 1,
       "dynamicWrites": 0,
       "entryPoints": [],
       "externals": 0,
@@ -7860,7 +8061,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "338408d3f1904f0cc472c1f61ac8a5edbda70c694e2a2efd2a36919ae6121dbe",
+          "hash": "ae6a23892fd88f3eabb9f5c613f773e0abd6f6e8631efcfce4fe33b261fa34f0",
           "importNames": [
             {
               "form": "import",
@@ -9660,7 +9861,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "a2620c0b98cc532098747e94722e6aca1ff71dd6b11a7bb31906e424c985c5be",
+          "hash": "f82c3daf499e370435bbb2b2bfcbe76c5591af91378a8a1e94c2c0d1b67ecb5e",
           "importNames": [
             {
               "form": "import",
@@ -9804,7 +10005,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "976365bdba1b725fff673b2240d076c93f45bd42ebc7245fba2428eacfadb85f",
+          "hash": "8a186081171207ad140c96ee191e902c8de63d39e3975bff3f20435be217a3a0",
           "importNames": [
             {
               "form": "import",
@@ -9892,7 +10093,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "8adeb568021da07cb85221e93bcceaa7c6aa40003b88f8be0f39dd6bb0c5363b",
+          "hash": "a84018d914746a12615493de78fb56ed8c3112d30738d423f87ce9800234de6a",
           "importNames": [
             {
               "form": "import",
@@ -9977,6 +10178,37 @@
             }
           ],
           "path": "test/sync-recursive-local.test.ts",
+          "testFramework": "vitest"
+        },
+        {
+          "hash": "8fa615ce99a5c10f51ad186db203e5b51036a6b203a071f468c26ff93b1d7527",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "it"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "src/db/init.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "test/sync-strict.test.ts",
           "testFramework": "vitest"
         },
         {
@@ -10277,12 +10509,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 37
+          "files": 38
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 57
+          "files": 58
         }
       ],
       "readers": [],
@@ -10326,7 +10558,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 57,
+          "files": 58,
           "job": "build-and-test",
           "junit": true,
           "runner": "vitest",
@@ -10860,12 +11092,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 37
+          "files": 38
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 57
+          "files": 58
         }
       ],
       "readers": [],
@@ -10932,7 +11164,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 57,
+          "files": 58,
           "job": "verify",
           "runner": "vitest",
           "step": "Verify (build + typecheck + lint + test + scripts)",
@@ -11049,7 +11281,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 35
+          "files": 36
         }
       ],
       "readers": [],
@@ -11098,7 +11330,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 36
+          "files": 37
         }
       ],
       "readers": [],
@@ -11136,17 +11368,12 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "f015fac66476e53708787bbfdf5aa26aca105be2",
-    "tracked": 797
+    "commit": "9bf484427f2070c423c3b57d18491f5481665ab3",
+    "tracked": 799
   },
   "landings": [
     {
       "readers": [
-        {
-          "by": "src/sync/build-health.ts",
-          "call": "existsSync",
-          "confidence": "ast"
-        },
         {
           "by": "src/sync/build-health.ts",
           "call": "readFileSync",
@@ -11155,11 +11382,6 @@
         {
           "by": "src/sync/build-health.ts",
           "call": "readdirSync",
-          "confidence": "ast"
-        },
-        {
-          "by": "src/sync/build-health.ts",
-          "call": "statSync",
           "confidence": "ast"
         }
       ],
@@ -11824,7 +12046,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "2.3.0"
+      "version": "2.3.1"
     },
     {
       "name": "site",
@@ -12086,11 +12308,11 @@
       "name": "@mcptoolshop/repo-knowledge",
       "purl": "pkg:npm/%40mcptoolshop/repo-knowledge",
       "repository": "https://github.com/mcp-tool-shop-org/repo-knowledge",
-      "version": "2.3.0"
+      "version": "2.3.1"
     }
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 64,
+  "testFiles": 65,
   "unassigned": []
 }

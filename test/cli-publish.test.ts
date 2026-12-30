@@ -125,13 +125,20 @@ describe('rk versions / drift / bind-package (F-TS-FT2)', () => {
   // The --refresh path used to print its "Refreshing publish state..." progress
   // AND the per-error lines to STDOUT, polluting a stdout pipe. The fix routes
   // all refresh diagnostics to stderr (channel discipline) and adds --strict so
-  // CI can fail when the refresh surfaced errors. There is no offline seam to
-  // force a refresh *error* (every sync worker is network-graceful and returns
-  // [] on failure rather than populating summary.errors), so the forced-error
-  // exit is verified by the same exit-2-on-error logic that drift --strict pins.
-  // These tests pin the two deterministic offline contracts: (1) the refresh
-  // progress never lands on stdout, and (2) a clean refresh with --strict still
-  // exits 0 (no false-positive gate).
+  // CI can fail when the refresh surfaced errors. Even an unbound repo queries
+  // GitHub. Supply a successful empty list at that transport boundary only.
+  function cleanRefresh(slug: string, ...args: string[]) {
+    writeFileSync(join(tmpDir, 'empty-releases.cjs'), `
+      require('node:child_process').execFile = (cmd, args, opts, callback) => {
+        if (cmd !== 'gh' || args[0] !== 'release' || args[1] !== 'list') throw Error('unexpected command');
+        callback(null, '[]', '');
+      };
+      require('node:module').syncBuiltinESMExports();
+    `);
+    return runCli(['versions', slug, '--refresh', ...args], {
+      NODE_OPTIONS: '--require=./empty-releases.cjs',
+    });
+  }
 
   it('rk versions --refresh routes progress to stderr, keeping stdout to the dashboard', () => {
     openDb(dbPath);
@@ -142,7 +149,7 @@ describe('rk versions / drift / bind-package (F-TS-FT2)', () => {
     upsertPublishedVersion({ repo_id: repoId, channel: 'npm', version: '1.0.0' });
     closeDb();
 
-    const { code, stdout, stderr } = runCli(['versions', 'o/r', '--refresh']);
+    const { code, stdout, stderr } = cleanRefresh('o/r');
     // Progress is on stderr, NOT stdout.
     expect(stderr).toMatch(/Refreshing publish state/i);
     expect(stdout).not.toMatch(/Refreshing publish state/i);
@@ -157,9 +164,10 @@ describe('rk versions / drift / bind-package (F-TS-FT2)', () => {
     upsertRepo({ owner: 'o', name: 'clean' });
     closeDb();
 
-    // No bindings → syncPublishStateForRepo returns { updated: 0, errors: [] }.
     // --strict must NOT turn a clean (error-free) refresh into a non-zero exit.
-    const { code, stdout } = runCli(['versions', 'o/clean', '--refresh', '--strict']);
+    const { code, stdout, stderr } = cleanRefresh('o/clean', '--strict');
+    expect(stderr).toContain('Synced 0 row(s)');
+    expect(stderr).not.toContain('error(s)');
     expect(code).toBe(0);
     // Progress must not have leaked onto stdout (channel discipline).
     expect(stdout).not.toMatch(/Refreshing publish state/i);

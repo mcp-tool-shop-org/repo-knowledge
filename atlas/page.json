@@ -38,64 +38,35 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 11,
+      "added": 2,
       "assigned": 0,
-      "changed": 58,
+      "changed": 13,
       "moved": 0,
-      "parts": 5,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": ".github/workflows/ci.yml is now also read by test/docs-parity.test.ts.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "test/docs-parity.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": ".github/workflows/release.yml is now also read by test/docs-parity.test.ts.",
-        "subjects": [
-          ".github/workflows/release.yml",
-          "test/docs-parity.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "HANDBOOK.md is now read by test/docs-parity.test.ts.",
-        "subjects": [
-          "HANDBOOK.md",
-          "test/docs-parity.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 15 more new writers and readers of places.",
-        "subjects": []
-      },
-      {
         "kind": "counts",
-        "sentence": "11 files added and 58 changed content, across 5 parts.",
+        "sentence": "Nothing structural changed since 2026-12-29; 2 files added and 13 changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "3583669c2ad5845470e5c38a2032af414ff8322d",
-      "generatedAt": "2026-12-29T18:10:59.691Z"
+      "commit": "f015fac66476e53708787bbfdf5aa26aca105be2",
+      "generatedAt": "2026-12-29T23:24:09.242Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "f015fac66476e53708787bbfdf5aa26aca105be2",
+  "commit": "9bf484427f2070c423c3b57d18491f5481665ab3",
   "defaultBranch": "main",
-  "derived": "11 parts, mostly Markdown (647 files); code in TypeScript (98), JavaScript (11), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.",
+  "derived": "11 parts, mostly Markdown (647 files); code in TypeScript (100), JavaScript (11), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.",
   "doors": [
     {
       "checks": [
@@ -117,12 +88,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 37
+          "files": 38
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 57
+          "files": 58
         }
       ],
       "runs": [
@@ -162,12 +133,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 37
+          "files": 38
         },
         {
           "boundary": "test",
           "depth": 0,
-          "files": 57
+          "files": 58
         }
       ],
       "runs": [
@@ -177,7 +148,7 @@
         "test/"
       ],
       "runsCount": 4,
-      "runsMore": 57,
+      "runsMore": 58,
       "sends": [
         "uploads dist-tarballs/* and files named at run time to the release",
         "publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false)"
@@ -258,7 +229,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 35
+          "files": 36
         }
       ],
       "runs": [
@@ -288,7 +259,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 36
+          "files": 37
         }
       ],
       "runs": [
@@ -344,13 +315,14 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-29T23:24:09.242Z",
+  "generatedAt": "2026-12-30T00:38:34.289Z",
   "limits": [
     "1 import could not be resolved: `src/cli.ts` imports a path built at run time.",
     "1 write and 17 reads use paths built at run time and are not named here.",
     "1 write goes to places this repository does not track, so it is not listed as generated.",
-    "6 writes and 55 reads go to a path their caller passes, not to this repository.",
-    "4 writes and 14 reads go to the directory the command is run in (CHANGELOG.md, CONTRIBUTING.md, LICENSE and 6 more places), not to this repository.",
+    "6 writes and 51 reads go to a path their caller passes, not to this repository.",
+    "4 writes and 15 reads go to the directory the command is run in (.github/, CHANGELOG.md, CONTRIBUTING.md and 7 more places), not to this repository.",
+    "1 command is built at run time and not followed, and it is in tests.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
@@ -380,10 +352,10 @@
   "startReason": "This path follows rk (a command people run) from its entry, since CI runs only tests, scripts that import no code here and checks.",
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 64,
+  "testFiles": 65,
   "testedBy": {
     "scripts": 0,
-    "src": 56
+    "src": 57
   },
   "testedCodeParts": 2,
   "unnamedWrites": 1,

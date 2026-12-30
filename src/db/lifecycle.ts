@@ -143,7 +143,7 @@ export function inspectDbForDoctor(
         const clean = last.exit_code === 0;
         checks.push({
           name: 'last sync',
-          status: done && clean ? 'green' : 'warn',
+          status: !done ? 'warn' : clean ? 'green' : 'red',
           detail: done
             ? `#${last.id} ${last.started_at} exit=${last.exit_code}`
             : `#${last.id} still pending (started ${last.started_at})`,

@@ -501,6 +501,71 @@ describe('syncBuildHealthForRepo orchestration', () => {
     closeDb();
   });
 
+  it('replaces workflow snapshots only after a successful scan, including empty scans', async () => {
+    const id = upsertRepo({ owner: 'o', name: 'wf' });
+    const dir = join(tmpDir, '.github', 'workflows');
+    const file = join(dir, 'ci.yml');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, 'permissions: read-all\nsteps:\n  - uses: actions/checkout@main\n');
+    const sync = (local_path = tmpDir) => syncBuildHealthForRepo(id, { local_path }, { resolveShas: false });
+    const count = () => ['actions', 'permissions'].map(kind =>
+      getDb().prepare('SELECT * FROM repo_workflow_' + kind + ' WHERE repo_id = ?').all(id).length);
+    expect((await sync()).errors).toEqual([]);
+    expect(count()).toEqual([1, 1]);
+    expect((await sync(join(tmpDir, 'unavailable'))).errors.length).toBeGreaterThan(0);
+    await syncBuildHealthForRepo(id, {});
+    expect(count()).toEqual([1, 1]);
+    writeFileSync(file, 'permissions: read-all\nsteps:\n  - run: echo hi\n');
+    getDb().exec("CREATE TRIGGER reject_perm BEFORE INSERT ON repo_workflow_permissions BEGIN SELECT RAISE(ABORT, 'fixture'); END");
+    expect((await sync()).errors.join()).toContain('fixture');
+    expect(count()).toEqual([1, 1]);
+    getDb().exec('DROP TRIGGER reject_perm');
+    await sync();
+    expect(count()).toEqual([0, 1]);
+    rmSync(dir, { recursive: true });
+    writeFileSync(dir, 'not a directory');
+    expect((await sync()).errors.length).toBeGreaterThan(0);
+    expect(count()).toEqual([0, 1]);
+    rmSync(dir);
+    expect((await sync()).errors).toEqual([]);
+    expect(count()).toEqual([0, 0]);
+  });
+
+  it('reports failed audit payloads with no history row', async () => {
+    const id = upsertRepo({ owner: 'o', name: 'audit' });
+    writeFileSync(join(tmpDir, 'package.json'), '{}');
+    for (const payload of ['null', 'broken', '{}', '{"metadata":{}}', 'unavailable']) {
+      setExecImpl(() => {
+        if (payload === 'unavailable') throw new Error('npm unavailable');
+        return payload;
+      });
+      const result = await syncBuildHealthForRepo(id, { local_path: tmpDir });
+      expect(result.errors.join()).toContain('syncNpmAudit');
+      expect(result.updated).not.toContain('dep_audit');
+    }
+  });
+
+  it('preserves last passing status when the CI transport fails', async () => {
+    const invalid = await syncBuildHealthForRepo(upsertRepo({ owner: 'o', name: 'invalid' }), {
+      owner: 'bad owner', name: 'invalid',
+    });
+    expect(invalid.errors.join()).toContain('Invalid GitHub repository');
+    const repo = { owner: 'o', name: 'ci' };
+    const id = upsertRepo(repo);
+    setExecImpl(() => '[{"conclusion":"success","url":"good"}]');
+    await syncBuildHealthForRepo(id, repo);
+    for (const result of ['invalid', '{}', 'offline', '503 Service Unavailable']) {
+      setExecImpl(() => {
+        if (result.startsWith('503')) throw new Error(result);
+        if (result === 'offline') throw new Error('gh unavailable');
+        return result;
+      });
+      expect((await syncBuildHealthForRepo(id, repo)).errors.join()).toContain('ci_status');
+      expect(getDb().prepare('SELECT last_ci_status FROM repos WHERE id = ?').get(id))
+        .toEqual({ last_ci_status: 'passing' });
+    }
+  });
+
   it('stamps ci.pass_rate_last_10 / consecutive_failures / runs_in_last_30d as repo_facts (SYNC-PH-02)', async () => {
     const repoId = upsertRepo({ owner: 'o', name: 'r' }) as number;
     const recent = new Date().toISOString();
@@ -544,6 +609,7 @@ describe('syncBuildHealthForRepo orchestration', () => {
     });
 
     const summary = await syncBuildHealthForRepo(repoId, { local_path: repoDir });
+    expect(summary.errors.join()).toContain('ENOLOCK');
     expect(summary.updated).not.toContain('dep_audit');
 
     const db = getDb();

@@ -13,6 +13,7 @@
  * Tidelift 2024: 62% of OSS maintainers are overwhelmed by dep
  * notifications — a noisy partial result beats a crashed sync.
  */
+import { reportFailure } from './report.js';
 import { needsShellFor } from './exec-bin.js';
 import { execFileAsync, mapWithConcurrency, DEFAULT_SYNC_CONCURRENCY } from './concurrency.js';
 import { readFileSync, readdirSync, existsSync, statSync } from 'fs';
@@ -130,10 +131,10 @@ export function createWorkflowActionCache(): WorkflowActionCache {
 
 export async function syncNpmAudit(
   localPath: string,
-  opts?: { omitDev?: boolean }
+  opts?: { omitDev?: boolean; errors?: string[] }
 ): Promise<NpmAuditResult | null> {
   if (!localPath || !existsSync(localPath)) {
-    console.error(`syncNpmAudit: local_path missing or not on disk: ${localPath}`);
+    reportFailure(opts?.errors, `syncNpmAudit: local_path missing or not on disk: ${localPath}`);
     return null;
   }
   if (!existsSync(join(localPath, 'package.json'))) {
@@ -164,14 +165,14 @@ export async function syncNpmAudit(
     if (stdout) {
       raw = typeof stdout === 'string' ? stdout : stdout.toString('utf-8');
     } else {
-      console.error(`syncNpmAudit: ${err?.message ?? String(e)}`);
+      reportFailure(opts?.errors, `syncNpmAudit: ${err?.message ?? String(e)}`);
       return null;
     }
   }
 
   if (!raw.trim()) {
     if (exitedNonZero) {
-      console.error('syncNpmAudit: npm audit exited non-zero with empty stdout');
+      reportFailure(opts?.errors, 'syncNpmAudit: npm audit exited non-zero with empty stdout');
       return null;
     }
     // npm with no findings sometimes prints nothing on stdout in --omit=dev
@@ -189,11 +190,11 @@ export async function syncNpmAudit(
     parsed = JSON.parse(raw);
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncNpmAudit: malformed JSON: ${msg}`);
+    reportFailure(opts?.errors, `syncNpmAudit: malformed JSON: ${msg}`);
     return null;
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    console.error(`syncNpmAudit: expected object, got ${typeof parsed}`);
+    reportFailure(opts?.errors, `syncNpmAudit: expected object, got ${typeof parsed}`);
     return null;
   }
 
@@ -218,18 +219,18 @@ export async function syncNpmAudit(
     } else {
       detail = String(errVal);
     }
-    console.error(`syncNpmAudit: npm audit returned error envelope (${detail})`);
+    reportFailure(opts?.errors, `syncNpmAudit: npm audit returned error envelope (${detail})`);
     return null;
   }
 
   const rawMeta = payload.metadata;
   if (!rawMeta || typeof rawMeta !== 'object' || Array.isArray(rawMeta)) {
-    console.error('syncNpmAudit: missing metadata object in npm audit payload');
+    reportFailure(opts?.errors, 'syncNpmAudit: missing metadata object in npm audit payload');
     return null;
   }
   const rawVulns = (rawMeta as Record<string, unknown>).vulnerabilities;
   if (!rawVulns || typeof rawVulns !== 'object' || Array.isArray(rawVulns)) {
-    console.error('syncNpmAudit: missing metadata.vulnerabilities object in npm audit payload');
+    reportFailure(opts?.errors, 'syncNpmAudit: missing metadata.vulnerabilities object in npm audit payload');
     return null;
   }
   const vulnerabilities = rawVulns as Record<string, unknown>;
@@ -329,37 +330,38 @@ function extractAdvisoryId(entry: unknown): string | null {
  */
 export async function scanWorkflowActions(
   localPath: string,
-  opts?: { resolveShas?: boolean; cache?: WorkflowActionCache; concurrency?: number }
+  opts?: WorkflowOptions
 ): Promise<WorkflowActionRef[]> {
   if (!localPath || !existsSync(localPath)) return [];
-  const workflowsDir = join(localPath, '.github', 'workflows');
-  if (!existsSync(workflowsDir)) return [];
+  return parseActions(readWorkflows(localPath), opts);
+}
 
+type WorkflowOptions = { resolveShas?: boolean; cache?: WorkflowActionCache; concurrency?: number };
+type WorkflowFile = { rel: string; content: string };
+
+function readWorkflows(localPath: string): WorkflowFile[] {
+  const dir = join(localPath, '.github', 'workflows');
   let files: string[];
   try {
-    files = readdirSync(workflowsDir);
-  } catch {
-    return [];
+    files = readdirSync(dir);
+  } catch (error) {
+    // A missing workflows directory means empty only on an accessible checkout.
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT' && statSync(localPath).isDirectory()) return [];
+    throw error;
   }
+  return files.filter(f => /\.ya?ml$/i.test(f)).map(f => ({
+    rel: '.github/workflows/' + f,
+    content: readFileSync(join(dir, f), 'utf-8'),
+  }));
+}
 
+async function parseActions(files: WorkflowFile[], opts?: WorkflowOptions): Promise<WorkflowActionRef[]> {
   const refs: WorkflowActionRef[] = [];
   const pendingLookups: Array<{ entry: WorkflowActionRef; repo: string; ver: string }> = [];
   const cache = opts?.cache ?? createWorkflowActionCache();
   const usesRe = /^\s*-?\s*uses:\s*["']?([^\s"'@]+)@([^\s"'#]+)["']?/gm;
 
-  for (const f of files) {
-    if (!/\.ya?ml$/i.test(f)) continue;
-    const rel = `.github/workflows/${f}`;
-    const full = join(workflowsDir, f);
-    let content: string;
-    try {
-      const st = statSync(full);
-      if (!st.isFile()) continue;
-      content = readFileSync(full, 'utf-8');
-    } catch {
-      continue;
-    }
-
+  for (const { rel, content } of files) {
     usesRe.lastIndex = 0;
     let matchedInFile = 0;
     let match;
@@ -518,9 +520,12 @@ async function probeImmutablePublisher(actionRef: string): Promise<boolean | nul
 export async function syncCiStatus(
   owner: string,
   repo: string,
-  opts?: { retry?: RetryOptions }
+  opts?: { retry?: RetryOptions; errors?: string[] }
 ): Promise<CiStatusResult> {
-  if (!owner || !repo || !isGitHubSegment(owner) || !isGitHubSegment(repo)) return { status: 'unknown' };
+  if (!owner || !repo || !isGitHubSegment(owner) || !isGitHubSegment(repo)) {
+    reportFailure(opts?.errors, 'Invalid GitHub repository');
+    return { status: 'unknown' };
+  }
 
   let raw: string;
   try {
@@ -545,7 +550,7 @@ export async function syncCiStatus(
       opts?.retry,
     );
     if (!outcome.ok) {
-      console.error(
+      reportFailure(opts?.errors,
         `syncCiStatus: gh run list ${owner}/${repo}: transient failure after ${outcome.attempts} attempts: ${outcome.lastError}`
       );
       return { status: 'unknown', transient: true };
@@ -553,7 +558,7 @@ export async function syncCiStatus(
     raw = outcome.value as string;
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncCiStatus: gh run list ${owner}/${repo}: ${msg}`);
+    reportFailure(opts?.errors, `syncCiStatus: gh run list ${owner}/${repo}: ${msg}`);
     return { status: 'unknown' };
   }
 
@@ -561,9 +566,13 @@ export async function syncCiStatus(
   try {
     parsed = JSON.parse(raw);
   } catch {
+    parsed = null;
+  }
+  if (!Array.isArray(parsed)) {
+    reportFailure(opts?.errors, 'Expected a JSON array of CI runs');
     return { status: 'unknown' };
   }
-  if (!Array.isArray(parsed) || parsed.length === 0) {
+  if (parsed.length === 0) {
     return { status: 'no_workflow' };
   }
 
@@ -650,28 +659,12 @@ export async function syncCiStatus(
  */
 export function scanWorkflowPermissions(localPath: string): WorkflowPermissionsScan[] {
   if (!localPath || !existsSync(localPath)) return [];
-  const workflowsDir = join(localPath, '.github', 'workflows');
-  if (!existsSync(workflowsDir)) return [];
+  return parsePermissions(readWorkflows(localPath));
+}
 
-  let files: string[];
-  try {
-    files = readdirSync(workflowsDir);
-  } catch {
-    return [];
-  }
-
+function parsePermissions(files: WorkflowFile[]): WorkflowPermissionsScan[] {
   const results: WorkflowPermissionsScan[] = [];
-  for (const f of files) {
-    if (!/\.ya?ml$/i.test(f)) continue;
-    const rel = `.github/workflows/${f}`;
-    const full = join(workflowsDir, f);
-    let content: string;
-    try {
-      content = readFileSync(full, 'utf-8');
-    } catch {
-      continue;
-    }
-
+  for (const { rel, content } of files) {
     // Top-level `permissions:` is at column 0. We detect it by matching
     // ^permissions:[ \t]*<rest>$ in multi-line mode — using [ \t] (not
     // \s) so the matcher does NOT cross newlines and grab the next
@@ -845,24 +838,22 @@ export async function syncBuildHealthForRepo(
 
   // Phase 1: run all external subprocess/network/filesystem scans concurrently
   // OUTSIDE SQLite transactions so database locks are never held across awaits.
-  const [auditResult, actionsResult, permsResult, ciResult, toolchainResult] = await Promise.all([
+  const ciErrors: string[] = [];
+  const [auditResult, workflows, ciResult, toolchainResult] = await Promise.all([
     localPath
-      ? syncNpmAudit(localPath, { omitDev: opts?.omitDev })
+      ? syncNpmAudit(localPath, { omitDev: opts?.omitDev, errors })
           .then((value) => ({ ok: true as const, value }))
           .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
       : Promise.resolve({ ok: true as const, value: null }),
     localPath
-      ? scanWorkflowActions(localPath, { resolveShas: opts?.resolveShas, cache: opts?.actionCache })
-          .then((value) => ({ ok: true as const, value }))
-          .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
-      : Promise.resolve({ ok: true as const, value: [] as WorkflowActionRef[] }),
-    localPath
-      ? Promise.resolve()
-          .then(() => ({ ok: true as const, value: scanWorkflowPermissions(localPath) }))
-          .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
-      : Promise.resolve({ ok: true as const, value: [] as WorkflowPermissionsScan[] }),
+      ? Promise.resolve().then(async () => {
+          const files = readWorkflows(localPath);
+          const actions = await parseActions(files, { resolveShas: opts?.resolveShas, cache: opts?.actionCache });
+          return { ok: true as const, actions, perms: parsePermissions(files) };
+        }).catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
+      : Promise.resolve(null),
     repo.owner && repo.name
-      ? syncCiStatus(repo.owner, repo.name)
+      ? syncCiStatus(repo.owner, repo.name, { errors: ciErrors })
           .then((value) => ({ ok: true as const, value }))
           .catch((e: unknown) => ({ ok: false as const, error: (e as Error)?.message ?? String(e) }))
       : Promise.resolve({ ok: true as const, value: null }),
@@ -901,55 +892,29 @@ export async function syncBuildHealthForRepo(
     }
   }
 
-  // 2. workflow actions
-  if (!actionsResult.ok) {
-    errors.push(`workflow_actions: ${actionsResult.error}`);
-  } else if (actionsResult.value.length > 0) {
-    const actions = actionsResult.value;
+  // Both tables describe the same checkout. Replace them together, even if empty.
+  if (workflows && !workflows.ok) {
+    errors.push(`workflows: ${workflows.error}`);
+  } else if (workflows) {
+    const { actions, perms } = workflows;
     try {
       db.transaction(() => {
-        for (const a of actions) {
-          upsertWorkflowAction({
-            repo_id,
-            workflow_file: a.workflow_file,
-            action_ref: a.action_ref,
-            pinned_version: a.pinned_version,
-            resolved_sha: a.resolved_sha,
-            pin_quality: a.pin_quality,
-            immutable_publisher: a.immutable_publisher,
-          });
-        }
+        db.prepare('DELETE FROM repo_workflow_actions WHERE repo_id = ?').run(repo_id);
+        db.prepare('DELETE FROM repo_workflow_permissions WHERE repo_id = ?').run(repo_id);
+        for (const action of actions) upsertWorkflowAction({ repo_id, ...action });
+        for (const perm of perms) upsertWorkflowPermissions({ repo_id, ...perm });
       })();
-      updated.push(`workflow_actions(${actions.length})`);
+      updated.push(`workflow_actions(${actions.length})`, `workflow_permissions(${perms.length})`);
     } catch (e: unknown) {
-      errors.push(`workflow_actions: ${(e as Error)?.message ?? String(e)}`);
-    }
-  }
-
-  // 3. workflow permissions
-  if (!permsResult.ok) {
-    errors.push(`workflow_permissions: ${permsResult.error}`);
-  } else if (permsResult.value.length > 0) {
-    const perms = permsResult.value;
-    try {
-      db.transaction(() => {
-        for (const p of perms) {
-          upsertWorkflowPermissions({
-            repo_id,
-            workflow_file: p.workflow_file,
-            permissions_json: p.permissions_json,
-          });
-        }
-      })();
-      updated.push(`workflow_permissions(${perms.length})`);
-    } catch (e: unknown) {
-      errors.push(`workflow_permissions: ${(e as Error)?.message ?? String(e)}`);
+      errors.push(`workflows: ${(e as Error)?.message ?? String(e)}`);
     }
   }
 
   // 4. CI status + facts
   if (!ciResult.ok) {
     errors.push(`ci_status: ${ciResult.error}`);
+  } else if (ciErrors.length) {
+    errors.push(...ciErrors.map(error => 'ci_status: ' + error));
   } else if (ciResult.value) {
     const ci = ciResult.value;
     try {

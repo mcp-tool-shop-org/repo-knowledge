@@ -1,23 +1,19 @@
 # repo-knowledge: how it works
 
-Mapped at 2026-12-29 from commit f015fac by Atlas 1.28.0.
+Mapped at 2026-12-30 from commit 9bf4844 by Atlas 1.28.0.
 
 ## What this is
 
-11 parts, mostly Markdown (647 files); code in TypeScript (98), JavaScript (11), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.
+11 parts, mostly Markdown (647 files); code in TypeScript (100), JavaScript (11), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.
 
-## What changed since 2026-12-29 (3583669)
+## What changed since 2026-12-29 (f015fac)
 
-- .github/workflows/ci.yml is now also read by test/docs-parity.test.ts.
-- .github/workflows/release.yml is now also read by test/docs-parity.test.ts.
-- HANDBOOK.md is now read by test/docs-parity.test.ts.
-- And 15 more new writers and readers of places.
-- 11 files added and 58 changed content, across 5 parts.
+Nothing structural changed since 2026-12-29; 2 files added and 13 changed content.
 
 ## What comes in
 
 1. **CI.** On a pull request; on a push to main touching 15 paths; or by hand. Runs scripts/postbuild.js and test/; checks src/.
-2. **Release.** When a tag matching `v*.*.*` is pushed; or by hand. Runs scripts/gen-audit-report.mjs, scripts/gen-worklist.mjs, scripts/postbuild.js and 57 more; checks src/.
+2. **Release.** When a tag matching `v*.*.*` is pushed; or by hand. Runs scripts/gen-audit-report.mjs, scripts/gen-worklist.mjs, scripts/postbuild.js and 58 more; checks src/.
 3. **Deploy site to GitHub Pages.** On a pull request to main touching 2 paths; on a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`29 20 * * 2`), Tuesday at 20:29 UTC; or by hand. Runs no file this map can see.
 5. **@mcptoolshop/repo-knowledge** (the package people import). Loads src/index.ts and src/mcp/server.ts.
@@ -35,7 +31,7 @@ CI writes only to dist/, which is not tracked.
 
 ## The other doors
 
-**Release** runs scripts/gen-audit-report.mjs, scripts/gen-worklist.mjs, scripts/postbuild.js and 57 more, checks src/, writes to dist/, which is not tracked, uploads dist-tarballs/* and files named at run time to the release, and publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false).
+**Release** runs scripts/gen-audit-report.mjs, scripts/gen-worklist.mjs, scripts/postbuild.js and 58 more, checks src/, writes to dist/, which is not tracked, uploads dist-tarballs/* and files named at run time to the release, and publishes to npm and creates a GitHub release (on a run by hand, only with dry_run false).
 
 **Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site on a push to main or by hand.
 
@@ -96,8 +92,9 @@ Read those in order to follow one run of rk end to end. This path follows rk (a 
 - 1 import could not be resolved: `src/cli.ts` imports a path built at run time.
 - 1 write and 17 reads use paths built at run time and are not named here.
 - 1 write goes to places this repository does not track, so it is not listed as generated.
-- 6 writes and 55 reads go to a path their caller passes, not to this repository.
-- 4 writes and 14 reads go to the directory the command is run in (CHANGELOG.md, CONTRIBUTING.md, LICENSE and 6 more places), not to this repository.
+- 6 writes and 51 reads go to a path their caller passes, not to this repository.
+- 4 writes and 15 reads go to the directory the command is run in (.github/, CHANGELOG.md, CONTRIBUTING.md and 7 more places), not to this repository.
+- 1 command is built at run time and not followed, and it is in tests.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.
