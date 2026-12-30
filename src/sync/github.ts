@@ -1,6 +1,7 @@
 /**
  * GitHub sync — pulls repo metadata, topics, releases, and languages via gh CLI.
  */
+import { reportFailure } from './report.js';
 import { execFileAsync, mapWithConcurrency, DEFAULT_SYNC_CONCURRENCY } from './concurrency.js';
 import {
   upsertRepo, upsertRelease, setTopics, upsertFact, getDb,
@@ -62,6 +63,7 @@ export interface GitHubRepo {
 }
 
 export interface GitHubSyncOptions {
+  errors?: string[];
   limit?: number;
   includeReleases?: boolean;
   includeForks?: boolean;
@@ -98,7 +100,7 @@ export async function fetchGitHubRepos(owner: string, opts: GitHubSyncOptions = 
   const limit = opts.limit || 200;
 
   // GraphQL quoting doesn't work reliably on Windows; go straight to the simpler approach
-  return fetchGitHubReposSimple(owner, limit);
+  return fetchGitHubReposSimple(owner, limit, opts.errors);
 }
 
 /**
@@ -129,7 +131,7 @@ interface GhRepoJson {
   pushedAt?: string;
 }
 
-async function fetchGitHubReposSimple(owner: string, limit: number): Promise<GitHubRepo[]> {
+async function fetchGitHubReposSimple(owner: string, limit: number, errors?: string[]): Promise<GitHubRepo[]> {
   validateGhIdentifier(owner, 'owner');
 
   const args = [
@@ -146,7 +148,7 @@ async function fetchGitHubReposSimple(owner: string, limit: number): Promise<Git
     });
     result = out.stdout;
   } catch (e: unknown) {
-    console.error(`Failed to fetch repos for ${owner}: ${(e as Error).message}`);
+    reportFailure(errors, `Failed to fetch repos for ${owner}: ${(e as Error).message}`);
     return [];
   }
 
@@ -157,12 +159,12 @@ async function fetchGitHubReposSimple(owner: string, limit: number): Promise<Git
   try {
     const parsed = JSON.parse(result);
     if (!Array.isArray(parsed)) {
-      console.error(`Failed to parse repos for ${owner}: expected array, got ${typeof parsed}`);
+      reportFailure(errors, `Failed to parse repos for ${owner}: expected array, got ${typeof parsed}`);
       return [];
     }
     repos = parsed as GhRepoJson[];
   } catch (e: unknown) {
-    console.error(`Failed to parse repos JSON for ${owner}: ${(e as Error).message}`);
+    reportFailure(errors, `Failed to parse repos JSON for ${owner}: ${(e as Error).message}`);
     return [];
   }
 
@@ -200,7 +202,7 @@ async function fetchGitHubReposSimple(owner: string, limit: number): Promise<Git
  * single malformed JSON line doesn't drop the entire release history.
  * The outer catch now warns to stderr instead of silently returning [].
  */
-export async function fetchReleases(owner: string, name: string): Promise<ReleaseInfo[]> {
+export async function fetchReleases(owner: string, name: string, errors?: string[]): Promise<ReleaseInfo[]> {
   try {
     validateGhIdentifier(owner, 'owner');
     validateGhIdentifier(name, 'name');
@@ -230,13 +232,13 @@ export async function fetchReleases(owner: string, name: string): Promise<Releas
           published_at: r.published_at,
         });
       } catch (e: unknown) {
-        console.error(`Skipped malformed release JSON line for ${owner}/${name}: ${(e as Error).message}`);
+        reportFailure(errors, `Skipped malformed release JSON line for ${owner}/${name}: ${(e as Error).message}`);
         continue;
       }
     }
     return releases;
   } catch (e: unknown) {
-    console.error(`Failed to fetch releases for ${owner}/${name}: ${(e as Error).message}`);
+    reportFailure(errors, `Failed to fetch releases for ${owner}/${name}: ${(e as Error).message}`);
     return [];
   }
 }
@@ -352,7 +354,7 @@ export async function syncGitHub(owners: string[], opts: GitHubSyncOptions = {})
   const ownerPayloads = await mapWithConcurrency(owners, concurrency, async (owner) => {
     console.error(`Syncing ${owner}...`);
     const priorActive = snapshotActiveSlugsByOwner(owner);
-    const repos = await fetchGitHubRepos(owner, opts);
+    const repos = await fetchGitHubRepos(owner, { ...opts, errors: results.errors });
     return { owner, priorActive, repos };
   });
 
@@ -374,12 +376,13 @@ export async function syncGitHub(owners: string[], opts: GitHubSyncOptions = {})
     }
 
     const releasesList: ReleaseInfo[][] = opts.includeReleases
-      ? await mapWithConcurrency(toIngest, concurrency, (repo) => fetchReleases(repo.owner, repo.name))
+      ? await mapWithConcurrency(toIngest, concurrency, (repo) => fetchReleases(repo.owner, repo.name, results.errors))
       : toIngest.map(() => []);
 
     for (let i = 0; i < toIngest.length; i++) {
       const repo = toIngest[i];
       const releases = releasesList[i];
+      seenSlugs.add(`${repo.owner}/${repo.name}`.toLowerCase());
       try {
         const db = getDb();
         const tx = db.transaction(() => {
@@ -404,7 +407,6 @@ export async function syncGitHub(owners: string[], opts: GitHubSyncOptions = {})
         });
         tx();
 
-        seenSlugs.add(`${repo.owner}/${repo.name}`.toLowerCase());
         results.synced++;
         process.stderr.write('.');
       } catch (e: unknown) {

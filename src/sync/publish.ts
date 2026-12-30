@@ -8,6 +8,7 @@
  * could crash the caller's sync loop — partial coverage beats a single
  * broken channel killing everything.
  */
+import { reportFailure } from './report.js';
 import { validateGhIdentifier, isGitHubSegment } from './github.js';
 import { execFileAsync } from './concurrency.js';
 import { getDb, upsertPublishedVersion } from '../db/init.js';
@@ -179,13 +180,13 @@ function validatePypiName(value: string): void {
  */
 export async function syncNpmVersion(
   npm_name: string,
-  opts?: { retry?: RetryOptions }
+  opts?: { retry?: RetryOptions; errors?: string[] }
 ): Promise<PublishedVersionRecord[]> {
   try {
     validateNpmName(npm_name);
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncNpmVersion: ${msg}`);
+    reportFailure(opts?.errors, `syncNpmVersion: ${msg}`);
     return [];
   }
 
@@ -216,7 +217,7 @@ export async function syncNpmVersion(
       }
     }, opts?.retry);
     if (!outcome.ok) {
-      console.error(
+      reportFailure(opts?.errors,
         `syncNpmVersion: ${npm_name} transient failure after ${outcome.attempts} attempts: ${outcome.lastError}`
       );
       return [];
@@ -224,12 +225,12 @@ export async function syncNpmVersion(
     response = outcome.value as Response;
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncNpmVersion: fetch ${npm_name} failed: ${msg}`);
+    reportFailure(opts?.errors, `syncNpmVersion: fetch ${npm_name} failed: ${msg}`);
     return [];
   }
 
   if (!response.ok) {
-    console.error(`syncNpmVersion: ${npm_name} returned HTTP ${response.status}`);
+    reportFailure(opts?.errors, `syncNpmVersion: ${npm_name} returned HTTP ${response.status}`);
     return [];
   }
 
@@ -238,12 +239,12 @@ export async function syncNpmVersion(
     parsed = await response.json();
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncNpmVersion: malformed JSON for ${npm_name}: ${msg}`);
+    reportFailure(opts?.errors, `syncNpmVersion: malformed JSON for ${npm_name}: ${msg}`);
     return [];
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    console.error(`syncNpmVersion: expected object for ${npm_name}, got ${Array.isArray(parsed) ? 'array' : typeof parsed}`);
+    reportFailure(opts?.errors, `syncNpmVersion: expected object for ${npm_name}, got ${Array.isArray(parsed) ? 'array' : typeof parsed}`);
     return [];
   }
 
@@ -296,13 +297,13 @@ export async function syncNpmVersion(
  */
 export async function syncPyPIVersion(
   pypi_name: string,
-  opts?: { retry?: RetryOptions }
+  opts?: { retry?: RetryOptions; errors?: string[] }
 ): Promise<PublishedVersionRecord[]> {
   try {
     validatePypiName(pypi_name);
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncPyPIVersion: ${msg}`);
+    reportFailure(opts?.errors, `syncPyPIVersion: ${msg}`);
     return [];
   }
 
@@ -333,7 +334,7 @@ export async function syncPyPIVersion(
       }
     }, opts?.retry);
     if (!outcome.ok) {
-      console.error(
+      reportFailure(opts?.errors,
         `syncPyPIVersion: ${pypi_name} transient failure after ${outcome.attempts} attempts: ${outcome.lastError}`
       );
       return [];
@@ -341,12 +342,12 @@ export async function syncPyPIVersion(
     response = outcome.value as Response;
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncPyPIVersion: fetch ${pypi_name} failed: ${msg}`);
+    reportFailure(opts?.errors, `syncPyPIVersion: fetch ${pypi_name} failed: ${msg}`);
     return [];
   }
 
   if (!response.ok) {
-    console.error(`syncPyPIVersion: ${pypi_name} returned HTTP ${response.status}`);
+    reportFailure(opts?.errors, `syncPyPIVersion: ${pypi_name} returned HTTP ${response.status}`);
     return [];
   }
 
@@ -355,18 +356,18 @@ export async function syncPyPIVersion(
     parsed = await response.json();
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncPyPIVersion: malformed JSON for ${pypi_name}: ${msg}`);
+    reportFailure(opts?.errors, `syncPyPIVersion: malformed JSON for ${pypi_name}: ${msg}`);
     return [];
   }
 
   if (!parsed || typeof parsed !== 'object') {
-    console.error(`syncPyPIVersion: expected object for ${pypi_name}`);
+    reportFailure(opts?.errors, `syncPyPIVersion: expected object for ${pypi_name}`);
     return [];
   }
 
   const releases = (parsed as { releases?: unknown }).releases;
   if (!releases || typeof releases !== 'object' || Array.isArray(releases)) {
-    console.error(`syncPyPIVersion: missing 'releases' object for ${pypi_name}`);
+    reportFailure(opts?.errors, `syncPyPIVersion: missing 'releases' object for ${pypi_name}`);
     return [];
   }
 
@@ -421,13 +422,13 @@ export async function syncPyPIVersion(
  * Network-graceful: missing gh CLI, network failure, non-JSON response,
  * or shape drift all yield [] with a stderr log.
  */
-export async function syncGitHubReleases(owner: string, repo: string): Promise<PublishedVersionRecord[]> {
+export async function syncGitHubReleases(owner: string, repo: string, errors?: string[]): Promise<PublishedVersionRecord[]> {
   try {
     validateGhIdentifier(owner, 'owner');
     validateGhIdentifier(repo, 'name');
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncGitHubReleases: ${msg}`);
+    reportFailure(errors, `syncGitHubReleases: ${msg}`);
     return [];
   }
 
@@ -445,7 +446,7 @@ export async function syncGitHubReleases(owner: string, repo: string): Promise<P
     raw = out.stdout;
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncGitHubReleases: failed to fetch ${owner}/${repo}: ${msg}`);
+    reportFailure(errors, `syncGitHubReleases: failed to fetch ${owner}/${repo}: ${msg}`);
     return [];
   }
 
@@ -456,12 +457,12 @@ export async function syncGitHubReleases(owner: string, repo: string): Promise<P
     parsed = JSON.parse(raw);
   } catch (e: unknown) {
     const msg = (e as Error)?.message ?? String(e);
-    console.error(`syncGitHubReleases: malformed JSON for ${owner}/${repo}: ${msg}`);
+    reportFailure(errors, `syncGitHubReleases: malformed JSON for ${owner}/${repo}: ${msg}`);
     return [];
   }
 
   if (!Array.isArray(parsed)) {
-    console.error(`syncGitHubReleases: expected array for ${owner}/${repo}, got ${typeof parsed}`);
+    reportFailure(errors, `syncGitHubReleases: expected array for ${owner}/${repo}, got ${typeof parsed}`);
     return [];
   }
 
@@ -529,7 +530,7 @@ export async function syncPublishStateForRepo(
   if (repo.npm_package_name) {
     const npmName = repo.npm_package_name;
     tasks.push(
-      syncNpmVersion(npmName)
+      syncNpmVersion(npmName, { errors })
         .then((npmRecords) => {
           for (const record of npmRecords) collected.push({ record, channelLabel: 'npm' });
         })
@@ -542,7 +543,7 @@ export async function syncPublishStateForRepo(
   if (repo.pypi_package_name) {
     const pypiName = repo.pypi_package_name;
     tasks.push(
-      syncPyPIVersion(pypiName)
+      syncPyPIVersion(pypiName, { errors })
         .then((pypiRecords) => {
           for (const record of pypiRecords) collected.push({ record, channelLabel: 'pypi' });
         })
@@ -556,7 +557,7 @@ export async function syncPublishStateForRepo(
     const owner = repo.owner;
     const name = repo.name;
     tasks.push(
-      syncGitHubReleases(owner, name)
+      syncGitHubReleases(owner, name, errors)
         .then((ghRecords) => {
           for (const record of ghRecords) collected.push({ record, channelLabel: 'github_release' });
         })

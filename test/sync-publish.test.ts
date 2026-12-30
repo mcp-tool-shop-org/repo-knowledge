@@ -403,7 +403,21 @@ describe('syncPublishStateForRepo (F-TS-FT2)', () => {
     });
 
     expect(summary).toBeDefined();
-    expect(summary.errors).toBeInstanceOf(Array);
+    expect(summary.errors.join()).toContain('npm registry unreachable');
+  });
+
+  it('reports invalid payloads on each refresh channel and never stamps partial data', async () => {
+    const repoId = upsertRepo({ owner: 'o', name: 'r' });
+    const repo = { owner: 'o', name: 'r', npm_package_name: 'r', pypi_package_name: 'r' };
+    setExecImpl(() => '{}');
+    for (const payload of ['null', 'broken']) {
+      fetchSpy.mockImplementation(async () => new Response(payload));
+      const summary = await syncPublishStateForRepo(repoId, repo);
+      expect(summary.updated).toBe(0);
+      expect(summary.errors).toHaveLength(3);
+    }
+    fetchSpy.mockImplementation(async () => new Response('{}'));
+    expect((await syncPublishStateForRepo(repoId, repo)).errors.join()).toContain('releases');
   });
 
   it('persists multi-channel version writes in a single SQLite transaction (cde8f789)', async () => {

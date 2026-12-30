@@ -259,7 +259,7 @@ program
       );
     }
 
-    await fullSync({
+    const result = await fullSync({
       owners: opts.owners ? opts.owners.split(',') : undefined,
       localDirs: opts.local ? opts.local.split(',') : undefined,
       localDepth: opts.localDepth,
@@ -268,6 +268,7 @@ program
       pruneVanished: opts.pruneVanished,
     });
     closeDb();
+    if (result.github.errors.length || result.local.errors.length) process.exitCode = 1;
   });
 
 // ─── owners ──────────────────────────────────────────────────────────────────
