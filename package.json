@@ -1,7 +1,7 @@
 {
   "name": "@mcptoolshop/repo-knowledge",
-  "version": "2.3.1",
-  "description": "Repo knowledge system — relational catalog with full-text search, audit evidence, and MCP access",
+  "version": "2.3.2",
+  "description": "Repo knowledge system \u2014 relational catalog with full-text search, audit evidence, and MCP access",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
