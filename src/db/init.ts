@@ -267,6 +267,18 @@ function snapshotPreMigration(
   return snapshotPath;
 }
 
+const FALSY_ENV_VALUES = new Set(['', '0', 'false', 'no', 'off']);
+
+/**
+ * Parse a boolean environment flag. Unset, blank, or explicit false-like
+ * values (`0`, `false`, `no`, `off`, case-insensitive) return false; any
+ * other non-empty value (e.g. `1`, `true`, `yes`, `on`) returns true.
+ */
+export function isEnvFlagEnabled(value: string | undefined): boolean {
+  if (value === undefined) return false;
+  return !FALSY_ENV_VALUES.has(value.trim().toLowerCase());
+}
+
 /**
  * Open (or create) the knowledge database.
  * Returns a better-sqlite3 instance with WAL mode and foreign keys enabled.
@@ -350,7 +362,7 @@ export function openDb(dbPath: string): DatabaseType {
     if (
       fileExistedAtEntry &&
       preMigrationVersion < CURRENT_SCHEMA_VERSION &&
-      !process.env.RK_NO_MIGRATION_BACKUP
+      !isEnvFlagEnabled(process.env.RK_NO_MIGRATION_BACKUP)
     ) {
       const snapshotPath = snapshotPreMigration(db, dbPath, preMigrationVersion);
       console.error(

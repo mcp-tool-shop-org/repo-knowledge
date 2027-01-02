@@ -254,7 +254,7 @@ not enum drift).
 2. Get repo info: `get_repo` to understand the repo's tech stack
 3. Run applicable checks (automated + manual review)
 4. Submit results: `audit_submit` with run, controls, findings, metrics
-5. The system computes posture and makes it queryable
+5. The system stores the submitted posture (or defaults it to `unknown` on import if omitted) and makes it queryable
 
 ## Querying Results
 

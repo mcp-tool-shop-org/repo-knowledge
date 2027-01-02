@@ -80,6 +80,63 @@ describe('public API & docs parity (214a284f)', () => {
     expect(handbook).toContain('src/db/');
   });
 
+  it('operations docs never advise deleting -wal/-shm to clear a lock and provide safe WAL recovery (508e5ab2)', () => {
+    for (const relPath of ['HANDBOOK.md', join('site', 'src', 'content', 'docs', 'handbook', 'operations.md')]) {
+      const content = readFileSync(join(ROOT, relPath), 'utf-8');
+      expect(content, `${relPath} still advises deleting -wal/-shm on lock`).not.toMatch(
+        /delete the `-wal` and `-shm` files and retry/i,
+      );
+      expect(content, `${relPath} missing PRAGMA wal_checkpoint(TRUNCATE)`).toContain('PRAGMA wal_checkpoint(TRUNCATE)');
+      expect(content, `${relPath} missing sqlite .backup guidance`).toContain('.backup');
+    }
+  });
+
+  it('audit posture docs accurately describe explicit/default-unknown posture instead of automatic derivation (f5d95ebc)', () => {
+    const auditFramework = readFileSync(
+      join(ROOT, 'site', 'src', 'content', 'docs', 'handbook', 'audit-framework.md'),
+      'utf-8',
+    );
+    const readme = readFileSync(join(ROOT, 'README.md'), 'utf-8');
+    const contract = readFileSync(join(ROOT, 'AUDIT-CONTRACT.md'), 'utf-8');
+
+    expect(auditFramework).not.toMatch(/posture is derived automatically/i);
+    expect(auditFramework).toContain('unknown');
+    expect(readme).not.toMatch(/posture is derived automatically/i);
+    expect(readme).toContain('unknown');
+    expect(contract).not.toMatch(/system computes posture/i);
+    expect(contract).toContain('unknown');
+  });
+
+  it('reference.md documents RkError as JSON type with string cause rather than runtime alias (eea717bd)', () => {
+    const refDoc = readFileSync(
+      join(ROOT, 'site', 'src', 'content', 'docs', 'handbook', 'reference.md'),
+      'utf-8',
+    );
+    expect(refDoc).not.toContain('also exported as `RkError`');
+    expect(refDoc).toContain('export type { RkError }');
+    expect(refDoc).toMatch(/\|\s*`cause`\s*\|\s*string\?\s*\|/);
+    expect(refDoc).not.toMatch(/\|\s*`cause`\s*\|\s*unknown\?\s*\|/);
+  });
+
+  it('Starlight search styles and component enforce WCAG 2.2 AA contrast and polite live region (3a9657c9/9f477d7a/f3158215)', () => {
+    const customCss = readFileSync(
+      join(ROOT, 'site', 'src', 'styles', 'starlight-custom.css'),
+      'utf-8',
+    );
+    expect(customCss).toContain(':root:not([data-theme="light"]) site-search button[data-open-modal]');
+    expect(customCss).toContain(':root:not([data-theme="light"]) #starlight__search');
+    expect(customCss).toContain('#starlight__search .pagefind-ui__search-input::placeholder');
+    expect(customCss).toContain('opacity: 1;');
+
+    const searchAstro = readFileSync(
+      join(ROOT, 'site', 'src', 'components', 'Search.astro'),
+      'utf-8',
+    );
+    expect(searchAstro).toContain('.pagefind-ui__message');
+    expect(searchAstro).toContain("setAttribute('role', 'status')");
+    expect(searchAstro).toContain("setAttribute('aria-live', 'polite')");
+  });
+
   it('rk health table --json succeeds on the built CLI entrypoint (214a284f)', () => {
     const distCli = join(ROOT, 'dist', 'cli.js');
     if (!existsSync(distCli)) return;

@@ -546,7 +546,7 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): CreatedMc
   // ─── audit_portfolio ─────────────────────────────────────────────────────────
   server.tool(
     'audit_portfolio',
-    'Portfolio-wide audit posture: all repos with their latest audit status, grouped by posture (critical/needs_attention/healthy/unaudited).',
+    'Portfolio-wide audit posture: all repos with their latest audit status, grouped by posture (critical/needs_attention/healthy/unknown/unaudited).',
     {},
     { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     async () => {
@@ -561,6 +561,7 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): CreatedMc
           critical: audited.filter((r) => r.overall_posture === 'critical'),
           needs_attention: audited.filter((r) => r.overall_posture === 'needs_attention'),
           healthy: audited.filter((r) => r.overall_posture === 'healthy'),
+          unknown: audited.filter((r) => r.overall_posture === 'unknown'),
         },
         unaudited: unaudited.map((r) => r.slug),
       }, null, 2));
@@ -621,6 +622,14 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): CreatedMc
           status: f.status, location: f.location, remediation: f.remediation,
         })),
         metrics: audit.metrics,
+        artifacts: (audit.artifacts || []).map((a) => ({
+          artifact_type: a.artifact_type,
+          path: a.path,
+          checksum: a.checksum,
+          generated_by: a.generated_by,
+          format: a.format,
+          size_bytes: a.size_bytes,
+        })),
       };
 
       return okResponse(JSON.stringify(response, null, 2));
@@ -693,9 +702,12 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): CreatedMc
     async ({ run, controls, findings, metrics }) => {
       try {
         const result = importAuditInline({ run, controls, findings, metrics });
-        return okResponse(
-          `Audit submitted for ${run.slug}: run #${result.runId}, ${result.controls} controls, ${result.findings} findings`,
-        );
+        const summary = `Audit submitted for ${run.slug}: run #${result.runId}, ${result.controls} controls, ${result.findings} findings`;
+        if (result.warnings?.length) {
+          const warningLines = result.warnings.map((w) => `- ${w}`).join('\n');
+          return okResponse(`${summary}\nWarnings (${result.warnings.length}):\n${warningLines}`);
+        }
+        return okResponse(summary);
       } catch (e: unknown) {
         const message = e instanceof Error ? e.message : String(e);
         console.error(`[mcp] tool=audit_submit ERROR: ${message}`);

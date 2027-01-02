@@ -159,22 +159,22 @@ Use `rk audit controls --domain <domain>` to see all controls for a domain.
 
 ## Error shape
 
-Structured errors from the programmatic API use `RepoKnowledgeError` (also exported as `RkError` from `@mcptoolshop/repo-knowledge`):
+Structured errors thrown by the programmatic API are instances of the runtime `RepoKnowledgeError` class (`export { RepoKnowledgeError }`), whose `.toJSON()` method returns the `RkError` JSON shape (exported as a TypeScript type, `export type { RkError }`, from `@mcptoolshop/repo-knowledge`):
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `code` | string | Machine-readable error code |
 | `message` | string | Human-readable error message |
 | `hint` | string? | Suggested fix or next step |
-| `cause` | unknown? | Underlying cause |
-| `retryable` | boolean | Whether the operation can be retried |
+| `cause` | string? | Underlying cause message |
+| `retryable` | boolean? | Whether the operation can be retried (defaults to `false` on `RepoKnowledgeError`) |
 
 ## Environment variables
 
 | Variable | Effect |
 |----------|--------|
 | `RK_DB_PATH` | Overrides `dbPath` from `rk.config.json` (overridden by explicit programmatic overrides) |
-| `RK_NO_MIGRATION_BACKUP` | Set to `1` to disable automatic pre-migration database backups |
+| `RK_NO_MIGRATION_BACKUP` | Set to a truthy value (e.g. `1` or `true`) to disable automatic pre-migration database backups; `0`, `false`, `no`, `off`, and empty values keep backups enabled |
 | `RK_RIG_ID` | Default rig identifier for `rk init-rig`, `rk verify-local`, and `rk health` |
 
 ## Configuration resolution

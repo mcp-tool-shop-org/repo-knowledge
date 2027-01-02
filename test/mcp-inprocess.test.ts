@@ -314,4 +314,92 @@ describe('MCP in-process correctness fixes (43b3eeb0 + 5f007801 + bc11f68c)', ()
     expect(syncRes.isError).not.toBe(true);
     expect(order).toEqual(['stats_done', 'sync_done']);
   });
+
+  it('audit_portfolio includes unknown posture bucket so totals match grouped buckets (f5d95ebc)', async () => {
+    seedControls(getDb());
+    upsertRepo({ owner: 'acme', name: 'healthy-one' });
+    upsertRepo({ owner: 'acme', name: 'unknown-one' });
+    upsertRepo({ owner: 'acme', name: 'unaudited-one' });
+
+    importAuditInline({
+      run: { slug: 'acme/healthy-one', overall_status: 'pass', overall_posture: 'healthy' },
+    });
+    importAuditInline({
+      run: { slug: 'acme/unknown-one', overall_status: 'incomplete', overall_posture: 'unknown' },
+    });
+
+    const portfolio = parseToolJson(await callTool('audit_portfolio', {}));
+    const byPosture = portfolio.by_posture as Record<string, Array<{ slug: string }>>;
+    expect(portfolio.audited_count).toBe(2);
+    expect(portfolio.unaudited_count).toBe(1);
+    expect(byPosture.healthy.map(r => r.slug)).toEqual(['acme/healthy-one']);
+    expect(byPosture.unknown.map(r => r.slug)).toEqual(['acme/unknown-one']);
+    const groupedTotal =
+      byPosture.critical.length +
+      byPosture.needs_attention.length +
+      byPosture.healthy.length +
+      byPosture.unknown.length;
+    expect(groupedTotal).toBe(portfolio.audited_count);
+  });
+
+  it('audit_submit surfaces domain normalization warnings matching CLI behavior (f5d95ebc)', async () => {
+    seedControls(getDb());
+    upsertRepo({ owner: 'acme', name: 'drift-repo' });
+
+    const res = await callTool('audit_submit', {
+      run: {
+        slug: 'acme/drift-repo',
+        overall_status: 'pass_with_findings',
+        overall_posture: 'needs_attention',
+      },
+      findings: [
+        { domain: 'documentation', title: 'Missing API docs', severity: 'low' },
+      ],
+    });
+    expect(res.isError).not.toBe(true);
+    const text = toolText(res);
+    expect(text).toContain('Audit submitted for acme/drift-repo');
+    expect(text).toContain('Warnings (1):');
+    expect(text).toContain('unknown domain "documentation"');
+    expect(text).toContain('code_quality');
+  });
+
+  it('audit_detail includes loaded artifacts instead of dropping them (eea717bd)', async () => {
+    seedControls(getDb());
+    upsertRepo({ owner: 'acme', name: 'artifact-repo' });
+
+    importAuditInline({
+      run: { slug: 'acme/artifact-repo', overall_status: 'pass', overall_posture: 'healthy' },
+      artifacts: [
+        {
+          artifact_type: 'eslint_report',
+          path: 'reports/eslint.json',
+          checksum: 'sha256:abc123',
+          generated_by: 'eslint',
+          format: 'json',
+          size_bytes: 2048,
+        },
+      ],
+    });
+
+    const detail = parseToolJson(await callTool('audit_detail', { slug: 'acme/artifact-repo' }));
+    const artifacts = detail.artifacts as Array<{
+      artifact_type: string;
+      path: string;
+      checksum: string | null;
+      generated_by: string | null;
+      format: string | null;
+      size_bytes: number | null;
+    }>;
+    expect(Array.isArray(artifacts)).toBe(true);
+    expect(artifacts).toHaveLength(1);
+    expect(artifacts[0]).toEqual({
+      artifact_type: 'eslint_report',
+      path: 'reports/eslint.json',
+      checksum: 'sha256:abc123',
+      generated_by: 'eslint',
+      format: 'json',
+      size_bytes: 2048,
+    });
+  });
 });

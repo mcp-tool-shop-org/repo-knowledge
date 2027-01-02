@@ -731,7 +731,7 @@ function insertMetrics(db: DatabaseType, runId: number | bigint, m: MetricsInput
  * that want a single "current" run should query getLatestAudit (which now
  * tiebreaks on id DESC, db-A-003-audit), not rely on re-import to dedup.
  */
-export function importAuditInline({ run, controls, findings, metrics, artifacts: _artifacts }: AuditInlineInput): ImportResult {
+export function importAuditInline({ run, controls, findings, metrics, artifacts }: AuditInlineInput): ImportResult {
   const db = getDb();
 
   const repoId = getRepoIdBySlug(run.slug);
@@ -748,7 +748,7 @@ export function importAuditInline({ run, controls, findings, metrics, artifacts:
   // typo yields a clear error instead of an opaque FK-constraint rollback.
   validateControlIds(db, controls, normFindings);
 
-  let controlCount = 0, findingCount = 0;
+  let controlCount = 0, findingCount = 0, artifactCount = 0;
   let runId: number | bigint = 0;
 
   const tx = db.transaction(() => {
@@ -816,8 +816,23 @@ export function importAuditInline({ run, controls, findings, metrics, artifacts:
     if (metrics) {
       insertMetrics(db, runId, metrics);
     }
+
+    if (artifacts?.length) {
+      const ins = db.prepare(`
+        INSERT INTO audit_artifacts (
+          audit_run_id, artifact_type, path, checksum, generated_by, format, size_bytes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const a of artifacts) {
+        ins.run(
+          runId, a.artifact_type || 'unknown', a.path,
+          a.checksum || null, a.generated_by || null, a.format || null, a.size_bytes ?? null
+        );
+        artifactCount++;
+      }
+    }
   });
   tx();
 
-  return { runId, controls: controlCount, findings: findingCount, warnings: domainWarnings };
+  return { runId, controls: controlCount, findings: findingCount, artifacts: artifactCount, warnings: domainWarnings };
 }

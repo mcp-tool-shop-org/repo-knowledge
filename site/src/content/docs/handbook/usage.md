@@ -135,7 +135,7 @@ Import audit results from a directory containing JSON contract files (`run.json`
 
 ### `rk audit posture [slug]`
 
-Show audit posture for one repo or the full portfolio. Posture levels: **healthy**, **needs_attention**, **critical**.
+Show audit posture for one repo or the full portfolio. Posture levels: **healthy**, **needs_attention**, **critical**, **unknown**.
 
 ```bash
 rk audit posture                     # portfolio overview

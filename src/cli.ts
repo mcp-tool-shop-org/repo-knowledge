@@ -1681,10 +1681,10 @@ const PLACEHOLDER_OWNER = 'your-github-org';
 interface ConfigFieldReport {
   field: string;
   value: unknown;
-  // Where the effective value came from: a present rk.config.json key, or the
-  // built-in default (resolveConfig falls back to DEFAULTS when the key is
-  // absent or the file is missing/malformed).
-  source: 'rk.config.json' | 'default';
+  // Where the effective value came from: the RK_DB_PATH environment override,
+  // a present rk.config.json key, or the built-in default (resolveConfig falls
+  // back to DEFAULTS when the key is absent or the file is missing/malformed).
+  source: 'env:RK_DB_PATH' | 'rk.config.json' | 'default';
 }
 
 interface ConfigProblem {
@@ -1735,15 +1735,20 @@ function buildConfigReport(): ConfigReport {
   }
 
   const resolved = resolveConfig();
+  const hasEnvDbPath = Boolean(process.env.RK_DB_PATH?.trim());
 
   const fields: ConfigFieldReport[] = (['dbPath', 'owners', 'localDirs', 'artifactsRoot'] as const).map(
-    (field) => ({
-      field,
-      value: resolved[field],
-      source: (!rawMalformed && Object.prototype.hasOwnProperty.call(raw, field))
-        ? 'rk.config.json'
-        : 'default',
-    }),
+    (field) => {
+      if (field === 'dbPath' && hasEnvDbPath) {
+        return { field, value: resolved[field], source: 'env:RK_DB_PATH' };
+      }
+      const fromFile = !rawMalformed && Object.prototype.hasOwnProperty.call(raw, field);
+      return {
+        field,
+        value: resolved[field],
+        source: fromFile ? 'rk.config.json' : 'default',
+      };
+    },
   );
 
   const problems: ConfigProblem[] = [];
@@ -2379,7 +2384,7 @@ program
 // ═══════════════════════════════════════════════════════════════════════════════
 //
 // `rk config`           — print the resolved effective config with per-field
-//                         provenance (rk.config.json vs default).
+//                         provenance (env:RK_DB_PATH, rk.config.json, or default).
 // `rk config validate`  — exit non-zero on placeholder owners, non-array
 //                         owners/localDirs, a missing dbPath directory, or
 //                         unresolvable localDirs. Wraps resolveConfig() + the

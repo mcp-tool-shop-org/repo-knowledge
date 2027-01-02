@@ -68,6 +68,8 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 	import { pagefindUserConfig } from 'virtual:starlight/pagefind-config';
 
 	class SiteSearch extends HTMLElement {
+		private messageObserver?: MutationObserver;
+
 		constructor() {
 			super();
 			const openBtn = this.querySelector<HTMLButtonElement>('button[data-open-modal]')!;
@@ -121,6 +123,20 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 			const stripTrailingSlash = (path: string) => path.replace(/(.)\/(#.*)?$/, '$1$2');
 			const formatURL = shouldStrip ? stripTrailingSlash : (path: string) => path;
 
+			const searchRoot = this.querySelector('#starlight__search');
+			const ensureLiveRegion = () => {
+				searchRoot?.querySelectorAll('.pagefind-ui__message').forEach((el) => {
+					if (el.getAttribute('role') !== 'status') el.setAttribute('role', 'status');
+					if (el.getAttribute('aria-live') !== 'polite') el.setAttribute('aria-live', 'polite');
+					if (el.getAttribute('aria-atomic') !== 'true') el.setAttribute('aria-atomic', 'true');
+				});
+			};
+			if (searchRoot) {
+				ensureLiveRegion();
+				this.messageObserver = new MutationObserver(ensureLiveRegion);
+				this.messageObserver.observe(searchRoot, { childList: true, subtree: true });
+			}
+
 			window.addEventListener('DOMContentLoaded', () => {
 				if (import.meta.env.DEV) return;
 				const onIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1));
@@ -143,8 +159,13 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 							});
 						},
 					});
+					ensureLiveRegion();
 				});
 			});
+		}
+
+		disconnectedCallback() {
+			this.messageObserver?.disconnect();
 		}
 	}
 	if (!customElements.get('site-search')) {

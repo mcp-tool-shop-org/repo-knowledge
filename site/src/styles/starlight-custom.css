@@ -24,6 +24,29 @@
   --sl-color-text-accent: #065f46;
 }
 
+/* Dark-mode WCAG 1.4.11 non-text border contrast (>= 3:1 against #09090b / #18181b) */
+@media (min-width: 50rem) {
+  :root:not([data-theme="light"]) site-search button[data-open-modal] {
+    border-color: #71717a;
+  }
+}
+
+:root:not([data-theme="light"]) site-search dialog {
+  border-color: #71717a;
+}
+
+:root:not([data-theme="light"]) #starlight__search {
+  --pagefind-ui-border: #71717a;
+}
+
+:root:not([data-theme="light"]) #starlight__search .pagefind-ui__search-input {
+  border-color: #71717a;
+}
+
+:root:not([data-theme="light"]) #starlight__search .pagefind-ui__search-input:focus {
+  border-color: var(--sl-color-accent);
+}
+
 /* Light-mode WCAG 1.4.11 non-text border contrast (>= 3:1 against white) */
 @media (min-width: 50rem) {
   :root[data-theme="light"] site-search button[data-open-modal] {
@@ -33,6 +56,17 @@
 
 :root[data-theme="light"] #starlight__search {
   --pagefind-ui-border: #71717a;
+}
+
+/* Search input placeholder WCAG 1.4.3 contrast (>= 4.5:1) in both themes */
+:root:not([data-theme="light"]) #starlight__search .pagefind-ui__search-input::placeholder {
+  color: #a1a1aa;
+  opacity: 1;
+}
+
+:root[data-theme="light"] #starlight__search .pagefind-ui__search-input::placeholder {
+  color: #52525b;
+  opacity: 1;
 }
 
 /* Keyboard-focusable scrollable handbook tables (WCAG 2.1.1 / 2.4.7) */

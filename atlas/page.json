@@ -38,33 +38,62 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 0,
       "assigned": 0,
-      "changed": 13,
+      "changed": 22,
       "moved": 0,
-      "parts": 3,
+      "parts": 4,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "landing",
+        "sentence": "AUDIT-CONTRACT.md is now read by test/docs-parity.test.ts.",
+        "subjects": [
+          "AUDIT-CONTRACT.md",
+          "test/docs-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "site/src/components/Search.astro is now read by test/docs-parity.test.ts.",
+        "subjects": [
+          "site/src/components/Search.astro",
+          "test/docs-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "site/src/content/docs/handbook/audit-framework.md is now read by test/docs-parity.test.ts.",
+        "subjects": [
+          "site/src/content/docs/handbook/audit-framework.md",
+          "test/docs-parity.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 2 more new writers and readers of places.",
+        "subjects": []
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-29; 2 files added and 13 changed content.",
+        "sentence": "22 files changed content, across 4 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "f015fac66476e53708787bbfdf5aa26aca105be2",
-      "generatedAt": "2026-12-29T23:24:09.242Z"
+      "commit": "9bf484427f2070c423c3b57d18491f5481665ab3",
+      "generatedAt": "2026-12-30T00:38:34.289Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "9bf484427f2070c423c3b57d18491f5481665ab3",
+  "commit": "ded50c6a6e507630a0bccba53d0b9dbff849b4d4",
   "defaultBranch": "main",
   "derived": "11 parts, mostly Markdown (647 files); code in TypeScript (100), JavaScript (11), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.",
   "doors": [
@@ -315,7 +344,7 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-30T00:38:34.289Z",
+  "generatedAt": "2027-01-02T02:10:21.158Z",
   "limits": [
     "1 import could not be resolved: `src/cli.ts` imports a path built at run time.",
     "1 write and 17 reads use paths built at run time and are not named here.",

@@ -2572,7 +2572,7 @@
           "path": ".npmignore"
         },
         {
-          "hash": "3283245885677973f63021dc3fe06c031460840ae065d50ee26f718192a70b18",
+          "hash": "d12d34652fc000e88ec7db1ec1a23d997e633b2712795770b674f08819e8b49c",
           "path": "AUDIT-CONTRACT.md"
         },
         {
@@ -2580,7 +2580,7 @@
           "path": "AUDIT-WORKLIST.md"
         },
         {
-          "hash": "6d4c00bd25b4e0c32c773e4f39cfb2506be073befa59c185c05eae91b20283be",
+          "hash": "efdfc002f39947e7268de7464ae9e8eed0ec256539482061386b8bc369eda706",
           "path": "CHANGELOG.md"
         },
         {
@@ -2592,7 +2592,7 @@
           "path": "ENRICHMENT-WORKLIST.md"
         },
         {
-          "hash": "69a64ff19309a9bee24fbcd097f923093234bbf9ab073c969d18e9d5694d0913",
+          "hash": "1f5fc2fd3dcd2d5fd51a558d74908d882814c2eced8c147c745a775a49d15b2e",
           "path": "HANDBOOK.md"
         },
         {
@@ -2628,7 +2628,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "8612cc06b292b5561d6ceb17124cefc2d2f1f8603c83c1f208276f470cd0118f",
+          "hash": "f580c86d7e54a13d194bc054cf618dd75646c92061cc35876173d53c8d223a91",
           "path": "README.md"
         },
         {
@@ -2720,11 +2720,11 @@
           "path": "eslint.config.js"
         },
         {
-          "hash": "84524979fc037a422639281a2343e44d4c89a3536c4de63e784a8647e15ac5b5",
+          "hash": "8b721863173402538033baa99d16d174f1790f0b63eb3ef38ceec80ebc5dc4a4",
           "path": "package-lock.json"
         },
         {
-          "hash": "caf46f9488b1baf2425444a960671f35be13221835b3b13835e8c954bfdc2d5b",
+          "hash": "71a2bea188be85e157fe45749348def3952953782eea25aadd2158bbf4e84b66",
           "path": "package.json"
         },
         {
@@ -3230,7 +3230,7 @@
           "path": "site/src/components/MarkdownContent.astro"
         },
         {
-          "hash": "b4029d4cc56ecc37b36462ad1936ab019c124fbb73801094167720538a33ff9b",
+          "hash": "07a2f5152401eee4f3509dfe27a957a2a337cfa1191cbf1c3093f0e15a1f11ae",
           "importNames": [
             {
               "form": "import",
@@ -3291,7 +3291,7 @@
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "0c8bf1492a8e4a18eb0eaecdc10a2b8d4ba84bf99bf84ba97ed3249d5367dfa9",
+          "hash": "33f93468dec2eef4245e83bd0aac6cabce2baf45fee86959b345ededb333339c",
           "path": "site/src/content/docs/handbook/audit-framework.md"
         },
         {
@@ -3311,11 +3311,11 @@
           "path": "site/src/content/docs/handbook/mcp-server.md"
         },
         {
-          "hash": "51d3b4c97139ffb4783dbd93ae8d7ad4254e37f8f86632cdd30757cd8d140b47",
+          "hash": "ba0bc1891c8cb2610dad06f819c48a5ba538c9214ae6d19b82e89a8d6b83d327",
           "path": "site/src/content/docs/handbook/operations.md"
         },
         {
-          "hash": "ff07f20c60d77744d5ab4d2e61f88a916cd7c38553739c7e3523cf3d7c6ae5f5",
+          "hash": "ce7ed10771345c997b86f0d2365f3a9fd8590c5defd3dc68ddee9d8261df83c6",
           "path": "site/src/content/docs/handbook/reference.md"
         },
         {
@@ -3323,7 +3323,7 @@
           "path": "site/src/content/docs/handbook/security.md"
         },
         {
-          "hash": "5c5897a39b4a2af76dc045bfeb28bed19fc2674179410112eac36bf9d941c79f",
+          "hash": "5c032462cc91a1cc979a5e7a5ffe89e8e12505a80d0b81d5923ef9eadf3e8da3",
           "path": "site/src/content/docs/handbook/usage.md"
         },
         {
@@ -3461,7 +3461,7 @@
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "483e342f1ca9e513f67e8cb240e6149eb28412888a82f6d89780671bc44b77b4",
+          "hash": "cb49f311fdc5e041e803991e4449a6a8703924de094e5610ed09328a5ed11bf4",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -3724,7 +3724,7 @@
               "line": 738
             }
           ],
-          "hash": "a0a51caa1d78a35c2446882df4c0d8859e8329d2058a62019eaa6c043e6d5006",
+          "hash": "c299a4d2e7bfbc75814142e49a9bac91c7eed199fe535ceb2981771656ea4cbb",
           "importNames": [
             {
               "form": "import",
@@ -4047,16 +4047,12 @@
             },
             {
               "kind": "catch",
-              "line": 1861
+              "line": 1866
             },
             {
               "in": "refreshAllRepos",
               "kind": "catch",
-              "line": 2232
-            },
-            {
-              "kind": "catch",
-              "line": 2538
+              "line": 2237
             },
             {
               "kind": "catch",
@@ -4064,27 +4060,31 @@
             },
             {
               "kind": "catch",
-              "line": 2571
+              "line": 2548
+            },
+            {
+              "kind": "catch",
+              "line": 2576
             },
             {
               "in": "checkGhAuth",
               "kind": "catch",
-              "line": 2602
+              "line": 2607
             },
             {
               "kind": "catch",
-              "line": 2684
+              "line": 2689
             },
             {
               "kind": "catch",
-              "line": 2781
+              "line": 2786
             },
             {
               "kind": "throw",
-              "line": 2786
+              "line": 2791
             }
           ],
-          "hash": "e1c39bd333fc56f233f5dd36e4d393a407601aeaf4a869f56893729e4993dd22",
+          "hash": "6857c763d7290b47af031d38e2c316211a1b0c7313bb3c0e545bd0c93ac59819",
           "importNames": [
             {
               "form": "import",
@@ -4323,14 +4323,14 @@
             {
               "calls": [
                 {
-                  "line": 1820,
+                  "line": 1825,
                   "name": "red",
                   "target": {
                     "file": "src/colors.ts"
                   }
                 },
                 {
-                  "line": 1823,
+                  "line": 1828,
                   "name": "green",
                   "target": {
                     "file": "src/colors.ts"
@@ -4345,35 +4345,35 @@
             {
               "calls": [
                 {
-                  "line": 2206,
+                  "line": 2211,
                   "name": "getDb",
                   "target": {
                     "file": "src/db/init.ts"
                   }
                 },
                 {
-                  "line": 2207,
+                  "line": 2212,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 2218,
+                  "line": 2223,
                   "name": "createWorkflowActionCache",
                   "target": {
                     "file": "src/sync/build-health.ts"
                   }
                 },
                 {
-                  "line": 2220,
+                  "line": 2225,
                   "name": "mapWithConcurrency",
                   "target": {
                     "file": "src/sync/concurrency.ts"
                   }
                 },
                 {
-                  "line": 2220,
+                  "line": 2225,
                   "name": "DEFAULT_SYNC_CONCURRENCY",
                   "passed": true,
                   "target": {
@@ -4381,7 +4381,7 @@
                   }
                 },
                 {
-                  "line": 2222,
+                  "line": 2227,
                   "name": "syncBuildHealthForRepo",
                   "target": {
                     "file": "src/sync/build-health.ts"
@@ -4549,6 +4549,7 @@
             "getToolchainDrift",
             "insertDbHealthRun",
             "insertSyncRun",
+            "isEnvFlagEnabled",
             "listDbHealthRuns",
             "listObservedToolchain",
             "listPublishedVersions",
@@ -4614,32 +4615,22 @@
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 282
+              "line": 294
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 323
+              "line": 335
             },
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 499
+              "line": 511
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 501
-            },
-            {
-              "in": "openDb",
-              "kind": "throw",
-              "line": 520
-            },
-            {
-              "in": "openDb",
-              "kind": "catch",
-              "line": 529
+              "line": 513
             },
             {
               "in": "openDb",
@@ -4649,70 +4640,80 @@
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 549
+              "line": 541
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 552
+              "line": 544
             },
             {
               "in": "openDb",
               "kind": "catch",
-              "line": 572
-            },
-            {
-              "in": "openDb",
-              "kind": "catch",
-              "line": 573
+              "line": 561
             },
             {
               "in": "openDb",
               "kind": "throw",
-              "line": 574
+              "line": 564
+            },
+            {
+              "in": "openDb",
+              "kind": "catch",
+              "line": 584
+            },
+            {
+              "in": "openDb",
+              "kind": "catch",
+              "line": 585
+            },
+            {
+              "in": "openDb",
+              "kind": "throw",
+              "line": 586
             },
             {
               "in": "getDb",
               "kind": "throw",
-              "line": 593
+              "line": 605
             },
             {
               "in": "addRelationship",
               "kind": "throw",
-              "line": 883
+              "line": 895
             },
             {
               "in": "setRepoPackageNames",
               "kind": "throw",
-              "line": 1595
+              "line": 1607
             },
             {
               "in": "setRepoClassification",
               "kind": "throw",
-              "line": 1638
+              "line": 1650
             },
             {
               "in": "setRepoClassification",
               "kind": "throw",
-              "line": 1647
+              "line": 1659
             },
             {
               "in": "upsertWorkflowAction",
               "kind": "throw",
-              "line": 2022
+              "line": 2034
             },
             {
               "in": "computeToolchainDrift",
               "kind": "catch",
-              "line": 2183
+              "line": 2195
             },
             {
               "in": "setRepoCiStatus",
               "kind": "throw",
-              "line": 2220
+              "line": 2232
             }
           ],
-          "hash": "6f9c67f9fc8a7e2419d657a5f29c1dd9c17a68a3d4522fbc4f527a4c2ed35213",
+          "hash": "6d6a24a2bbecf609c1f25d46c25f71fc9233c9e82689d410691bbe0bce64814f",
           "importNames": [
             {
               "form": "import",
@@ -4838,7 +4839,7 @@
             {
               "calls": [
                 {
-                  "line": 313,
+                  "line": 325,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -4871,14 +4872,14 @@
                   "via": "execMigrationIdempotent"
                 },
                 {
-                  "line": 383,
+                  "line": 395,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 391,
+                  "line": 403,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -4917,7 +4918,7 @@
             {
               "calls": [
                 {
-                  "line": 630,
+                  "line": 642,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -4932,7 +4933,7 @@
             {
               "calls": [
                 {
-                  "line": 782,
+                  "line": 794,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -4947,7 +4948,7 @@
             {
               "calls": [
                 {
-                  "line": 814,
+                  "line": 826,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -4962,7 +4963,7 @@
             {
               "calls": [
                 {
-                  "line": 882,
+                  "line": 894,
                   "name": "includes",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -4970,7 +4971,7 @@
                 },
                 {
                   "branch": "!(RELATION_TYPES as readonly string[]).includes(relationTyp…",
-                  "line": 884,
+                  "line": 896,
                   "name": "join",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -4985,14 +4986,14 @@
             {
               "calls": [
                 {
-                  "line": 912,
+                  "line": 924,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 912,
+                  "line": 924,
                   "name": "decodeRepoRow",
                   "passed": true,
                   "target": {
@@ -5000,14 +5001,14 @@
                   }
                 },
                 {
-                  "line": 915,
+                  "line": 927,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 919,
+                  "line": 931,
                   "name": "decodeRepoRow",
                   "passed": true,
                   "target": {
@@ -5023,14 +5024,14 @@
             {
               "calls": [
                 {
-                  "line": 1023,
+                  "line": 1035,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1023,
+                  "line": 1035,
                   "name": "decodeRepoRow",
                   "passed": true,
                   "target": {
@@ -5038,14 +5039,14 @@
                   }
                 },
                 {
-                  "line": 1026,
+                  "line": 1038,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1027,
+                  "line": 1039,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5060,14 +5061,14 @@
             {
               "calls": [
                 {
-                  "line": 1107,
+                  "line": 1119,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1114,
+                  "line": 1126,
                   "name": "decodeRepoRow",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5082,7 +5083,7 @@
             {
               "calls": [
                 {
-                  "line": 1127,
+                  "line": 1139,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5097,7 +5098,7 @@
             {
               "calls": [
                 {
-                  "line": 1142,
+                  "line": 1154,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5112,7 +5113,7 @@
             {
               "calls": [
                 {
-                  "line": 1148,
+                  "line": 1160,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5127,21 +5128,21 @@
             {
               "calls": [
                 {
-                  "line": 1175,
+                  "line": 1187,
                   "name": "queryCount",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1184,
+                  "line": 1196,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1189,
+                  "line": 1201,
                   "name": "queryCount",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5156,7 +5157,7 @@
             {
               "calls": [
                 {
-                  "line": 1253,
+                  "line": 1265,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5171,7 +5172,7 @@
             {
               "calls": [
                 {
-                  "line": 1259,
+                  "line": 1271,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5186,7 +5187,7 @@
             {
               "calls": [
                 {
-                  "line": 1287,
+                  "line": 1299,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5201,21 +5202,21 @@
             {
               "calls": [
                 {
-                  "line": 1313,
+                  "line": 1325,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1318,
+                  "line": 1330,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1325,
+                  "line": 1337,
                   "name": "queryCount",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5231,7 +5232,7 @@
             {
               "calls": [
                 {
-                  "line": 1449,
+                  "line": 1461,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5246,14 +5247,14 @@
             {
               "calls": [
                 {
-                  "line": 1471,
+                  "line": 1483,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1479,
+                  "line": 1491,
                   "name": "decodeRepoRow",
                   "passed": true,
                   "target": {
@@ -5269,7 +5270,7 @@
             {
               "calls": [
                 {
-                  "line": 1549,
+                  "line": 1561,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5284,7 +5285,7 @@
             {
               "calls": [
                 {
-                  "line": 1562,
+                  "line": 1574,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5299,7 +5300,7 @@
             {
               "calls": [
                 {
-                  "line": 1593,
+                  "line": 1605,
                   "name": "includes",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -5307,14 +5308,14 @@
                 },
                 {
                   "branch": "names.publisher_method !== undefined && names.publisher_met…",
-                  "line": 1596,
+                  "line": 1608,
                   "name": "join",
                   "target": {
                     "file": "src/db/enums.ts"
                   }
                 },
                 {
-                  "line": 1601,
+                  "line": 1613,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5329,7 +5330,7 @@
             {
               "calls": [
                 {
-                  "line": 1636,
+                  "line": 1648,
                   "name": "includes",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -5337,14 +5338,14 @@
                 },
                 {
                   "branch": "fields.status !== undefined && !(REPO_STATUSES as readonly …",
-                  "line": 1639,
+                  "line": 1651,
                   "name": "join",
                   "target": {
                     "file": "src/db/enums.ts"
                   }
                 },
                 {
-                  "line": 1645,
+                  "line": 1657,
                   "name": "includes",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -5352,14 +5353,14 @@
                 },
                 {
                   "branch": "fields.category !== undefined && fields.category !== null &…",
-                  "line": 1648,
+                  "line": 1660,
                   "name": "join",
                   "target": {
                     "file": "src/db/enums.ts"
                   }
                 },
                 {
-                  "line": 1653,
+                  "line": 1665,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5374,14 +5375,14 @@
             {
               "calls": [
                 {
-                  "line": 1691,
+                  "line": 1703,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 1695,
+                  "line": 1707,
                   "name": "decodeRepoRow",
                   "passed": true,
                   "target": {
@@ -5397,7 +5398,7 @@
             {
               "calls": [
                 {
-                  "line": 1847,
+                  "line": 1859,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5412,7 +5413,7 @@
             {
               "calls": [
                 {
-                  "line": 1847,
+                  "line": 1859,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5428,7 +5429,7 @@
             {
               "calls": [
                 {
-                  "line": 1963,
+                  "line": 1975,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5443,7 +5444,7 @@
             {
               "calls": [
                 {
-                  "line": 1973,
+                  "line": 1985,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5458,7 +5459,7 @@
             {
               "calls": [
                 {
-                  "line": 2020,
+                  "line": 2032,
                   "name": "includes",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -5466,7 +5467,7 @@
                 },
                 {
                   "branch": "args.pin_quality !== undefined && args.pin_quality !== null…",
-                  "line": 2023,
+                  "line": 2035,
                   "name": "join",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -5481,7 +5482,7 @@
             {
               "calls": [
                 {
-                  "line": 2061,
+                  "line": 2073,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5496,7 +5497,7 @@
             {
               "calls": [
                 {
-                  "line": 2103,
+                  "line": 2115,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5511,7 +5512,7 @@
             {
               "calls": [
                 {
-                  "line": 2142,
+                  "line": 2154,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5526,14 +5527,14 @@
             {
               "calls": [
                 {
-                  "line": 2169,
+                  "line": 2181,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
                   }
                 },
                 {
-                  "line": 2142,
+                  "line": 2154,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5549,7 +5550,7 @@
             {
               "calls": [
                 {
-                  "line": 2219,
+                  "line": 2231,
                   "name": "includes",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -5557,7 +5558,7 @@
                 },
                 {
                   "branch": "!CI_STATUSES.includes(args.status)",
-                  "line": 2221,
+                  "line": 2233,
                   "name": "join",
                   "target": {
                     "file": "src/db/enums.ts"
@@ -5572,7 +5573,7 @@
             {
               "calls": [
                 {
-                  "line": 2284,
+                  "line": 2296,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5587,7 +5588,7 @@
             {
               "calls": [
                 {
-                  "line": 2381,
+                  "line": 2393,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5602,7 +5603,7 @@
             {
               "calls": [
                 {
-                  "line": 2390,
+                  "line": 2402,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5617,7 +5618,7 @@
             {
               "calls": [
                 {
-                  "line": 2497,
+                  "line": 2509,
                   "name": "queryAll",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -5632,7 +5633,7 @@
             {
               "calls": [
                 {
-                  "line": 2537,
+                  "line": 2549,
                   "name": "queryOne",
                   "target": {
                     "file": "src/db/row-decoders.ts"
@@ -6214,30 +6215,30 @@
             {
               "in": "createMcpServer",
               "kind": "catch",
-              "line": 699
+              "line": 711
             },
             {
               "in": "createMcpServer",
               "kind": "catch",
-              "line": 851
+              "line": 863
             },
             {
               "in": "close",
               "kind": "catch",
-              "line": 998
+              "line": 1010
             },
             {
               "in": "shutdown",
               "kind": "catch",
-              "line": 1015
+              "line": 1027
             },
             {
               "in": "isDirectEntrypoint",
               "kind": "catch",
-              "line": 1031
+              "line": 1043
             }
           ],
-          "hash": "509080647930cb5c2a4dd17dbc5f7f3e4767e27feaec0b4a5dd695ded8c8b253",
+          "hash": "55426e5cedabb33e9a82036c1db791d95a4443efb2fb8f63dcb08139f8d67be3",
           "importNames": [
             {
               "form": "import",
@@ -6333,7 +6334,7 @@
                   }
                 },
                 {
-                  "line": 576,
+                  "line": 577,
                   "name": "DOMAINS",
                   "passed": true,
                   "target": {
@@ -6341,7 +6342,7 @@
                   }
                 },
                 {
-                  "line": 936,
+                  "line": 948,
                   "name": "PUBLISHED_VERSION_CHANNELS",
                   "passed": true,
                   "target": {
@@ -6349,7 +6350,7 @@
                   }
                 },
                 {
-                  "line": 983,
+                  "line": 995,
                   "name": "DOMAINS",
                   "passed": true,
                   "target": {
@@ -6375,7 +6376,7 @@
                 {
                   "inner": [
                     {
-                      "line": 313,
+                      "line": 325,
                       "name": "queryOne",
                       "target": {
                         "file": "src/db/row-decoders.ts"
@@ -6408,14 +6409,14 @@
                       "via": "execMigrationIdempotent"
                     },
                     {
-                      "line": 383,
+                      "line": 395,
                       "name": "queryAll",
                       "target": {
                         "file": "src/db/row-decoders.ts"
                       }
                     },
                     {
-                      "line": 391,
+                      "line": 403,
                       "name": "queryOne",
                       "target": {
                         "file": "src/db/row-decoders.ts"
@@ -6454,7 +6455,7 @@
                   "via": "createMcpServer"
                 },
                 {
-                  "line": 576,
+                  "line": 577,
                   "name": "DOMAINS",
                   "passed": true,
                   "target": {
@@ -6463,7 +6464,7 @@
                   "via": "createMcpServer"
                 },
                 {
-                  "line": 936,
+                  "line": 948,
                   "name": "PUBLISHED_VERSION_CHANNELS",
                   "passed": true,
                   "target": {
@@ -6472,7 +6473,7 @@
                   "via": "createMcpServer"
                 },
                 {
-                  "line": 983,
+                  "line": 995,
                   "name": "DOMAINS",
                   "passed": true,
                   "target": {
@@ -8061,7 +8062,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "ae6a23892fd88f3eabb9f5c613f773e0abd6f6e8631efcfce4fe33b261fa34f0",
+          "hash": "8c229a2d32a00af865dcb1708cd7e60a657e2ff7b53d666e1ae2d63d199eaeb0",
           "importNames": [
             {
               "form": "import",
@@ -8384,7 +8385,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "2ec3825893d6f1000cb6c5b450816604270cfa330f105bde84b1d96b8bef76ab",
+          "hash": "1fc92e06da02accf070cb0d04bfb2d9f5f7072a2e45b8dff16628d6bb03bc500",
           "importNames": [
             {
               "form": "import",
@@ -9238,7 +9239,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "b3951ab6324eee6db84d33eb8fea36207c377afbeaa1676bd3305e6836470268",
+          "hash": "4b7cb1d2d24182273332b0792d0ab7fc3375042037f8ad368b499faed21332d2",
           "importNames": [
             {
               "form": "import",
@@ -9560,7 +9561,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "2f29c3fec5ac09a32510bc03788f489ca1e249de65b440855c72ed92faea9fbf",
+          "hash": "136f55d40770778c0bb495614209b3eee1f9a779ce0563354912069676e83760",
           "importNames": [
             {
               "form": "import",
@@ -10005,7 +10006,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "8a186081171207ad140c96ee191e902c8de63d39e3975bff3f20435be217a3a0",
+          "hash": "82ca080de705592de467e5d5317607776aabc61638d9dca74bb5e01276523a5b",
           "importNames": [
             {
               "form": "import",
@@ -10093,7 +10094,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "a84018d914746a12615493de78fb56ed8c3112d30738d423f87ce9800234de6a",
+          "hash": "b4eed3909cf7b959293417b9aac19c5f89415f90748d33dc963eec94b1e9dfe7",
           "importNames": [
             {
               "form": "import",
@@ -11368,7 +11369,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "9bf484427f2070c423c3b57d18491f5481665ab3",
+    "commit": "ded50c6a6e507630a0bccba53d0b9dbff849b4d4",
     "tracked": 799
   },
   "landings": [
@@ -11458,6 +11459,18 @@
         }
       ],
       "target": ".github/workflows/release.yml",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "AUDIT-CONTRACT.md",
       "writers": []
     },
     {
@@ -11693,6 +11706,18 @@
     {
       "readers": [
         {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/components/Search.astro",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": "site/astro.config.mjs",
           "call": "content-collection",
           "confidence": "ast"
@@ -11710,6 +11735,18 @@
         }
       ],
       "target": "site/src/content/docs/handbook",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/content/docs/handbook/audit-framework.md",
       "writers": []
     },
     {
@@ -11745,6 +11782,18 @@
           "fromTests": true
         }
       ],
+      "target": "site/src/content/docs/handbook/operations.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
       "target": "site/src/content/docs/handbook/reference.md",
       "writers": []
     },
@@ -11758,6 +11807,18 @@
         }
       ],
       "target": "site/src/content/docs/handbook/usage.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "test/docs-parity.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "site/src/styles/starlight-custom.css",
       "writers": []
     },
     {
@@ -12046,7 +12107,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "2.3.1"
+      "version": "2.3.2"
     },
     {
       "name": "site",
@@ -12308,7 +12369,7 @@
       "name": "@mcptoolshop/repo-knowledge",
       "purl": "pkg:npm/%40mcptoolshop/repo-knowledge",
       "repository": "https://github.com/mcp-tool-shop-org/repo-knowledge",
-      "version": "2.3.1"
+      "version": "2.3.2"
     }
   ],
   "submodules": [],
