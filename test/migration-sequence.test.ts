@@ -33,7 +33,7 @@ import Database from 'better-sqlite3';
 import { mkdtempSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { openDb, closeDb, getDb, CURRENT_SCHEMA_VERSION } from '../src/db/init.js';
+import { openDb, closeDb, getDb, CURRENT_SCHEMA_VERSION, isEnvFlagEnabled } from '../src/db/init.js';
 
 // ts-A-008: head version as a string for meta-row comparisons.
 const HEAD = String(CURRENT_SCHEMA_VERSION);
@@ -446,5 +446,31 @@ describe('pre-migration auto-snapshot (PR-002)', () => {
     expect(v).toBe(HEAD);
     // …with NO snapshot written (escape hatch honored).
     expect(snapshotFiles()).toHaveLength(0);
+  });
+
+  it('parses boolean env flags strictly so 0/false/no/off/blank do NOT disable backups (eea717bd)', () => {
+    for (const val of [undefined, '', '   ', '0', 'false', 'FALSE', 'no', 'No', 'off', 'OFF']) {
+      expect(isEnvFlagEnabled(val), `expected ${String(val)} to be false`).toBe(false);
+    }
+    for (const val of ['1', 'true', 'TRUE', 'yes', 'on']) {
+      expect(isEnvFlagEnabled(val), `expected ${val} to be true`).toBe(true);
+    }
+
+    for (const falseVal of ['0', 'false', 'no', 'off']) {
+      const subDir = mkdtempSync(join(tmpdir(), `rk-mig-flag-${falseVal}-`));
+      try {
+        const subDb = join(subDir, 'v1.db');
+        writeMinimalV1Schema(subDb);
+        process.env.RK_NO_MIGRATION_BACKUP = falseVal;
+        openDb(subDb);
+        const subBackups = join(subDir, 'backups');
+        expect(existsSync(subBackups), `backups dir missing for RK_NO_MIGRATION_BACKUP=${falseVal}`).toBe(true);
+        const snaps = readdirSync(subBackups).filter(f => f.startsWith('pre-migration-') && f.endsWith('.db'));
+        expect(snaps.length, `expected pre-migration snapshot for RK_NO_MIGRATION_BACKUP=${falseVal}`).toBeGreaterThanOrEqual(1);
+      } finally {
+        try { closeDb(); } catch { /* already closed */ }
+        rmSync(subDir, { recursive: true, force: true });
+      }
+    }
   });
 });

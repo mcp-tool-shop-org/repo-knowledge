@@ -61,7 +61,7 @@ rk restore data/backups/<timestamp>.db --yes
 If you have a snapshot, restore it with `rk restore <path>` (see Database Backup above). If the database becomes corrupt and you have no snapshot, or you need a fresh start:
 
 ```bash
-# 1. Delete the corrupt database
+# 1. Delete the corrupt database and its sidecars together (only for a full wipe — never delete -wal/-shm on their own)
 rm data/knowledge.db data/knowledge.db-wal data/knowledge.db-shm
 
 # 2. Re-initialize and seed controls
@@ -120,7 +120,19 @@ You need C/C++ build tools installed. On Ubuntu: `sudo apt install build-essenti
 ```
 Error: SQLITE_BUSY: database is locked
 ```
-Another process has the database open. Close other `rk` CLI sessions or MCP server instances. If the lock persists after all processes are closed, delete the `-wal` and `-shm` files and retry.
+Another process holds an open write lock on the database (`rk` waits up to 5 seconds via `busy_timeout` before failing). Wait for or close other `rk` CLI sessions and MCP server instances, then retry.
+
+**Never manually delete `-wal` or `-shm` sidecar files** while recovering a locked database — deleting `-wal` discards uncheckpointed transactions and can corrupt the database file.
+
+If the lock persists after all writer processes have exited, safely checkpoint the WAL or take a consistent backup:
+
+```bash
+# Flush and truncate the WAL once no other writers are running
+sqlite3 data/knowledge.db "PRAGMA wal_checkpoint(TRUNCATE);"
+
+# Or create a consistent SQLite backup
+sqlite3 data/knowledge.db ".backup data/knowledge-recovery.db"
+```
 
 ### FTS index out of date
 If search results don't match expected content, rebuild the index:

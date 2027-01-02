@@ -262,7 +262,7 @@ The audit system covers 19 domains with 80 controls:
 | supply_chain | SBOM, provenance |
 | integrations | API contracts, versioning |
 
-Each audit run produces structured evidence: control results (pass/fail/warn/not_applicable), findings with severity and remediation, and aggregate metrics. Posture is derived automatically: **healthy**, **needs_attention**, or **critical**.
+Each audit run produces structured evidence: control results (pass/fail/warn/not_applicable), findings with severity and remediation, and aggregate metrics. Each run records an explicit posture (**healthy**, **needs_attention**, **critical**, or **unknown** — defaulting to **unknown** if omitted during import).
 
 ## Multi-Agent Orchestration: The Claude Games
 

@@ -669,6 +669,28 @@ describe('CLI-PR-005: rk config validate (cli.ts)', () => {
     const { code } = runCli(['config', 'validate']);
     expect(code).toBe(0);
   });
+
+  it('reports env:RK_DB_PATH provenance in rk config show --json when RK_DB_PATH is set (eea717bd)', () => {
+    const envDb = join(tmpDir, 'override-via-env.db');
+    const withEnv = runCli(['config', 'show', '--json'], { RK_DB_PATH: envDb });
+    expect(withEnv.code).toBe(0);
+    const parsedEnv = JSON.parse(withEnv.stdout) as {
+      resolved: { dbPath: string };
+      fields: Array<{ field: string; value: unknown; source: string }>;
+    };
+    const dbFieldEnv = parsedEnv.fields.find(f => f.field === 'dbPath');
+    expect(dbFieldEnv?.source).toBe('env:RK_DB_PATH');
+    expect(parsedEnv.resolved.dbPath).toBe(envDb);
+
+    // Without RK_DB_PATH, provenance reflects rk.config.json
+    const withoutEnv = runCli(['config', 'show', '--json'], { RK_DB_PATH: '' });
+    expect(withoutEnv.code).toBe(0);
+    const parsedFile = JSON.parse(withoutEnv.stdout) as {
+      fields: Array<{ field: string; value: unknown; source: string }>;
+    };
+    const dbFieldFile = parsedFile.fields.find(f => f.field === 'dbPath');
+    expect(dbFieldFile?.source).toBe('rk.config.json');
+  });
 });
 
 describe('CLI-PR-003: rk doctor preflight (cli.ts)', () => {

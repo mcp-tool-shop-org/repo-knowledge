@@ -46,11 +46,12 @@ Each control produces one of:
 
 ## Posture levels
 
-Posture is derived automatically from control results and findings:
+`overall_posture` is supplied explicitly by the auditor in `run.json` (or `audit_submit`, where it is required). Directory and inline imports default `overall_posture` to `unknown` when omitted:
 
 - **healthy** — no critical/high findings, pass rate above threshold
 - **needs_attention** — some high findings or moderate pass rate
 - **critical** — critical findings present or very low pass rate
+- **unknown** — posture was not specified or could not be determined
 
 ## Submitting audit results
 

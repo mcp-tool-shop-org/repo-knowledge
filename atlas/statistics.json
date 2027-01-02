@@ -147,7 +147,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 6,
+      "qualifyingSourceCommits": 7,
       "rebaseline": null
     },
     {
@@ -179,7 +179,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "test",
-      "qualifyingSourceCommits": 13,
+      "qualifyingSourceCommits": 14,
       "rebaseline": null
     }
   ],
@@ -222,8 +222,8 @@
         "path": "AUDIT-CONTRACT.md"
       },
       {
-        "commits": 12,
-        "lines": 79,
+        "commits": 13,
+        "lines": 84,
         "path": "CHANGELOG.md"
       },
       {
@@ -302,8 +302,8 @@
         "path": "THE-CLAUDE-GAMES.md"
       },
       {
-        "commits": 13,
-        "lines": 492,
+        "commits": 14,
+        "lines": 513,
         "path": "atlas/README.md"
       },
       {
@@ -312,18 +312,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 13,
-        "lines": 2126,
+        "commits": 14,
+        "lines": 2198,
         "path": "atlas/page.json"
       },
       {
-        "commits": 13,
-        "lines": 8819,
+        "commits": 14,
+        "lines": 9151,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 13,
-        "lines": 22550,
+        "commits": 14,
+        "lines": 23180,
         "path": "atlas/structure.json"
       },
       {
@@ -337,13 +337,13 @@
         "path": "eslint.config.js"
       },
       {
-        "commits": 17,
-        "lines": 4152,
+        "commits": 18,
+        "lines": 4156,
         "path": "package-lock.json"
       },
       {
-        "commits": 11,
-        "lines": 43,
+        "commits": 12,
+        "lines": 47,
         "path": "package.json"
       },
       {
@@ -3477,8 +3477,8 @@
         "path": "src/audit/queries.ts"
       },
       {
-        "commits": 5,
-        "lines": 456,
+        "commits": 6,
+        "lines": 459,
         "path": "src/cli.ts"
       },
       {
@@ -3502,8 +3502,8 @@
         "path": "src/db/init.ts"
       },
       {
-        "commits": 1,
-        "lines": 278,
+        "commits": 2,
+        "lines": 280,
         "path": "src/db/lifecycle.ts"
       },
       {
@@ -3562,8 +3562,8 @@
         "path": "src/search/fts.ts"
       },
       {
-        "commits": 2,
-        "lines": 473,
+        "commits": 3,
+        "lines": 648,
         "path": "src/sync/build-health.ts"
       },
       {
@@ -3582,13 +3582,13 @@
         "path": "src/sync/dogfood.ts"
       },
       {
-        "commits": 3,
-        "lines": 182,
+        "commits": 4,
+        "lines": 206,
         "path": "src/sync/github.ts"
       },
       {
-        "commits": 2,
-        "lines": 21,
+        "commits": 3,
+        "lines": 23,
         "path": "src/sync/index.ts"
       },
       {
@@ -3597,9 +3597,14 @@
         "path": "src/sync/local.ts"
       },
       {
-        "commits": 2,
-        "lines": 189,
+        "commits": 3,
+        "lines": 236,
         "path": "src/sync/publish.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 5,
+        "path": "src/sync/report.ts"
       },
       {
         "commits": 1,
@@ -3650,6 +3655,11 @@
         "commits": 1,
         "lines": 144,
         "path": "test/cli-note-delete.test.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 28,
+        "path": "test/cli-publish.test.ts"
       },
       {
         "commits": 1,
@@ -3762,19 +3772,24 @@
         "path": "test/sync-404-archived.test.ts"
       },
       {
-        "commits": 2,
-        "lines": 324,
+        "commits": 3,
+        "lines": 390,
         "path": "test/sync-build-health.test.ts"
       },
       {
-        "commits": 2,
-        "lines": 171,
+        "commits": 3,
+        "lines": 197,
         "path": "test/sync-publish.test.ts"
       },
       {
         "commits": 1,
         "lines": 72,
         "path": "test/sync-recursive-local.test.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 34,
+        "path": "test/sync-strict.test.ts"
       },
       {
         "commits": 3,
@@ -3807,9 +3822,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-30T00:38:34.289Z",
+  "generatedAt": "2027-01-02T02:10:21.158Z",
   "generatedFrom": {
-    "commit": "9bf484427f2070c423c3b57d18491f5481665ab3"
+    "commit": "ded50c6a6e507630a0bccba53d0b9dbff849b4d4"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -3823,58 +3838,58 @@
     {
       "a": "CHANGELOG.md",
       "b": "package.json",
-      "either": 14,
-      "shared": 8,
-      "strength": 0.571429
+      "either": 15,
+      "shared": 9,
+      "strength": 0.6
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "package-lock.json",
       "b": "package.json",
-      "either": 15,
-      "shared": 10,
-      "strength": 0.666667
+      "either": 16,
+      "shared": 11,
+      "strength": 0.6875
     }
   ],
   "parameters": {
@@ -3887,16 +3902,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T18:39:40-05:00",
+    "headDate": "2026-12-29T21:56:19-05:00",
     "inScopeFiles": 804,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 312,
+    "qualifyingCommits": 314,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-02T23:39:40.000Z",
+    "since": "2026-07-03T02:56:19.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

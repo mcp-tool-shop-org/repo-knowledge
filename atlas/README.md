@@ -1,14 +1,18 @@
 # repo-knowledge: how it works
 
-Mapped at 2026-12-30 from commit 9bf4844 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit ded50c6 by Atlas 1.28.0.
 
 ## What this is
 
 11 parts, mostly Markdown (647 files); code in TypeScript (100), JavaScript (11), Astro (3) and CSS (2). Work enters through 6 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to npm. It deploys a site to GitHub Pages. People run rk. People import @mcptoolshop/repo-knowledge.
 
-## What changed since 2026-12-29 (f015fac)
+## What changed since 2026-12-30 (9bf4844)
 
-Nothing structural changed since 2026-12-29; 2 files added and 13 changed content.
+- AUDIT-CONTRACT.md is now read by test/docs-parity.test.ts.
+- site/src/components/Search.astro is now read by test/docs-parity.test.ts.
+- site/src/content/docs/handbook/audit-framework.md is now read by test/docs-parity.test.ts.
+- And 2 more new writers and readers of places.
+- 22 files changed content, across 4 parts.
 
 ## What comes in
 
